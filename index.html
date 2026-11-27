@@ -454,6 +454,187 @@
       font-weight: 600;
     }
 
+    /* =========================================================================
+       ENHANCED DYNAMIC MOTION SYSTEM (60fps Tactile Choreography)
+       ========================================================================= */
+    #site-header {
+      transition: background-color 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
+    }
+
+    #site-header.is-scrolled {
+      box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--foreground) 22%, transparent);
+    }
+
+    /* Subtle shimmer sweep on primary CTA buttons */
+    .btn-primary-craft {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary-craft::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 48%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+      transform: translateX(-160%) skewX(-18deg);
+      pointer-events: none;
+    }
+
+    .btn-primary-craft:hover::after {
+      animation: sheenSweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .btn-primary-craft:hover svg {
+      transform: translateX(3px);
+    }
+
+    .btn-primary-craft svg {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheenSweep {
+      0% { transform: translateX(-160%) skewX(-18deg); }
+      100% { transform: translateX(340%) skewX(-18deg); }
+    }
+
+    /* Tactile click ripple burst */
+    .click-ripple {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.34);
+      transform: translate(-50%, -50%) scale(0);
+      animation: rippleBurst 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes rippleBurst {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.72; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
+
+    /* Gentle organic float on Hero Kinetic Core card */
+    @keyframes heroFloat {
+      0%, 100% { transform: translate3d(0, 0px, 0); }
+      50% { transform: translate3d(0, -7px, 0); }
+    }
+
+    .hero-float-card {
+      animation: heroFloat 6.4s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    /* KPI Proof Stat tactile hover */
+    .stat-tile {
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stat-tile:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Infinite Craft Tech Marquee Strip */
+    .marquee-shell {
+      position: relative;
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+    }
+
+    .marquee-track {
+      display: flex;
+      align-items: center;
+      gap: 2.25rem;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+      will-change: transform;
+    }
+
+    .marquee-shell:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(-50%, 0, 0); }
+    }
+
+    .marquee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground);
+      transition: color 200ms ease, transform 200ms ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .marquee-chip:hover {
+      color: var(--foreground);
+      transform: translateY(-1px);
+    }
+
+    /* Staggered Store Card entrance + pointer specular sheen */
+    @keyframes storeCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .store-card {
+      position: relative;
+      overflow: hidden;
+      animation: storeCardIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 300ms ease;
+    }
+
+    .store-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 280ms ease;
+      background: radial-gradient(
+        380px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in srgb, var(--foreground) 6.5%, transparent),
+        transparent 62%
+      );
+      z-index: 1;
+    }
+
+    .store-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border);
+    }
+
+    .store-card:hover::before {
+      opacity: 1;
+    }
+
+    .store-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Admin button pop-in when ADMIN signs in */
+    @keyframes adminPopIn {
+      0% { opacity: 0; transform: scale(0.86) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #btn-nav-admin:not(.hidden) {
+      animation: adminPopIn 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     /* Reduced motion accessibility */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -464,11 +645,15 @@
       }
       .reveal { opacity: 1; transform: none; filter: none; }
       .line-inner { transform: none; opacity: 1; }
+      .hero-float-card { animation: none; }
+      .marquee-track { animation: none; }
+      #ambient-motion-canvas { display: none; }
     }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#E05A3A]/20">
-  <!-- Subtle ambient visual polish -->
+  <!-- Subtle ambient visual polish & 60fps interactive constellation backdrop -->
+  <canvas id="ambient-motion-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
   <div id="scroll-progress" aria-hidden="true"></div>
   <div id="cursor-halo" aria-hidden="true"></div>
   <div class="grain-layer" aria-hidden="true"></div>
@@ -491,7 +676,7 @@
         <span class="hidden sm:inline font-semibold text-sm tracking-tight whitespace-nowrap" data-bind="name">Tuấn Đạt</span>
       </a>
 
-      <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-3.5 xl:gap-6 text-xs xl:text-sm text-[var(--muted-foreground)] whitespace-nowrap">
+      <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-3 xl:gap-4 text-xs xl:text-[13px] text-[var(--muted-foreground)] whitespace-nowrap">
         <a href="#about" class="nav-link active hover:text-[var(--foreground)]" data-section="about">Giới thiệu</a>
         <a href="#skills-game" class="nav-link hover:text-[var(--foreground)]" data-section="skills-game">Skill Game</a>
         <a href="#store" class="nav-link hover:text-[var(--foreground)]" data-section="store">Cửa hàng</a>
@@ -536,22 +721,6 @@
           </svg>
         </button>
 
-        <!-- Dedicated Admin Login Trigger (Visible when NOT logged in as ADMIN) -->
-        <button
-          id="btn-nav-admin-login"
-          type="button"
-          title="Đăng nhập tài khoản Quản trị Admin"
-          class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 h-8 sm:h-9 rounded-lg editorial-subtle text-xs font-semibold text-[#D98A1A] hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
-          style="border-color: rgba(217, 138, 26, 0.42);"
-        >
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            <circle cx="12" cy="11" r="2"></circle>
-            <path d="M12 13v3"></path>
-          </svg>
-          <span><span class="hidden sm:inline">Login </span>Admin</span>
-        </button>
-
         <!-- STRICTLY ADMIN ONLY: Full Admin Control Center Button -->
         <button
           id="btn-nav-admin"
@@ -564,14 +733,14 @@
             <path d="M12 8v4"></path>
             <path d="M12 16h.01"></path>
           </svg>
-          <span>Quản trị<span class="hidden sm:inline"> Admin</span></span>
+          <span><span class="hidden xl:inline">Quản trị </span>Admin</span>
         </button>
 
         <!-- Authenticated Wallet + SePay Deposit Pill -->
         <button
           id="btn-nav-wallet"
           type="button"
-          class="hidden sm:inline-flex items-center gap-1.5 xl:gap-2 px-2.5 xl:px-3 h-9 rounded-lg editorial-subtle text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+          class="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg editorial-subtle text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
           style="display:none;"
         >
           <span id="nav-wallet-balance" class="font-mono-num text-[var(--foreground)]">0₫</span>
@@ -601,7 +770,7 @@
             class="inline-flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-2.5 h-8 sm:h-9 rounded-lg editorial-surface hover:opacity-95 transition-opacity"
           >
             <span id="nav-user-avatar" class="w-5 h-5 sm:w-6 sm:h-6 rounded-md flex items-center justify-center text-white text-xs font-bold shrink-0" style="background-color:#169873;">U</span>
-            <span id="nav-user-name" class="text-xs font-semibold max-w-[70px] xl:max-w-[116px] truncate">Thành viên</span>
+            <span id="nav-user-name" class="inline lg:hidden xl:inline text-xs font-semibold max-w-[66px] xl:max-w-[92px] truncate">Thành viên</span>
             <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
 
@@ -626,10 +795,6 @@
             <div class="space-y-1">
               <button id="btn-pop-admin" type="button" class="hidden w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold text-white flex items-center justify-between" style="background-color:#D98A1A;">
                 <span>Bảng Điều Khiển Admin</span>
-                <span>&rarr;</span>
-              </button>
-              <button id="btn-pop-admin-login" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#D98A1A] hover:bg-[var(--background)] flex items-center justify-between">
-                <span>Đăng nhập tài khoản Admin</span>
                 <span>&rarr;</span>
               </button>
               <button id="btn-pop-deposit" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#169873] hover:bg-[var(--background)] flex items-center justify-between">
@@ -681,9 +846,6 @@
       <button id="btn-mobile-deposit" type="button" class="hidden w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#169873] hover:bg-[var(--card)]">
         Nạp tiền Bank tự động SePay
       </button>
-      <button id="btn-mobile-admin-login" type="button" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#D98A1A] hover:bg-[var(--card)]">
-        Đăng nhập Quản trị Admin
-      </button>
       <button id="btn-mobile-admin" type="button" class="hidden w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#D98A1A] hover:bg-[var(--card)]">
         Mở Bảng Điều Khiển Admin
       </button>
@@ -695,7 +857,7 @@
 
   <main class="relative z-10">
     <!-- ==================== HERO SECTION ==================== -->
-    <section id="about" class="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
+    <section id="about" class="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-20 sm:pb-16">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         <!-- Editorial Intro Column -->
         <div class="lg:col-span-7 space-y-6">
@@ -737,26 +899,26 @@
             </a>
           </div>
 
-          <!-- Clean Typographic Proof Strip -->
+          <!-- Clean Typographic Proof Strip (Animated Count-Up) -->
           <div class="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-[var(--card-border)] max-w-lg">
-            <div>
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat1Val">4+</div>
+            <div class="stat-tile">
+              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat1Val" data-count-target>4+</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat1Label">Năm kinh nghiệm</div>
             </div>
-            <div>
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat2Val">28+</div>
+            <div class="stat-tile">
+              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat2Val" data-count-target>28+</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat2Label">Sản phẩm ra mắt</div>
             </div>
-            <div>
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat3Val">60fps</div>
+            <div class="stat-tile">
+              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat3Val" data-count-target>60fps</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat3Label">Chuẩn mượt mà</div>
             </div>
           </div>
         </div>
 
         <!-- Interactive Kinetic Identity Sculpture -->
-        <div class="lg:col-span-5">
-          <div class="editorial-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div class="lg:col-span-5" id="hero-parallax-wrap">
+          <div class="hero-float-card editorial-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-3">
               <span class="font-mono-num tracking-wider uppercase">Kinetic Core · Interactive</span>
               <span class="font-mono-num" id="hero-coords">X 00 · Y 00</span>
@@ -783,8 +945,33 @@
       </div>
     </section>
 
+    <!-- Infinite Editorial Craft Marquee Ribbon -->
+    <div id="craft-marquee" class="border-y border-[var(--card-border)] bg-[var(--card)]/45 py-3.5 overflow-hidden" aria-label="Công nghệ và kỹ thuật cốt lõi">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 marquee-shell">
+        <div class="marquee-track">
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>React 19 &amp; Next.js</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>TypeScript Architecture</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#D98A1A;"></span>Canvas 60fps &amp; Motion Craft</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Node.js · SePay Auto-Banking</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#0F9E99;"></span>Cron 1s Realtime Engine</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>Web Audio Synthesized SFX</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>Design Systems &amp; Micro-Interactions</span>
+          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Cloudflare Edge &amp; Automation</span>
+          <!-- Seamless Loop Duplicate -->
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>React 19 &amp; Next.js</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>TypeScript Architecture</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#D98A1A;"></span>Canvas 60fps &amp; Motion Craft</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Node.js · SePay Auto-Banking</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#0F9E99;"></span>Cron 1s Realtime Engine</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>Web Audio Synthesized SFX</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>Design Systems &amp; Micro-Interactions</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Cloudflare Edge &amp; Automation</span>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== SKILL MINI-GAME SECTION ==================== -->
-    <section id="skills-game" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[var(--card-border)]">
+    <section id="skills-game" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
       <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
         <div class="space-y-2 max-w-2xl">
           <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#E05A3A]">Interactive Skill Showcase</p>
@@ -1620,24 +1807,6 @@
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>
         </button>
-
-        <!-- Quick Demo Credentials Helper (Login Mode Only) -->
-        <div id="auth-demo-box" class="hidden pt-2 border-t border-[var(--card-border)] space-y-1.5">
-          <div class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
-            <span>Điền nhanh tài khoản có sẵn:</span>
-            <span class="font-mono-num">1 chạm</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-demo-admin" type="button" class="px-2.5 py-2 rounded-lg editorial-subtle text-left hover:opacity-95 transition-opacity">
-              <div class="text-xs font-bold text-[#D98A1A]">ADMIN Full Quyền</div>
-              <div class="text-xs font-mono-num text-[var(--muted-foreground)] truncate">admin@gmail.com</div>
-            </button>
-            <button id="btn-demo-member" type="button" class="px-2.5 py-2 rounded-lg editorial-subtle text-left hover:opacity-95 transition-opacity">
-              <div class="text-xs font-bold text-[#169873]">MEMBER Thành viên</div>
-              <div class="text-xs font-mono-num text-[var(--muted-foreground)] truncate">member@gmail.com</div>
-            </button>
-          </div>
-        </div>
 
         <!-- Mode Switch Footer Link -->
         <p class="text-center text-xs text-[var(--muted-foreground)] pt-0.5">
@@ -4301,17 +4470,27 @@
 
       document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
-      // Scroll Progress Hairline + Active Nav + Timeline Spine
+      // Scroll Progress Hairline + Active Nav + Timeline Spine + Header Elevation + Hero Parallax
+      const siteHeader = document.getElementById('site-header');
+      const heroParallaxWrap = document.getElementById('hero-parallax-wrap');
       const scrollProgress = document.getElementById('scroll-progress');
       const timelineContainer = document.getElementById('timeline-container');
       const timelineProgress = document.getElementById('timeline-progress');
       const navLinks = document.querySelectorAll('.nav-link');
       const sections = ['about', 'skills-game', 'store', 'projects', 'journey', 'contact'].map(id => document.getElementById(id)).filter(Boolean);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       function onScroll() {
         const scrollTop = window.scrollY || document.documentElement.scrollTop;
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         if (scrollProgress) scrollProgress.style.transform = `scaleX(${Math.min(1, scrollTop / maxScroll)})`;
+        if (siteHeader) siteHeader.classList.toggle('is-scrolled', scrollTop > 20);
+
+        if (heroParallaxWrap && !reducedMotion && window.innerWidth >= 1024 && scrollTop < 820) {
+          heroParallaxWrap.style.transform = `translate3d(0, ${(scrollTop * 0.045).toFixed(1)}px, 0)`;
+        } else if (heroParallaxWrap && (window.innerWidth < 1024 || reducedMotion)) {
+          heroParallaxWrap.style.transform = '';
+        }
 
         let currentId = 'about';
         sections.forEach(sec => {
@@ -4332,16 +4511,73 @@
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
 
-      // Tactile Magnetic Buttons & Ambient Cursor Halo (desktop)
+      // Animated KPI Stat Count-Up on Hero load
+      if (!reducedMotion) {
+        document.querySelectorAll('[data-count-target]').forEach((el, idx) => {
+          const raw = (el.textContent || '').trim();
+          const match = raw.match(/^(\d+)(.*)$/);
+          if (!match) return;
+          const target = parseInt(match[1], 10);
+          const suffix = match[2] || '';
+          const duration = 950 + idx * 140;
+          const startTs = performance.now() + 180 + idx * 90;
+          function stepCount(now) {
+            if (now < startTs) { requestAnimationFrame(stepCount); return; }
+            const t = Math.min(1, (now - startTs) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const val = Math.max(1, Math.round(target * eased));
+            el.textContent = `${val}${suffix}`;
+            if (t < 1) requestAnimationFrame(stepCount);
+            else el.textContent = raw;
+          }
+          el.textContent = `0${suffix}`;
+          requestAnimationFrame(stepCount);
+        });
+      }
+
+      // Tactile Click Ripple Burst on Primary & Magnetic Buttons
+      document.addEventListener('pointerdown', (e) => {
+        if (reducedMotion) return;
+        const btn = e.target.closest('.btn-primary-craft');
+        if (!btn || btn.disabled) return;
+        const r = btn.getBoundingClientRect();
+        const size = Math.max(r.width, r.height);
+        const ripple = document.createElement('span');
+        ripple.className = 'click-ripple';
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - r.left}px`;
+        ripple.style.top = `${e.clientY - r.top}px`;
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+      }, { passive: true });
+
+      // Tactile Magnetic Buttons & Liquid-Spring Ambient Cursor Halo (desktop)
       const cursorHalo = document.getElementById('cursor-halo');
       let haloVisible = false;
-      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let haloTargetX = window.innerWidth * 0.5;
+      let haloTargetY = window.innerHeight * 0.4;
+      let haloCurrX = haloTargetX;
+      let haloCurrY = haloTargetY;
+
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion) {
         window.addEventListener('pointermove', (e) => {
-          if (cursorHalo) {
-            if (!haloVisible) { cursorHalo.style.opacity = '1'; haloVisible = true; }
-            cursorHalo.style.transform = `translate3d(${e.clientX - 170}px, ${e.clientY - 170}px, 0)`;
+          haloTargetX = e.clientX;
+          haloTargetY = e.clientY;
+          if (cursorHalo && !haloVisible) {
+            cursorHalo.style.opacity = '1';
+            haloVisible = true;
           }
         }, { passive: true });
+
+        (function animateHalo() {
+          haloCurrX += (haloTargetX - haloCurrX) * 0.12;
+          haloCurrY += (haloTargetY - haloCurrY) * 0.12;
+          if (cursorHalo && haloVisible) {
+            cursorHalo.style.transform = `translate3d(${(haloCurrX - 170).toFixed(1)}px, ${(haloCurrY - 170).toFixed(1)}px, 0)`;
+          }
+          requestAnimationFrame(animateHalo);
+        })();
 
         document.querySelectorAll('.btn-magnetic').forEach(btn => {
           btn.addEventListener('pointermove', (e) => {
@@ -4355,6 +4591,140 @@
           });
         });
       }
+
+      // 60fps Interactive Ambient Constellation Particle Field (Theme-Aware & Lightweight)
+      (() => {
+        const canvas = document.getElementById('ambient-motion-canvas');
+        if (!canvas || reducedMotion) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let w = 0, h = 0, dpr = 1;
+        let nodes = [];
+        let pointer = { x: -9999, y: -9999, active: false };
+        let lastScrollY = window.scrollY || 0;
+
+        function buildNodes() {
+          const count = w < 640 ? 20 : w < 1100 ? 32 : 44;
+          const accents = ['#E05A3A', '#169873', '#2563EB', '#D98A1A'];
+          nodes = Array.from({ length: count }, (_, i) => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.34,
+            vy: (Math.random() - 0.5) * 0.34,
+            r: 1.2 + Math.random() * 1.5,
+            color: i % 3 === 0 ? accents[i % accents.length] : null,
+            phase: Math.random() * Math.PI * 2
+          }));
+        }
+
+        function resizeAmbient() {
+          dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          w = window.innerWidth;
+          h = window.innerHeight;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          buildNodes();
+        }
+
+        resizeAmbient();
+        window.addEventListener('resize', resizeAmbient);
+        window.addEventListener('pointermove', (e) => {
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+        }, { passive: true });
+        window.addEventListener('pointerleave', () => { pointer.active = false; });
+
+        function tickAmbient(ts) {
+          requestAnimationFrame(tickAmbient);
+          if (document.hidden) return;
+          ctx.clearRect(0, 0, w, h);
+
+          const currScroll = window.scrollY || 0;
+          const scrollDelta = (currScroll - lastScrollY) * 0.18;
+          lastScrollY = currScroll;
+
+          const isLight = document.documentElement.classList.contains('light');
+          const baseRgb = isLight ? '23, 25, 28' : '242, 244, 247';
+          const linkDist = w < 640 ? 96 : 126;
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            n.x += n.vx;
+            n.y += n.vy - scrollDelta;
+
+            if (pointer.active) {
+              const dx = pointer.x - n.x;
+              const dy = pointer.y - n.y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 24000 && d2 > 400) {
+                const dist = Math.sqrt(d2);
+                const pull = (1 - dist / 155) * 0.045;
+                n.x += (dx / dist) * pull * 4.5;
+                n.y += (dy / dist) * pull * 4.5;
+              }
+            }
+
+            if (n.x < -12) n.x = w + 12;
+            else if (n.x > w + 12) n.x = -12;
+            if (n.y < -12) n.y = h + 12;
+            else if (n.y > h + 12) n.y = -12;
+          }
+
+          // Connect nearby nodes with subtle editorial hairline filaments
+          ctx.lineWidth = 0.75;
+          for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i];
+            for (let j = i + 1; j < nodes.length; j++) {
+              const b = nodes[j];
+              const dx = a.x - b.x;
+              const dy = a.y - b.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < linkDist) {
+                const alpha = (1 - dist / linkDist) * (isLight ? 0.085 : 0.11);
+                ctx.strokeStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+            }
+
+            if (pointer.active) {
+              const pDist = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+              if (pDist < 145) {
+                const alpha = (1 - pDist / 145) * (isLight ? 0.18 : 0.22);
+                ctx.strokeStyle = `rgba(224, 90, 58, ${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(pointer.x, pointer.y);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Render softly breathing nodes
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            const pulse = 0.72 + 0.28 * Math.sin(ts * 0.0018 + n.phase);
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+            if (n.color) {
+              ctx.globalAlpha = (isLight ? 0.28 : 0.38) * pulse;
+              ctx.fillStyle = n.color;
+            } else {
+              ctx.globalAlpha = (isLight ? 0.16 : 0.22) * pulse;
+              ctx.fillStyle = `rgb(${baseRgb})`;
+            }
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        requestAnimationFrame(tickAmbient);
+      })();
 
       /* =========================================================================
          10. PLATFORM STATE (STORE, RBAC PERMISSIONS, SEPAY CONFIG, ORDERS, AUDIT)
@@ -4580,15 +4950,12 @@
 
         const modal = document.getElementById('auth-modal');
         const btnNavAuth = document.getElementById('btn-nav-auth');
-        const btnNavAdminLogin = document.getElementById('btn-nav-admin-login');
         const btnNavAdmin = document.getElementById('btn-nav-admin');
         const btnNavWallet = document.getElementById('btn-nav-wallet');
         const navWalletBal = document.getElementById('nav-wallet-balance');
         const btnAuthMobile = document.getElementById('btn-auth-mobile');
-        const btnMobileAdminLogin = document.getElementById('btn-mobile-admin-login');
         const btnMobileAdmin = document.getElementById('btn-mobile-admin');
         const btnMobileDeposit = document.getElementById('btn-mobile-deposit');
-        const btnPopAdminLogin = document.getElementById('btn-pop-admin-login');
         const btnFooterAdmin = document.getElementById('btn-open-customize-footer');
         const navUserWrap = document.getElementById('nav-user-wrap');
         const btnUserMenu = document.getElementById('btn-user-menu');
@@ -4601,7 +4968,6 @@
         const tabLogin = document.getElementById('auth-tab-login');
         const googleWrap = document.getElementById('auth-google-wrap');
         const alertEl = document.getElementById('auth-alert');
-        const demoBox = document.getElementById('auth-demo-box');
 
         const authForm = document.getElementById('auth-form');
         const forgotForm = document.getElementById('forgot-form');
@@ -4641,7 +5007,6 @@
         let activeOtp = null;
         let activeOtpGmail = null;
         let currentUser = null;
-        let pendingAdminPanel = false;
 
         async function hashPassword(str) {
           const salted = 'td_portfolio_salt_2026::' + str;
@@ -4795,16 +5160,10 @@
             btnNavAdmin.classList.toggle('hidden', !admin);
             btnNavAdmin.classList.toggle('inline-flex', admin);
           }
-          if (btnNavAdminLogin) {
-            btnNavAdminLogin.classList.toggle('hidden', admin);
-            btnNavAdminLogin.classList.toggle('inline-flex', !admin);
-          }
           if (btnMobileAdmin) btnMobileAdmin.classList.toggle('hidden', !admin);
-          if (btnMobileAdminLogin) btnMobileAdminLogin.classList.toggle('hidden', admin);
           if (btnFooterAdmin) btnFooterAdmin.classList.toggle('hidden', !admin);
           const btnPopAdmin = document.getElementById('btn-pop-admin');
           if (btnPopAdmin) btnPopAdmin.classList.toggle('hidden', !admin);
-          if (btnPopAdminLogin) btnPopAdminLogin.classList.toggle('hidden', admin);
 
           if (currentUser) {
             btnNavAuth.classList.add('hidden');
@@ -4881,7 +5240,6 @@
 
         function setMode(nextMode) {
           authMode = nextMode;
-          if (nextMode !== 'login') pendingAdminPanel = false;
           hideAlert();
           tosCheckWrap.style.borderColor = '';
           const isReg = nextMode === 'register';
@@ -4904,7 +5262,6 @@
           tosSection.classList.toggle('hidden', !isReg);
           loginOptionsRow.classList.toggle('hidden', !isLogin);
           btnForgotPw.classList.toggle('hidden', !isLogin);
-          if (demoBox) demoBox.classList.toggle('hidden', !isLogin);
 
           if (isReg) {
             titleEl.textContent = 'Tạo tài khoản thành viên';
@@ -4916,7 +5273,7 @@
             btnSwitch.textContent = 'Đăng nhập ngay';
           } else if (isLogin) {
             titleEl.textContent = 'Đăng nhập tài khoản';
-            subtitleEl.textContent = 'Đăng nhập Gmail với quyền Admin hoặc Thành viên.';
+            subtitleEl.textContent = 'Nhập địa chỉ Gmail và mật khẩu để truy cập tài khoản của bạn.';
             inputPassword.setAttribute('autocomplete', 'current-password');
             inputPassword.placeholder = 'Nhập mật khẩu của bạn';
             submitLabel.textContent = 'Đăng nhập ngay';
@@ -4939,7 +5296,6 @@
           SoundEngine.click();
           mobileNav.classList.add('hidden');
           closeUserPopover();
-          pendingAdminPanel = false;
           if (initialMode === 'register') {
             inputPassword.value = '';
             inputConfirmPw.value = '';
@@ -4959,24 +5315,7 @@
           }, 120);
         }
 
-        function openAdminLogin() {
-          if (isAdmin()) {
-            AdminPanel.open('overview');
-            return;
-          }
-          openModal('login');
-          pendingAdminPanel = true;
-          titleEl.textContent = 'Đăng nhập Quản trị Admin';
-          subtitleEl.textContent = 'Xác thực tài khoản Rank ADMIN để mở khóa toàn quyền điều khiển website, CMS, SePay & Cron 1s.';
-          inputGmail.value = 'admin@gmail.com';
-          inputPassword.value = '';
-          updateGmailFeedback();
-          showAlert('info', 'Nhập mật khẩu Admin (mặc định: Admin@2026) hoặc bấm nhanh nút "ADMIN Full Quyền" bên dưới.');
-          setTimeout(() => inputPassword.focus(), 140);
-        }
-
         function closeModal() {
-          pendingAdminPanel = false;
           modal.classList.remove('open');
         }
         function closeUserPopover() {
@@ -5084,29 +5423,16 @@
           }
         });
 
-        // 1-Click Quick Demo Admin & Member Fill inside Login Mode
-        document.getElementById('btn-demo-admin').addEventListener('click', () => {
-          SoundEngine.click();
-          inputGmail.value = 'admin@gmail.com';
-          inputPassword.value = 'Admin@2026';
-          updateGmailFeedback();
-          showAlert('info', 'Đã điền tài khoản ADMIN full quyền (admin@gmail.com). Bấm "Đăng nhập ngay"!');
-        });
-        document.getElementById('btn-demo-member').addEventListener('click', () => {
-          SoundEngine.click();
-          inputGmail.value = 'member@gmail.com';
-          inputPassword.value = 'Member@2026';
-          updateGmailFeedback();
-          showAlert('info', 'Đã điền tài khoản MEMBER thành viên (member@gmail.com). Bấm "Đăng nhập ngay"!');
-        });
-
         document.getElementById('btn-quick-gmail').addEventListener('click', () => {
           SoundEngine.click();
           if (authMode === 'login') {
-            inputGmail.value = 'admin@gmail.com';
-            updateGmailFeedback();
+            if (!GMAIL_REGEX.test(inputGmail.value.trim())) {
+              const clean = inputGmail.value.trim().replace(/@.*$/, '');
+              inputGmail.value = (clean || 'member') + '@gmail.com';
+              updateGmailFeedback();
+            }
             inputPassword.focus();
-            showAlert('info', 'Đã chọn nhanh admin@gmail.com. Nhập mật khẩu hoặc dùng nút điền nhanh bên dưới.');
+            showAlert('info', 'Hãy nhập địa chỉ Gmail và mật khẩu tài khoản của bạn để đăng nhập.');
           } else {
             if (!inputFullname.value.trim()) inputFullname.value = 'Nguyễn Thành Viên';
             if (!GMAIL_REGEX.test(inputGmail.value.trim())) {
@@ -5232,18 +5558,14 @@
               return;
             }
 
-            const shouldOpenAdmin = pendingAdminPanel && acc.rank === 'ADMIN';
             persistSession(acc, checkRemember.checked);
             SoundEngine.synergy();
             closeModal();
             inputPassword.value = '';
             showToast(acc.rank === 'ADMIN'
-              ? `Xin chào Admin ${acc.name}! Toàn quyền quản trị đã mở khóa.`
+              ? `Xin chào Admin ${acc.name}! Thanh Quản trị Admin đã được kích hoạt.`
               : `Đăng nhập thành công! Xin chào ${acc.name}.`
             );
-            if (shouldOpenAdmin && typeof AdminPanel !== 'undefined') {
-              setTimeout(() => AdminPanel.open('overview'), 180);
-            }
           }
         });
 
@@ -5340,9 +5662,6 @@
           closeUserPopover();
           AdminPanel.open('overview');
         });
-        if (btnPopAdminLogin) {
-          btnPopAdminLogin.addEventListener('click', () => openAdminLogin());
-        }
         document.getElementById('btn-pop-deposit').addEventListener('click', () => {
           closeUserPopover();
           SePayCronEngine.openDepositModal();
@@ -5365,8 +5684,6 @@
           showToast('Đã đăng xuất thành công');
         });
 
-        if (btnNavAdminLogin) btnNavAdminLogin.addEventListener('click', () => openAdminLogin());
-        if (btnMobileAdminLogin) btnMobileAdminLogin.addEventListener('click', () => openAdminLogin());
         if (btnNavAdmin) btnNavAdmin.addEventListener('click', () => AdminPanel.open('overview'));
         if (btnMobileAdmin) btnMobileAdmin.addEventListener('click', () => { mobileNav.classList.add('hidden'); AdminPanel.open('overview'); });
         if (btnFooterAdmin) btnFooterAdmin.addEventListener('click', () => AdminPanel.open('cms'));
@@ -5388,7 +5705,7 @@
         seedDefaultAccounts();
 
         return {
-          openModal, openAdminLogin, closeModal, closeUserPopover,
+          openModal, closeModal, closeUserPopover,
           getUser: () => currentUser,
           isAdmin,
           loadAccounts,
@@ -5975,7 +6292,7 @@
             return;
           }
 
-          grid.innerHTML = list.map(prod => {
+          grid.innerHTML = list.map((prod, idx) => {
             const ownedOrder = user ? getUserOrder(user.gmail, prod.id) : null;
             const isFree = prod.price <= 0;
             const catLabel = prod.category === 'software' ? 'Phần mềm' : (prod.category === 'code' ? 'Mã nguồn' : 'Miễn phí');
@@ -5999,7 +6316,7 @@
             }
 
             return `
-              <article class="editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}">
+              <article class="store-card editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}" style="animation-delay:${idx * 65}ms;">
                 <div class="space-y-3">
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2">
@@ -6043,6 +6360,15 @@
           grid.querySelectorAll('[data-buy-prod]').forEach(btn => {
             btn.addEventListener('click', () => handleProductAction(btn.dataset.buyProd));
           });
+          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            grid.querySelectorAll('.store-card').forEach(card => {
+              card.addEventListener('pointermove', (e) => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+                card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+              }, { passive: true });
+            });
+          }
         }
 
         document.querySelectorAll('.store-filter').forEach(btn => {
