@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tuấn Đạt — Creative Engineer &amp; Interactive Skill Arena</title>
-  <meta name="description" content="Trang giới thiệu bản thân của Tuấn Đạt — Creative Frontend &amp; Product Engineer, tích hợp mini-game kỹ năng tương tác 60fps với hiệu ứng mượt mà." />
+  <title>Tuấn Đạt — Creative Engineer · Hệ sinh thái Dịch vụ &amp; Dự án</title>
+  <meta name="description" content="Trang giới thiệu bản thân của Tuấn Đạt — Creative Frontend &amp; Product Engineer, hệ sinh thái dịch vụ, dự án phần mềm và tiện ích tự động hóa 60fps." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E05A3A'/%3E%3Ctext x='16' y='21' font-family='system-ui,sans-serif' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3ET%C4%90%3C/text%3E%3C/svg%3E" />
   <script>
     (function () {
@@ -635,6 +635,203 @@
       animation: adminPopIn 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Right-to-Left Boxed Slide Drawer (3-line Hamburger Menu) */
+    #nav-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #nav-drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #nav-drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: min(352px, calc(100vw - 24px));
+      z-index: 80;
+      border-radius: 1.25rem;
+      transform: translate3d(114%, 0, 0) scale(0.98);
+      opacity: 0.4;
+      pointer-events: none;
+      transition:
+        transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 300ms ease;
+      will-change: transform, opacity;
+      box-shadow:
+        -16px 24px 56px -18px rgba(0, 0, 0, 0.55),
+        0 1px 0 0 color-mix(in srgb, var(--foreground) 7%, transparent) inset;
+    }
+
+    #nav-drawer.is-open {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-stagger {
+      opacity: 0;
+      transform: translate3d(22px, 0, 0);
+      transition:
+        opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 200ms ease,
+        background-color 200ms ease;
+    }
+
+    #nav-drawer.is-open .drawer-stagger {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawer-featured-box {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #E05A3A 0%, #C74426 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 30px -14px rgba(224, 90, 58, 0.65);
+    }
+
+    .drawer-featured-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 46%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.25) 50%, transparent 100%);
+      transform: translateX(-160%) skewX(-18deg);
+      pointer-events: none;
+    }
+
+    .drawer-featured-box:hover::after {
+      animation: sheenSweep 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .drawer-box-item {
+      background-color: color-mix(in srgb, var(--background) 78%, var(--card));
+      border: 1px solid var(--card-border);
+    }
+
+    .drawer-box-item:hover {
+      border-color: var(--border);
+      background-color: var(--background);
+    }
+
+    .drawer-box-item:hover .drawer-arrow {
+      transform: translateX(4px);
+      color: #E05A3A;
+    }
+
+    .drawer-arrow {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+    }
+
+    /* Animated hamburger bars */
+    #btn-drawer-menu .hb-line {
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+      transform-origin: center;
+    }
+    #btn-drawer-menu[aria-expanded="true"] .hb-top { transform: translateY(5px) rotate(45deg); }
+    #btn-drawer-menu[aria-expanded="true"] .hb-mid { opacity: 0; transform: scaleX(0); }
+    #btn-drawer-menu[aria-expanded="true"] .hb-bot { transform: translateY(-5px) rotate(-45deg); }
+
+    /* Dedicated Services Page transitions & Vertical Rectangular Project Cards */
+    @keyframes pageViewEnter {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-view-enter {
+      animation: pageViewEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .svc-pill {
+      border: 1px solid var(--card-border);
+      background-color: color-mix(in srgb, var(--card) 75%, var(--background));
+      color: var(--muted-foreground);
+      transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 200ms ease;
+    }
+
+    .svc-pill:hover {
+      color: var(--foreground);
+      border-color: var(--border);
+      transform: translateY(-1px);
+    }
+
+    .svc-pill.is-active {
+      background-color: #E05A3A;
+      border-color: #E05A3A;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 8px 20px -10px rgba(224, 90, 58, 0.65);
+    }
+
+    @keyframes serviceCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .service-rect-card {
+      position: relative;
+      overflow: hidden;
+      animation: serviceCardIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 300ms ease;
+    }
+
+    .service-rect-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 280ms ease;
+      background: radial-gradient(
+        460px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in srgb, #E05A3A 9%, transparent),
+        transparent 62%
+      );
+      z-index: 1;
+    }
+
+    .service-rect-card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, #E05A3A 38%, var(--border));
+      box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--foreground) 24%, transparent);
+    }
+
+    .service-rect-card:hover::before {
+      opacity: 1;
+    }
+
+    .service-rect-card .svc-visual-box {
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .service-rect-card:hover .svc-visual-box {
+      transform: translateY(-3px) scale(1.04);
+    }
+
+    .service-rect-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
     /* Reduced motion accessibility */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -678,7 +875,7 @@
 
       <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-3 xl:gap-4 text-xs xl:text-[13px] text-[var(--muted-foreground)] whitespace-nowrap">
         <a href="#about" class="nav-link active hover:text-[var(--foreground)]" data-section="about">Giới thiệu</a>
-        <a href="#skills-game" class="nav-link hover:text-[var(--foreground)]" data-section="skills-game">Skill Game</a>
+        <a href="#dich-vu" id="nav-link-services" class="nav-link hover:text-[var(--foreground)]" data-section="services">Dịch vụ</a>
         <a href="#store" class="nav-link hover:text-[var(--foreground)]" data-section="store">Cửa hàng</a>
         <a href="#projects" class="nav-link hover:text-[var(--foreground)]" data-section="projects">Dự án</a>
         <a href="#journey" class="nav-link hover:text-[var(--foreground)]" data-section="journey">Hành trình</a>
@@ -707,7 +904,7 @@
           type="button"
           aria-label="Bật hoặc tắt âm thanh hiệu ứng"
           title="Âm thanh hiệu ứng"
-          class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
+          class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
         >
           <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -787,14 +984,18 @@
                   <div id="pop-user-balance" class="text-xs font-bold font-mono-num text-[#169873]">0₫</div>
                 </div>
                 <div class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-                  <div class="text-xs text-[var(--muted-foreground)]">Kỷ lục Game</div>
-                  <div id="pop-user-best" class="text-xs font-bold font-mono-num">0 XP</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Đơn đã mua</div>
+                  <div id="pop-user-orders-box" class="text-xs font-bold font-mono-num">0 đơn</div>
                 </div>
               </div>
             </div>
             <div class="space-y-1">
               <button id="btn-pop-admin" type="button" class="hidden w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold text-white flex items-center justify-between" style="background-color:#D98A1A;">
                 <span>Bảng Điều Khiển Admin</span>
+                <span>&rarr;</span>
+              </button>
+              <button id="btn-pop-services" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#E05A3A] hover:bg-[var(--background)] flex items-center justify-between">
+                <span>Tất cả Dịch vụ &amp; Dự án</span>
                 <span>&rarr;</span>
               </button>
               <button id="btn-pop-deposit" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#169873] hover:bg-[var(--background)] flex items-center justify-between">
@@ -804,10 +1005,6 @@
               <button id="btn-pop-owned" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--background)] flex items-center justify-between">
                 <span>Kho Phần mềm &amp; Code đã mua</span>
                 <span id="pop-owned-count" class="font-mono-num text-[var(--muted-foreground)]">0</span>
-              </button>
-              <button id="btn-pop-play" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--background)] flex items-center justify-between">
-                <span>Chơi Skill Arena ngay</span>
-                <span class="text-[#E05A3A]">&rarr;</span>
               </button>
               <button id="btn-pop-switch" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)]">
                 Đổi tài khoản khác
@@ -819,43 +1016,178 @@
           </div>
         </div>
 
+        <!-- 3-Line Menu Trigger (Always visible — opens Right-to-Left Boxed Drawer) -->
         <button
-          id="btn-mobile-menu"
+          id="btn-drawer-menu"
           type="button"
           aria-label="Mở menu điều hướng"
           aria-expanded="false"
-          class="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle flex items-center justify-center text-[var(--foreground)] shrink-0"
+          aria-controls="nav-drawer"
+          title="Menu & Tất cả Dịch vụ"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle flex items-center justify-center text-[var(--foreground)] hover:border-[var(--border)] transition-colors shrink-0"
         >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="4" y1="7" x2="20" y2="7"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="17" x2="20" y2="17"></line>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+            <line class="hb-line hb-top" x1="4" y1="7" x2="20" y2="7"></line>
+            <line class="hb-line hb-mid" x1="4" y1="12" x2="20" y2="12"></line>
+            <line class="hb-line hb-bot" x1="4" y1="17" x2="20" y2="17"></line>
           </svg>
         </button>
       </div>
     </div>
+  </header>
 
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobile-nav" class="hidden lg:hidden border-t border-[var(--card-border)] px-4 py-3 space-y-1 bg-[var(--background)]">
-      <a href="#about" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Giới thiệu</a>
-      <a href="#skills-game" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Skill Game</a>
-      <a href="#store" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Cửa hàng Phần mềm &amp; Code</a>
-      <a href="#projects" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Dự án</a>
-      <a href="#journey" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Hành trình</a>
-      <a href="#contact" class="mobile-nav-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--card)]">Liên hệ</a>
-      <button id="btn-mobile-deposit" type="button" class="hidden w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#169873] hover:bg-[var(--card)]">
-        Nạp tiền Bank tự động SePay
+  <!-- Right-to-Left Boxed Slide Navigation Drawer -->
+  <div id="nav-drawer-backdrop" aria-hidden="true"></div>
+  <aside
+    id="nav-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menu điều hướng nhanh"
+    class="editorial-surface flex flex-col overflow-hidden"
+  >
+    <!-- Drawer Header Box -->
+    <div class="px-4 py-3.5 border-b border-[var(--card-border)] flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color:#E05A3A;">
+          <span data-bind="initials">TĐ</span>
+        </span>
+        <div class="min-w-0">
+          <div class="text-sm font-bold tracking-tight truncate" data-bind="name">Tuấn Đạt</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">Hệ sinh thái Dịch vụ &amp; Dự án</div>
+        </div>
+      </div>
+      <button
+        id="btn-close-drawer"
+        type="button"
+        aria-label="Đóng menu"
+        class="w-8 h-8 rounded-lg editorial-subtle flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
-      <button id="btn-mobile-admin" type="button" class="hidden w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#D98A1A] hover:bg-[var(--card)]">
-        Mở Bảng Điều Khiển Admin
+    </div>
+
+    <!-- Drawer Scrollable Boxed Menu Items -->
+    <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 tos-scrollbox">
+      <!-- FEATURED HIGHLIGHT BOX: TẤT CẢ DỊCH VỤ -->
+      <button
+        id="btn-drawer-services"
+        type="button"
+        class="drawer-stagger drawer-featured-box w-full text-left rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-transform active:scale-[0.98]"
+        style="transition-delay:40ms;"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-10 h-10 rounded-xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold tracking-tight text-white">Tất cả Dịch vụ</span>
+              <span id="drawer-services-badge" class="px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] font-mono-num font-bold text-white">10</span>
+            </div>
+            <p class="text-xs text-white/85 mt-0.5 truncate">Xem toàn bộ dự án, tool &amp; tiện ích</p>
+          </div>
+        </div>
+        <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
       </button>
-      <button id="btn-auth-mobile" type="button" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#E05A3A] hover:bg-[var(--card)]">
+
+      <!-- Section Label -->
+      <div class="drawer-stagger pt-1 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]" style="transition-delay:75ms;">
+        Điều hướng nhanh
+      </div>
+
+      <!-- Boxed Navigation Cards -->
+      <div class="space-y-2">
+        <a href="#about" class="drawer-stagger drawer-box-item drawer-nav-link rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3" style="transition-delay:95ms;">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[#E05A3A] shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            </span>
+            <span class="text-sm font-semibold truncate">Trang chủ &amp; Giới thiệu</span>
+          </span>
+          <span class="drawer-arrow text-xs text-[var(--muted-foreground)]">&rarr;</span>
+        </a>
+
+        <a href="#store" class="drawer-stagger drawer-box-item drawer-nav-link rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3" style="transition-delay:125ms;">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[#169873] shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line></svg>
+            </span>
+            <span class="text-sm font-semibold truncate">Cửa hàng Phần mềm &amp; Code</span>
+          </span>
+          <span class="drawer-arrow text-xs text-[var(--muted-foreground)]">&rarr;</span>
+        </a>
+
+        <a href="#projects" class="drawer-stagger drawer-box-item drawer-nav-link rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3" style="transition-delay:155ms;">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[#2563EB] shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+            </span>
+            <span class="text-sm font-semibold truncate">Dự án tiêu biểu</span>
+          </span>
+          <span class="drawer-arrow text-xs text-[var(--muted-foreground)]">&rarr;</span>
+        </a>
+
+        <a href="#journey" class="drawer-stagger drawer-box-item drawer-nav-link rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3" style="transition-delay:185ms;">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[#D98A1A] shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+            <span class="text-sm font-semibold truncate">Hành trình phát triển</span>
+          </span>
+          <span class="drawer-arrow text-xs text-[var(--muted-foreground)]">&rarr;</span>
+        </a>
+
+        <a href="#contact" class="drawer-stagger drawer-box-item drawer-nav-link rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3" style="transition-delay:215ms;">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[#0F9E99] shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </span>
+            <span class="text-sm font-semibold truncate">Liên hệ hợp tác</span>
+          </span>
+          <span class="drawer-arrow text-xs text-[var(--muted-foreground)]">&rarr;</span>
+        </a>
+      </div>
+
+      <!-- Utility Quick Toggle Boxes -->
+      <div class="drawer-stagger pt-2 grid grid-cols-2 gap-2" style="transition-delay:245ms;">
+        <button id="btn-drawer-theme" type="button" class="drawer-box-item rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-2">
+          <svg class="w-3.5 h-3.5 text-[#D98A1A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <span>Sáng / Tối</span>
+        </button>
+        <button id="btn-drawer-sound" type="button" class="drawer-box-item rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-2">
+          <svg class="w-3.5 h-3.5 text-[#169873]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span>Âm thanh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Drawer Footer Action Boxes -->
+    <div class="p-3.5 border-t border-[var(--card-border)] space-y-2 shrink-0 bg-[var(--background)]/45">
+      <button id="btn-mobile-deposit" type="button" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#169873] drawer-box-item flex items-center justify-between">
+        <span>Nạp tiền Bank tự động SePay</span>
+        <span>+</span>
+      </button>
+      <button id="btn-mobile-admin" type="button" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-between" style="background-color:#D98A1A;">
+        <span>Mở Bảng Điều Khiển Admin</span>
+        <span>&rarr;</span>
+      </button>
+      <button id="btn-auth-mobile" type="button" class="w-full text-center px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white btn-primary-craft">
         Đăng nhập / Đăng ký tài khoản
       </button>
     </div>
-  </header>
+  </aside>
 
   <main class="relative z-10">
+    <!-- ==================== MAIN HOME PAGE VIEW ==================== -->
+    <div id="view-home">
     <!-- ==================== HERO SECTION ==================== -->
     <section id="about" class="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-20 sm:pb-16">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -874,16 +1206,16 @@
           </h1>
 
           <p class="text-base sm:text-lg leading-relaxed text-[var(--muted-foreground)] max-w-xl" data-bind="bio">
-            Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, đồ họa tương tác và thiết kế trải nghiệm tinh gọn. Thay vì đọc danh sách kỹ năng khô khan, hãy thử thách trực tiếp bộ kỹ năng của mình ngay bên dưới.
+            Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, hệ thống tự động hóa và thiết kế trải nghiệm tinh gọn. Khám phá toàn bộ hệ sinh thái dự án, dịch vụ và kho công cụ thực chiến ngay bên dưới.
           </p>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <button
-              id="cta-play-game"
+              id="cta-open-services"
               type="button"
               class="btn-magnetic btn-primary-craft inline-flex items-center gap-2.5 px-5 py-3 rounded-xl text-sm font-semibold"
             >
-              <span>Bắt đầu Skill Mini-Game</span>
+              <span>Khám phá Tất cả Dịch vụ</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -937,7 +1269,7 @@
             </div>
 
             <div class="mt-3.5 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Nhấn vào quỹ đạo kỹ năng để nhảy nhanh</span>
+              <span>Nhấn quỹ đạo để mở Tất cả Dịch vụ</span>
               <span class="font-medium text-[var(--foreground)]" data-bind="status">Sẵn sàng nhận dự án mới</span>
             </div>
           </div>
@@ -970,227 +1302,8 @@
       </div>
     </div>
 
-    <!-- ==================== SKILL MINI-GAME SECTION ==================== -->
-    <section id="skills-game" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-      <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
-        <div class="space-y-2 max-w-2xl">
-          <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#E05A3A]">Interactive Skill Showcase</p>
-          <h2 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
-            Skill Forge Arena — Trải nghiệm bộ kỹ năng
-          </h2>
-          <p class="text-sm sm:text-base text-[var(--muted-foreground)]">
-            Chạm vào từng cầu kỹ năng để khám phá kinh nghiệm thực chiến, hoặc kích hoạt <strong>Thử thách 45 giây</strong> để ghép chuỗi công nghệ, tung Sóng Xung Kích phá Bug và mở khóa Mastery trực tiếp.
-          </p>
-        </div>
-
-        <!-- Clean Mode Switcher -->
-        <div class="inline-flex p-1 rounded-xl editorial-subtle self-start sm:self-auto shrink-0" role="tablist" aria-label="Chế độ xem kỹ năng">
-          <button
-            id="tab-arena"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[var(--card)] text-[var(--foreground)] shadow-sm"
-          >
-            Mini-Game Arena
-          </button>
-          <button
-            id="tab-matrix"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-          >
-            Bảng kỹ năng
-          </button>
-        </div>
-      </div>
-
-      <!-- PANEL 1: INTERACTIVE MINI-GAME ARENA -->
-      <div id="panel-arena" class="reveal grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- Main Canvas Arena (8 cols) -->
-        <div class="lg:col-span-8 editorial-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
-          <!-- Compact Game HUD -->
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3 border-b border-[var(--card-border)]">
-            <div class="flex items-center gap-4 sm:gap-6">
-              <div>
-                <div class="text-xs text-[var(--muted-foreground)]">Điểm XP</div>
-                <div id="hud-score" class="text-lg sm:text-xl font-bold font-mono-num leading-tight">0</div>
-              </div>
-              <div>
-                <div class="text-xs text-[var(--muted-foreground)]">Combo</div>
-                <div id="hud-combo" class="text-lg sm:text-xl font-bold font-mono-num leading-tight text-[#E05A3A]">x1</div>
-              </div>
-              <div>
-                <div class="text-xs text-[var(--muted-foreground)]">Thời gian</div>
-                <div id="hud-time" class="text-lg sm:text-xl font-bold font-mono-num leading-tight">45.0s</div>
-              </div>
-              <div class="hidden sm:block">
-                <div class="text-xs text-[var(--muted-foreground)]">Kỷ lục</div>
-                <div id="hud-best" class="text-lg sm:text-xl font-bold font-mono-num leading-tight text-[var(--muted-foreground)]">0</div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <div class="hidden sm:flex flex-col items-end mr-1">
-                <span class="text-xs text-[var(--muted-foreground)]" id="hud-dash-label">Xung kích: Sẵn sàng</span>
-                <div class="w-24 h-1.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden mt-1">
-                  <div id="hud-dash-fill" class="h-full rounded-full transition-all duration-100" style="width:100%; background-color:#169873;"></div>
-                </div>
-              </div>
-
-              <button
-                id="btn-arena-action"
-                type="button"
-                class="btn-primary-craft px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                <span id="btn-arena-action-text">Bắt đầu 45s</span>
-              </button>
-
-              <button
-                id="btn-arena-reset"
-                type="button"
-                aria-label="Về chế độ khám phá"
-                title="Chế độ khám phá tự do"
-                class="hidden px-2.5 py-2 rounded-lg editorial-subtle text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-              >
-                Khám phá
-              </button>
-            </div>
-          </div>
-
-          <!-- Live Canvas Viewport -->
-          <div id="arena-wrap" class="relative w-full h-[360px] sm:h-[450px] rounded-xl overflow-hidden bg-[var(--background)] border border-[var(--card-border)] select-none">
-            <canvas id="skill-canvas" class="w-full h-full block"></canvas>
-
-            <!-- Dynamic Synergy Combo Banner -->
-            <div id="synergy-toast-host" class="pointer-events-none absolute top-4 left-0 right-0 z-20"></div>
-
-            <!-- Explorer Mode Subtle Footer Bar -->
-            <div id="explorer-hint" class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-end sm:justify-between gap-2 pointer-events-none">
-              <span class="hidden sm:inline-block text-xs px-3 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--card-border)] text-[var(--muted-foreground)] backdrop-blur-sm">
-                Chế độ Khám phá · Nhấn vào cầu kỹ năng để xem chi tiết
-              </span>
-              <button
-                id="btn-floating-start"
-                type="button"
-                class="pointer-events-auto btn-primary-craft px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <span>Thử thách tốc độ 45s</span>
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </button>
-            </div>
-
-            <!-- Overdrive Indicator Banner -->
-            <div id="overdrive-banner" class="hidden pointer-events-none absolute top-3 right-3 z-20 px-3 py-1 rounded-lg text-xs font-bold tracking-wider uppercase text-white" style="background-color:#D98A1A;">
-              OVERDRIVE 2x · NAM CHÂM
-            </div>
-
-            <!-- Game Over Summary Overlay -->
-            <div id="game-over-overlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-[var(--background)]/82 backdrop-blur-md">
-              <div class="editorial-surface rounded-2xl p-5 sm:p-6 max-w-md w-full space-y-4 text-center">
-                <div class="space-y-1">
-                  <p class="text-xs uppercase tracking-[0.14em] text-[#E05A3A] font-semibold" id="result-badge">HOÀN THÀNH THỬ THÁCH</p>
-                  <h3 class="text-2xl font-bold tracking-tight" id="result-rank">Principal Craft Engineer</h3>
-                  <p class="text-xs text-[var(--muted-foreground)]" id="result-subtitle">Khả năng phản xạ và phối hợp công nghệ ấn tượng.</p>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2.5 py-3 border-y border-[var(--card-border)]">
-                  <div>
-                    <div class="text-xl font-bold font-mono-num" id="result-score">0</div>
-                    <div class="text-xs text-[var(--muted-foreground)]">Tổng XP</div>
-                  </div>
-                  <div>
-                    <div class="text-xl font-bold font-mono-num text-[#E05A3A]" id="result-combo">x1</div>
-                    <div class="text-xs text-[var(--muted-foreground)]">Max Combo</div>
-                  </div>
-                  <div>
-                    <div class="text-xl font-bold font-mono-num text-[#169873]" id="result-bugs">0</div>
-                    <div class="text-xs text-[var(--muted-foreground)]">Bug đã diệt</div>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-center gap-2.5">
-                  <button id="btn-play-again" type="button" class="btn-primary-craft px-4 py-2.5 rounded-xl text-xs font-semibold flex-1 min-w-[130px]">
-                    Chơi lại ngay
-                  </button>
-                  <button id="btn-back-explore" type="button" class="editorial-subtle px-4 py-2.5 rounded-xl text-xs font-semibold flex-1 min-w-[130px] hover:opacity-90">
-                    Về chế độ khám phá
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tactile Control Bar (Especially great on mobile & keyboard) -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              <strong class="text-[var(--foreground)]">Cách chơi:</strong> Di chuột / Chạm / <kbd class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] font-mono-num text-xs">WASD</kbd> thu thập kỹ năng tạo Synergy. Nhấn <kbd class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] font-mono-num text-xs">Click</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] font-mono-num text-xs">Space</kbd> phóng Sóng Xung Kích phá Bug.
-            </p>
-            <button
-              id="btn-dash-trigger"
-              type="button"
-              class="px-3.5 py-2 rounded-xl text-xs font-semibold editorial-subtle hover:opacity-90 active:scale-95 transition-transform inline-flex items-center gap-2 shrink-0"
-            >
-              <span class="w-2 h-2 rounded-full" id="dash-dot" style="background-color:#169873;"></span>
-              <span>Sóng Xung Kích (Pulse)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Skill Mastery Inspector Side Panel (4 cols) -->
-        <aside class="lg:col-span-4 editorial-surface rounded-2xl p-4 sm:p-5 space-y-4">
-          <!-- Selected Skill Detail -->
-          <div id="inspector-detail" class="space-y-3 pb-4 border-b border-[var(--card-border)]">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span id="insp-badge" class="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background-color:#E05A3A;">UI</span>
-                <div class="min-w-0">
-                  <h3 id="insp-title" class="text-base font-bold tracking-tight truncate">React &amp; Next.js</h3>
-                  <p id="insp-category" class="text-xs text-[var(--muted-foreground)]">Frontend Architecture · 4+ năm</p>
-                </div>
-              </div>
-              <span id="insp-level" class="text-xs font-mono-num font-semibold px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--card-border)] shrink-0">95%</span>
-            </div>
-
-            <p id="insp-desc" class="text-xs sm:text-sm leading-relaxed text-[var(--muted-foreground)]">
-              Thiết kế kiến trúc ứng dụng SPA/SSR hiệu năng cao, tối ưu render và xây dựng Design System tái sử dụng linh hoạt.
-            </p>
-
-            <div class="flex flex-wrap gap-1.5" id="insp-tags"></div>
-
-            <!-- Live Game Mastery Bar -->
-            <div class="pt-1 space-y-1.5">
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="text-[var(--muted-foreground)]">Tiến độ trong Game</span>
-                <span id="insp-game-mastery" class="font-mono-num font-semibold whitespace-nowrap">Lv.0 · 0 lần</span>
-              </div>
-              <div class="h-1.5 w-full rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
-                <div id="insp-game-bar" class="h-full rounded-full progress-bar-fill" style="width:0%; background-color:#E05A3A;"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 6 Interactive Skill Selectors -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pb-1">
-              <span>Danh sách 6 kỹ năng lõi</span>
-              <span id="mastered-counter" class="font-mono-num">0/6 Master</span>
-            </div>
-            <div id="skill-list-rows" class="space-y-1.5"></div>
-          </div>
-        </aside>
-      </div>
-
-      <!-- PANEL 2: STRUCTURED SKILL MATRIX VIEW -->
-      <div id="panel-matrix" class="hidden grid grid-cols-1 md:grid-cols-3 gap-5">
-        <!-- Populated cleanly via JS from the same single source of truth -->
-      </div>
-    </section>
-
     <!-- ==================== DIGITAL STORE (SOFTWARE & SOURCE CODE) ==================== -->
-    <section id="store" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[var(--card-border)]">
+    <section id="store" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
       <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7">
         <div class="space-y-2 max-w-2xl">
           <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#169873]">Digital Store &amp; Auto-Banking SePay</p>
@@ -1481,11 +1594,93 @@
         </form>
       </div>
     </section>
+    </div><!-- /#view-home -->
+
+    <!-- ==================== DEDICATED PAGE: TẤT CẢ DỊCH VỤ & DỰ ÁN ==================== -->
+    <section id="view-services" class="hidden max-w-2xl mx-auto px-4 sm:px-6 pt-7 pb-20 space-y-6">
+      <!-- Top Return Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <button
+          id="btn-services-back-home"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold hover:border-[var(--border)] transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Quay lại Trang chủ</span>
+        </button>
+        <span class="text-xs font-mono-num text-[var(--muted-foreground)] px-2.5 py-1 rounded-lg editorial-subtle">
+          Hệ sinh thái dịch vụ
+        </span>
+      </div>
+
+      <!-- Page Header (Reference Layout: Bold Heading + Clear Subtitle) -->
+      <div class="space-y-2">
+        <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
+          Tổng Hợp Dịch Vụ &amp; Dự Án
+        </h1>
+        <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
+          Khám phá toàn bộ hệ sinh thái dịch vụ, dự án phần mềm, công cụ tự động hóa và tiện ích thực chiến.
+        </p>
+      </div>
+
+      <!-- Category Filter Pills (Reference Layout: Multi-row tactile pills) -->
+      <div id="services-filter-pills" class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc danh mục dịch vụ">
+        <button type="button" data-svc-cat="all" class="svc-pill is-active inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span>Tất cả</span>
+        </button>
+        <button type="button" data-svc-cat="bank" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+          Bank &amp; Tài Chính
+        </button>
+        <button type="button" data-svc-cat="tool" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+          Công Cụ &amp; Tool
+        </button>
+        <button type="button" data-svc-cat="web" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+          Web &amp; Hệ Thống
+        </button>
+        <button type="button" data-svc-cat="code" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+          Mã Nguồn &amp; UI
+        </button>
+      </div>
+
+      <!-- Full-Width Live Search Bar -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="services-search-input"
+          type="search"
+          placeholder="Tìm kiếm dịch vụ, dự án, công cụ hoặc tính năng..."
+          class="w-full pl-11 pr-10 py-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 focus:border-[#E05A3A] focus:outline-none transition-colors"
+        />
+        <button
+          id="btn-clear-svc-search"
+          type="button"
+          aria-label="Xóa từ khóa tìm kiếm"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md editorial-subtle flex items-center justify-center text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Centered Dynamic Counter (Exact Reference Cue) -->
+      <p id="services-count-label" class="text-center text-xs font-medium text-[var(--muted-foreground)]">
+        10 dịch vụ &amp; dự án đang hiển thị
+      </p>
+
+      <!-- Vertical Single-Column Stack of Rectangular Project Cards (Top -> Bottom) -->
+      <div id="services-vertical-list" class="space-y-4 sm:space-y-5"></div>
+    </section>
   </main>
 
   <!-- Minimal Editorial Footer -->
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-8 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--muted-foreground)]">
-    <p>&copy; <span id="footer-year">2026</span> <span data-bind="name">Tuấn Đạt</span>. Crafted with smooth motion &amp; Canvas 2D.</p>
+    <p>&copy; <span id="footer-year">2026</span> <span data-bind="name">Tuấn Đạt</span>. Crafted with smooth motion &amp; Interactive Architecture.</p>
     <button id="btn-back-top" type="button" class="inline-flex items-center gap-1.5 hover:text-[var(--foreground)] transition-colors font-medium">
       <span>Lên đầu trang</span>
       <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
@@ -1518,9 +1713,46 @@
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <div id="modal-proj-stack" class="flex flex-wrap gap-1.5"></div>
-        <button id="btn-modal-play" type="button" class="btn-primary-craft px-4 py-2 rounded-lg text-xs font-semibold">
-          Thử kỹ năng trong Game
+        <button id="btn-modal-services" type="button" class="btn-primary-craft px-4 py-2 rounded-lg text-xs font-semibold">
+          Xem Tất cả Dịch vụ &rarr;
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SERVICE / PROJECT DETAIL MODAL ==================== -->
+  <div id="service-detail-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="svc-modal-title">
+    <div class="modal-panel editorial-surface rounded-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="svc-modal-icon" class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border border-[var(--card-border)] bg-[var(--background)]"></div>
+          <div class="min-w-0">
+            <span id="svc-modal-cat" class="text-xs font-semibold uppercase tracking-wider text-[#E05A3A]">Dịch vụ</span>
+            <h3 id="svc-modal-title" class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">Tên dự án</h3>
+          </div>
+        </div>
+        <button id="btn-close-svc-modal" type="button" aria-label="Đóng chi tiết dịch vụ" class="w-8 h-8 rounded-lg editorial-subtle flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <p id="svc-modal-desc" class="text-sm leading-relaxed text-[var(--muted-foreground)]"></p>
+
+      <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Tính năng &amp; Giá trị triển khai</div>
+        <ul id="svc-modal-features" class="space-y-1.5 text-xs sm:text-sm text-[var(--foreground)]"></ul>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <span id="svc-modal-tag" class="text-xs font-mono-num px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">Sẵn sàng</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-svc-go-store" type="button" class="px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold hover:border-[var(--border)]">
+            Xem Cửa hàng
+          </button>
+          <button id="btn-svc-contact" type="button" class="btn-primary-craft px-4 py-2 rounded-xl text-xs font-semibold">
+            Liên hệ triển khai &rarr;
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1595,7 +1827,7 @@
           </span>
           <div class="min-w-0">
             <h3 id="auth-modal-title" class="text-lg font-bold tracking-tight leading-tight">Tạo tài khoản thành viên</h3>
-            <p id="auth-modal-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">Lưu kỷ lục Skill Arena &amp; đồng bộ hồ sơ qua Gmail.</p>
+            <p id="auth-modal-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">Đồng bộ tài khoản, đơn hàng và lịch sử nạp qua Gmail.</p>
           </div>
         </div>
         <button id="btn-close-auth-modal" type="button" aria-label="Đóng cửa sổ tài khoản" class="w-8 h-8 rounded-lg editorial-subtle flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">
@@ -1765,7 +1997,7 @@
             </div>
             <div id="tos-legal-box" class="tos-scrollbox max-h-32 overflow-y-auto px-3.5 py-2.5 text-xs leading-relaxed text-[var(--muted-foreground)] space-y-2">
               <p><strong class="text-[var(--foreground)]">Điều 1. Chấp thuận điều khoản:</strong> Bằng việc đăng ký tài khoản bằng địa chỉ Gmail trên trang web này, bạn xác nhận đủ năng lực hành vi dân sự theo quy định pháp luật hiện hành và đồng ý tuân thủ toàn bộ điều khoản sử dụng dịch vụ.</p>
-              <p><strong class="text-[var(--foreground)]">Điều 2. Bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP):</strong> Thông tin họ tên, địa chỉ Gmail và điểm kỷ lục Skill Arena chỉ được dùng để định danh tài khoản, cá nhân hóa trải nghiệm và lưu trữ cục bộ an toàn với mật khẩu mã hóa SHA-256. Chúng tôi cam kết không bán hoặc chia sẻ trái phép dữ liệu cho bên thứ ba.</p>
+              <p><strong class="text-[var(--foreground)]">Điều 2. Bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP):</strong> Thông tin họ tên, địa chỉ Gmail và lịch sử đơn hàng/dịch vụ chỉ được dùng để định danh tài khoản, cá nhân hóa trải nghiệm và lưu trữ an toàn với mật khẩu mã hóa SHA-256. Chúng tôi cam kết không bán hoặc chia sẻ trái phép dữ liệu cho bên thứ ba.</p>
               <p><strong class="text-[var(--foreground)]">Điều 3. Quyền sở hữu trí tuệ &amp; Hành vi hợp pháp:</strong> Toàn bộ mã nguồn, giao diện và nội dung tương tác thuộc bản quyền tác giả. Người dùng cam kết sử dụng Gmail chính chủ, không can thiệp trái phép hoặc gây ảnh hưởng đến hệ thống.</p>
               <p><strong class="text-[var(--foreground)]">Điều 4. Quyền của người dùng:</strong> Bạn có toàn quyền chỉnh sửa, xuất thông tin hoặc xóa phiên đăng nhập bất cứ lúc nào. Mọi thắc mắc pháp lý xin liên hệ trực tiếp qua email chính thức hiển thị trên trang.</p>
             </div>
@@ -2651,7 +2883,7 @@
         heroLine1: 'Xây dựng sản phẩm số',
         heroLine2: 'sắc nét, mượt mà và',
         heroLine3: 'giàu cảm xúc tương tác.',
-        bio: 'Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, đồ họa tương tác và thiết kế trải nghiệm tinh gọn. Thay vì đọc danh sách kỹ năng khô khan, hãy thử thách trực tiếp bộ kỹ năng của mình ngay bên dưới.',
+        bio: 'Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, hệ thống tự động hóa và thiết kế trải nghiệm tinh gọn. Khám phá toàn bộ hệ sinh thái dự án, dịch vụ và kho công cụ thực chiến ngay bên dưới.',
         email: 'tuandat.dev@example.com',
         github: 'tuandatzdemo-cyber',
         status: 'Sẵn sàng nhận dự án mới',
@@ -2939,10 +3171,8 @@
 
         canvas.addEventListener('click', () => {
           if (hoveredIdx >= 0) {
-            const skill = nodes[hoveredIdx].skill;
             SoundEngine.click();
-            selectSkillInInspector(skill.id);
-            document.getElementById('skills-game').scrollIntoView({ behavior: 'smooth' });
+            if (typeof ServicesHub !== 'undefined') ServicesHub.openServicesPage();
           }
         });
 
@@ -3096,1177 +3326,548 @@
       })();
 
       /* =========================================================================
-         6. SKILL INSPECTOR & MATRIX VIEW
+         6. RIGHT-TO-LEFT BOXED DRAWER & DEDICATED "TẤT CẢ DỊCH VỤ" PAGE
          ========================================================================= */
-      const skillMastery = {};
-      SKILLS.forEach(s => { skillMastery[s.id] = 0; });
-      let selectedSkillId = SKILLS[0].id;
+      const SERVICES_CATALOG = [
+        {
+          id: 'svc-sepay-auto',
+          title: 'SePay Auto-Banking & Cron 1s',
+          category: 'bank',
+          catLabel: 'Bank & Tài Chính',
+          accent: '#169873',
+          iconType: 'sepay',
+          badge: 'Realtime 1s',
+          shortDesc: 'Hệ thống nạp tiền ngân hàng tự động qua VietQR, đối soát giao dịch mỗi 1 giây và cộng ví tức thì.',
+          fullDesc: 'Giải pháp tích hợp thanh toán chuyển khoản ngân hàng tự động với chuẩn VietQR và SePay Webhook. Cơ chế Worker Cron 1s chống trùng lặp giao dịch giúp cộng số dư chính xác tuyệt đối.',
+          features: ['Tạo mã QR VietQR động theo từng hóa đơn nạp', 'Cron 1s tự động quét & khớp nội dung chuyển khoản', 'Chống race-condition, lưu lịch sử giao dịch chi tiết'],
+          storeId: 'sepay-cron1s-kit'
+        },
+        {
+          id: 'svc-toolvideo-ai',
+          title: 'ToolVideo AI Auto-Cut Pro',
+          category: 'tool',
+          catLabel: 'Công Cụ & Tool',
+          accent: '#E05A3A',
+          iconType: 'video',
+          badge: 'Bản quyền Pro',
+          shortDesc: 'Phần mềm cắt dựng video tự động bằng AI, tách nền siêu tốc và xuất file đa luồng GPU.',
+          fullDesc: 'Bộ công cụ hỗ trợ nhà sáng tạo nội dung tự động phát hiện đoạn lặng, cắt ghép thông minh, đồng bộ phụ đề và xuất video tốc độ cao ngay trên máy cá nhân.',
+          features: ['Nhận diện nhịp cắt tự động chuẩn xác', 'Tăng tốc phần cứng GPU cho tốc độ render gấp 4x', 'Kích hoạt bản quyền License Key theo Gmail'],
+          storeId: 'toolvideo-pro'
+        },
+        {
+          id: 'svc-check-bank',
+          title: 'Đối Soát & Tra Cứu Giao Dịch Bank',
+          category: 'bank',
+          catLabel: 'Bank & Tài Chính',
+          accent: '#0F9E99',
+          iconType: 'bank-check',
+          badge: 'Tự động hóa',
+          shortDesc: 'Kiểm tra lịch sử biến động số dư, xác nhận thanh toán tự động và cảnh báo dòng tiền theo thời gian thực.',
+          fullDesc: 'Tiện ích đồng bộ lịch sử ngân hàng hỗ trợ doanh nghiệp và chủ shop theo dõi dòng tiền vào/ra trực quan, tự động xác nhận đơn hàng không cần duyệt tay.',
+          features: ['Hỗ trợ đa ngân hàng nội địa chuẩn Napas 247', 'Biểu đồ thống kê dòng tiền nạp/rút theo ngày', 'Gửi cảnh báo tức thời khi có giao dịch bất thường'],
+          storeId: 'sepay-cron1s-kit'
+        },
+        {
+          id: 'svc-admin-dashboard',
+          title: 'Hệ Thống Quản Trị Admin Toàn Diện',
+          category: 'web',
+          catLabel: 'Web & Hệ Thống',
+          accent: '#D98A1A',
+          iconType: 'dashboard',
+          badge: 'Full RBAC',
+          shortDesc: 'Bảng điều khiển quản trị chuyên nghiệp phân quyền chặt chẽ, tích hợp 4 biểu đồ phân tích và CMS trực tiếp.',
+          fullDesc: 'Xây dựng hệ thống quản trị (Control Center) chia rõ từng phân khu nhiệm vụ: chỉnh sửa toàn bộ nội dung web, quản lý thành viên, phân quyền chi tiết và theo dõi nhật ký thao tác.',
+          features: ['Phân quyền chặt chẽ Rank ADMIN vs MEMBER', '4 biểu đồ Canvas High-DPI tương thích Sáng/Tối', 'Chỉnh sửa nội dung website tức thì không cần sửa code'],
+          storeId: 'portfolio-game-src'
+        },
+        {
+          id: 'svc-web-portfolio',
+          title: 'Thiết Kế Web Giới Thiệu & Landing Page',
+          category: 'web',
+          catLabel: 'Web & Hệ Thống',
+          accent: '#2563EB',
+          iconType: 'web',
+          badge: 'Chuẩn 60fps',
+          shortDesc: 'Thiết kế website thương hiệu cá nhân và doanh nghiệp chuẩn thẩm mỹ biên tập với chuyển động mượt mà.',
+          fullDesc: 'Tạo dựng giao diện web độc bản, tối ưu hóa điểm tốc độ tải trang, tương thích hoàn hảo từ điện thoại tới màn hình lớn và hỗ trợ tự động triển khai lên hosting.',
+          features: ['Thiết kế riêng theo nhận diện thương hiệu cá nhân', 'Hiệu ứng cuộn, hạt tương tác và micro-interaction 60fps', 'Hỗ trợ kết nối tên miền, SSL và deploy tự động'],
+          storeId: 'portfolio-game-src'
+        },
+        {
+          id: 'svc-digital-store',
+          title: 'Hệ Thống Bán Phần Mềm & Mã Nguồn',
+          category: 'web',
+          catLabel: 'Web & Hệ Thống',
+          accent: '#169873',
+          iconType: 'store',
+          badge: 'Auto License',
+          shortDesc: 'Nền tảng kinh doanh phần mềm số, tự động cấp License Key và mở khóa tải xuống ngay sau khi thanh toán.',
+          fullDesc: 'Giải pháp bán sản phẩm số khép kín gồm giỏ hàng, ví thành viên, tạo mã bản quyền tự động và quản lý lượt tải theo từng tài khoản Gmail.',
+          features: ['Cấp License Key định danh riêng cho từng đơn hàng', 'Kho lưu trữ sản phẩm đã mua riêng cho mỗi thành viên', 'Admin tùy biến bật/tắt quyền mua và tải linh hoạt'],
+          storeId: 'portfolio-game-src'
+        },
+        {
+          id: 'svc-automation-bot',
+          title: 'Bot Tự Động Hóa & Tích Hợp Webhook API',
+          category: 'tool',
+          catLabel: 'Công Cụ & Tool',
+          accent: '#2563EB',
+          iconType: 'bot',
+          badge: 'API / Cron',
+          shortDesc: 'Xây dựng bot xử lý tác vụ tự động, đồng bộ dữ liệu đa nền tảng và gửi thông báo tức thì qua Webhook.',
+          fullDesc: 'Thiết kế luồng tự động hóa (Workflow Automation) giúp tiết kiệm hàng giờ vận hành thủ công: đồng bộ đơn hàng, sao lưu dữ liệu và cảnh báo trạng thái hệ thống 24/7.',
+          features: ['Kết nối REST API, Webhook và lịch chạy Cron linh hoạt', 'Cơ chế retry thông minh chống mất dữ liệu khi nghẽn mạng', 'Báo cáo log thời gian thực trực quan dễ kiểm soát'],
+          storeId: 'sepay-cron1s-kit'
+        },
+        {
+          id: 'svc-ui-motion-kit',
+          title: 'Bộ UI Motion & Micro-Interactions Kit',
+          category: 'code',
+          catLabel: 'Mã Nguồn & UI',
+          accent: '#E05A3A',
+          iconType: 'motion',
+          badge: 'Miễn phí',
+          shortDesc: 'Thư viện hiệu ứng nút nam châm, thẻ 3D tilt, drawer trượt mượt và modal lò xo thuần CSS/JS siêu nhẹ.',
+          fullDesc: 'Bộ mã nguồn sạch không phụ thuộc thư viện nặng, giúp nâng tầm cảm giác tương tác cho mọi dự án web mà vẫn giữ tốc độ 60fps ổn định.',
+          features: ['Siêu nhẹ < 5KB, tương thích mọi trình duyệt hiện đại', 'Tôn trọng chuẩn trợ năng prefers-reduced-motion', 'Tự thích ứng giao diện Sáng / Tối bằng CSS tokens'],
+          storeId: 'ui-motion-starter'
+        },
+        {
+          id: 'svc-cloudflare-ops',
+          title: 'Tối Ưu Cloudflare Edge & Bảo Mật Web',
+          category: 'web',
+          catLabel: 'Web & Hệ Thống',
+          accent: '#D98A1A',
+          iconType: 'shield',
+          badge: 'Edge CDN',
+          shortDesc: 'Cấu hình DNS Cloudflare, tăng tốc bộ nhớ đệm toàn cầu, bảo vệ SSL và tự động hóa triển khai CI/CD.',
+          fullDesc: 'Triển khai kiến trúc phân phối nội dung qua mạng biên Cloudflare kết hợp quy trình đẩy code tự động GitHub Actions lên hosting giúp web luôn ổn định và bảo mật.',
+          features: ['Cấu hình SSL Full Strict & tối ưu cache tốc độ cao', 'Tự động đẩy bản cập nhật mới lên hosting qua FTPS', 'Tường lửa bảo vệ lưu lượng truy cập & chống spam'],
+          storeId: null
+        },
+        {
+          id: 'svc-media-batch',
+          title: 'Tool Xử Lý Ảnh & Media Hàng Loạt',
+          category: 'tool',
+          catLabel: 'Công Cụ & Tool',
+          accent: '#0F9E99',
+          iconType: 'media',
+          badge: 'Hiệu suất cao',
+          shortDesc: 'Nén ảnh chuẩn WebP, gắn watermark tự động, chuyển đổi định dạng hàng trăm file chỉ với một cú bấm.',
+          fullDesc: 'Tiện ích xử lý tài nguyên media tốc độ cao hỗ trợ đội ngũ làm nội dung và website tối ưu dung lượng ảnh/video mà vẫn giữ nguyên độ sắc nét.',
+          features: ['Xử lý song song hàng loạt file không giật lag', 'Giữ nguyên chất lượng hiển thị, giảm tới 70% dung lượng', 'Tùy chỉnh preset kích thước & đóng dấu bản quyền'],
+          storeId: 'toolvideo-pro'
+        }
+      ];
 
-      function getMasteryStage(count) {
-        if (count >= 6) return { label: 'MASTER', pct: 100, lv: 3 };
-        if (count >= 4) return { label: 'Lv.2', pct: Math.round((count / 6) * 100), lv: 2 };
-        if (count >= 2) return { label: 'Lv.1', pct: Math.round((count / 6) * 100), lv: 1 };
-        return { label: 'Lv.0', pct: Math.round((count / 6) * 100), lv: 0 };
+      function buildServiceVisual(type, accent) {
+        const bg = accent + '1A';
+        const bd = accent + '44';
+        const icons = {
+          sepay: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="8" y="14" width="48" height="36" rx="8" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <path d="M8 25H56" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="15" y="33" width="14" height="6" rx="2.5" fill="${accent}"/>
+              <circle cx="44" cy="36" r="5" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="2"/>
+              <path d="M42.2 36L43.5 37.4L46.2 34.6" stroke="${accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+          video: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="8" y="12" width="48" height="40" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <polygon points="27,22 44,32 27,42" fill="${accent}"/>
+              <line x1="16" y1="46" x2="48" y2="46" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="32" cy="46" r="3" fill="${accent}"/>
+            </svg>`,
+          'bank-check': `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <path d="M12 24L32 12L52 24H12Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M18 28V44M27 28V44M37 28V44M46 28V44" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M10 48H54" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="47" cy="18" r="7" fill="${accent}"/>
+              <path d="M44 18L46.2 20.2L50.5 15.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+          dashboard: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="8" y="10" width="48" height="44" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="16" y="34" width="7" height="12" rx="2.5" fill="${accent}" fill-opacity="0.55"/>
+              <rect x="28" y="25" width="7" height="21" rx="2.5" fill="${accent}" fill-opacity="0.8"/>
+              <rect x="40" y="18" width="7" height="28" rx="2.5" fill="${accent}"/>
+              <path d="M16 24L27 19L37 22L47 14" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+          web: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="8" y="12" width="48" height="40" rx="9" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <path d="M8 22H56" stroke="${accent}" stroke-width="2.2"/>
+              <circle cx="15" cy="17" r="2" fill="${accent}"/>
+              <circle cx="22" cy="17" r="2" fill="${accent}" fill-opacity="0.55"/>
+              <path d="M24 32L18 37L24 42M40 32L46 37L40 42M34 30L30 44" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+          store: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <path d="M14 22L18 12H46L50 22V50C50 52.2 48.2 54 46 54H18C15.8 54 14 52.2 14 50V22Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M14 22H50" stroke="${accent}" stroke-width="2.2"/>
+              <path d="M24 28C24 32.4 27.6 36 32 36C36.4 36 40 32.4 40 28" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`,
+          bot: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="12" y="18" width="40" height="32" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <path d="M32 10V18" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="32" cy="9" r="3" fill="${accent}"/>
+              <circle cx="24" cy="32" r="3.5" fill="${accent}"/>
+              <circle cx="40" cy="32" r="3.5" fill="${accent}"/>
+              <path d="M24 42H40" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>`,
+          motion: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <circle cx="32" cy="32" r="20" fill="${bg}" stroke="${accent}" stroke-width="2.2" stroke-dasharray="5 5"/>
+              <circle cx="32" cy="32" r="10" stroke="${accent}" stroke-width="2.4"/>
+              <circle cx="32" cy="12" r="4.5" fill="${accent}"/>
+              <circle cx="49" cy="41" r="4" fill="${accent}" fill-opacity="0.7"/>
+              <circle cx="15" cy="41" r="4" fill="${accent}" fill-opacity="0.5"/>
+            </svg>`,
+          shield: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <path d="M32 8L50 15V31C50 43.2 42.2 51.8 32 56C21.8 51.8 14 43.2 14 31V15L32 8Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M24 32L29.5 37.5L41 26" stroke="${accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+          media: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="9" y="13" width="46" height="38" rx="9" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <circle cx="22" cy="25" r="4.2" fill="${accent}"/>
+              <path d="M13 44L25 32L34 40L42 30L52 44" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+        };
+        return `
+          <div class="svc-visual-box w-20 h-20 sm:w-22 sm:h-22 rounded-2xl flex items-center justify-center shrink-0" style="background:${bg}; border:1px solid ${bd};">
+            ${icons[type] || icons.web}
+          </div>
+        `;
       }
 
-      function selectSkillInInspector(skillId) {
-        const skill = SKILLS.find(s => s.id === skillId) || SKILLS[0];
-        selectedSkillId = skill.id;
-        const col = PALETTE[skill.colorKey] || PALETTE.coral;
-        const count = skillMastery[skill.id] || 0;
-        const stage = getMasteryStage(count);
+      const DrawerNav = (() => {
+        const btnToggle = document.getElementById('btn-drawer-menu');
+        const btnClose = document.getElementById('btn-close-drawer');
+        const backdrop = document.getElementById('nav-drawer-backdrop');
+        const drawer = document.getElementById('nav-drawer');
+        let isOpen = false;
 
-        const badge = document.getElementById('insp-badge');
-        badge.style.backgroundColor = col;
-        badge.textContent = skill.glyph;
+        function open() {
+          if (isOpen) return;
+          isOpen = true;
+          SoundEngine.click();
+          if (typeof AuthSystem !== 'undefined') AuthSystem.closeUserPopover();
+          backdrop.classList.add('is-open');
+          drawer.classList.add('is-open');
+          if (btnToggle) btnToggle.setAttribute('aria-expanded', 'true');
+          document.body.style.overflow = 'hidden';
+        }
 
-        document.getElementById('insp-title').textContent = skill.name;
-        document.getElementById('insp-category').textContent = skill.category;
-        document.getElementById('insp-level').textContent = skill.level + '%';
-        document.getElementById('insp-desc').textContent = skill.desc;
+        function close() {
+          if (!isOpen) return;
+          isOpen = false;
+          backdrop.classList.remove('is-open');
+          drawer.classList.remove('is-open');
+          if (btnToggle) btnToggle.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        }
 
-        const tagsHost = document.getElementById('insp-tags');
-        tagsHost.innerHTML = skill.tags.map(t =>
-          `<span class="text-xs px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${t}</span>`
-        ).join('');
+        function toggle() {
+          if (isOpen) close();
+          else open();
+        }
 
-        document.getElementById('insp-game-mastery').textContent = `${stage.label} · ${count} lần`;
-        const bar = document.getElementById('insp-game-bar');
-        bar.style.width = stage.pct + '%';
-        bar.style.backgroundColor = col;
+        if (btnToggle) btnToggle.addEventListener('click', toggle);
+        if (btnClose) btnClose.addEventListener('click', close);
+        if (backdrop) backdrop.addEventListener('click', close);
 
-        renderSkillRows();
-      }
-
-      function renderSkillRows() {
-        const host = document.getElementById('skill-list-rows');
-        if (!host) return;
-        let masteredCount = 0;
-
-        host.innerHTML = SKILLS.map(skill => {
-          const count = skillMastery[skill.id] || 0;
-          const stage = getMasteryStage(count);
-          if (stage.lv >= 3) masteredCount++;
-          const col = PALETTE[skill.colorKey] || PALETTE.coral;
-          const active = skill.id === selectedSkillId;
-
-          return `
-            <button
-              type="button"
-              data-skill-row="${skill.id}"
-              class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 transition-all border ${active ? 'bg-[var(--background)] border-[var(--border)]' : 'border-transparent hover:bg-[var(--background)]/60'}"
-            >
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style="background-color:${col};">${skill.glyph}</span>
-                <span class="text-xs font-semibold truncate">${skill.name}</span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs font-mono-num ${stage.lv >= 3 ? 'font-bold' : 'text-[var(--muted-foreground)]'}" style="${stage.lv >= 3 ? `color:${col}` : ''}">
-                  ${stage.label}
-                </span>
-                <div class="flex items-center gap-0.5" aria-hidden="true">
-                  ${[1, 2, 3].map(dot => `<span class="w-1.5 h-1.5 rounded-full" style="background-color:${stage.lv >= dot ? col : PALETTE.ringMid};"></span>`).join('')}
-                </div>
-              </div>
-            </button>
-          `;
-        }).join('');
-
-        const counter = document.getElementById('mastered-counter');
-        if (counter) counter.textContent = `${masteredCount}/${SKILLS.length} Master`;
-
-        host.querySelectorAll('[data-skill-row]').forEach(btn => {
-          btn.addEventListener('click', () => {
+        const btnDrawerTheme = document.getElementById('btn-drawer-theme');
+        if (btnDrawerTheme) {
+          btnDrawerTheme.addEventListener('click', () => {
             SoundEngine.click();
-            selectSkillInInspector(btn.dataset.skillRow);
-            SkillArena.highlightSkill(btn.dataset.skillRow);
+            const themeBtn = document.getElementById('btn-theme-toggle');
+            if (themeBtn) themeBtn.click();
           });
-        });
-      }
-
-      function renderSkillMatrix() {
-        const matrix = document.getElementById('panel-matrix');
-        if (!matrix) return;
-        const groups = [
-          { title: 'Frontend & Interaction', ids: ['react', 'motion'] },
-          { title: 'Core Language & Backend', ids: ['ts', 'node'] },
-          { title: 'AI & Performance', ids: ['ai', 'cloud'] }
-        ];
-        matrix.innerHTML = groups.map(g => {
-          const items = g.ids.map(id => SKILLS.find(s => s.id === id));
-          return `
-            <div class="editorial-surface rounded-2xl p-5 space-y-4">
-              <h3 class="text-sm font-bold tracking-tight pb-2 border-b border-[var(--card-border)]">${g.title}</h3>
-              <div class="space-y-4">
-                ${items.map(s => {
-                  const col = PALETTE[s.colorKey] || PALETTE.coral;
-                  return `
-                    <div class="space-y-1.5">
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-semibold">${s.name}</span>
-                        <span class="font-mono-num text-[var(--muted-foreground)]">${s.level}%</span>
-                      </div>
-                      <div class="h-1.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
-                        <div class="h-full rounded-full" style="width:${s.level}%; background-color:${col};"></div>
-                      </div>
-                      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${s.desc}</p>
-                      <div class="flex flex-wrap gap-1 pt-0.5">
-                        ${s.tags.map(t => `<span class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${t}</span>`).join('')}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      /* =========================================================================
-         7. SKILL FORGE ARENA — 60FPS INTERACTIVE CANVAS MINI-GAME
-         ========================================================================= */
-      const SkillArena = (() => {
-        const canvas = document.getElementById('skill-canvas');
-        const wrap = document.getElementById('arena-wrap');
-        const ctx = canvas.getContext('2d');
-
-        const hudScore = document.getElementById('hud-score');
-        const hudCombo = document.getElementById('hud-combo');
-        const hudTime = document.getElementById('hud-time');
-        const hudBest = document.getElementById('hud-best');
-        const hudDashFill = document.getElementById('hud-dash-fill');
-        const hudDashLabel = document.getElementById('hud-dash-label');
-        const dashDot = document.getElementById('dash-dot');
-        const btnAction = document.getElementById('btn-arena-action');
-        const btnActionText = document.getElementById('btn-arena-action-text');
-        const btnReset = document.getElementById('btn-arena-reset');
-        const explorerHint = document.getElementById('explorer-hint');
-        const overdriveBanner = document.getElementById('overdrive-banner');
-        const gameOverOverlay = document.getElementById('game-over-overlay');
-        const synergyHost = document.getElementById('synergy-toast-host');
-
-        let w = 640, h = 420, dpr = 1;
-        let visible = true;
-        let mode = 'explore'; // 'explore' | 'playing' | 'gameover'
-
-        // Game state
-        let score = 0;
-        let bestScore = 0;
-        try { bestScore = parseInt(localStorage.getItem('skill_arena_best_v1') || '0', 10) || 0; } catch (_) {}
-        hudBest.textContent = bestScore.toLocaleString('vi-VN');
-
-        let combo = 0;
-        let maxCombo = 0;
-        let bugsFixed = 0;
-        let timeLeft = 45.0;
-        let overdriveTimer = 0;
-        let hitStopTimer = 0;
-        let shakeMag = 0;
-        let spawnTimer = 0;
-        let bugSpawnTimer = 1.6;
-        let lastSkillCaught = null;
-        let highlightId = null;
-        let highlightTimer = 0;
-
-        // Player kinetic core
-        const player = {
-          x: 320,
-          y: 210,
-          tx: 320,
-          ty: 210,
-          vx: 0,
-          vy: 0,
-          r: 20,
-          trail: [],
-          dashCd: 0,
-          dashMaxCd: 3.2,
-          invuln: 0
-        };
-
-        const keys = { up: false, down: false, left: false, right: false };
-        let pointerInside = false;
-
-        // Entities
-        let exploreOrbs = [];
-        let orbs = [];
-        let bugs = [];
-        let particles = [];
-        let shockwaves = [];
-        let floatTexts = [];
-        let hoveredExploreId = null;
-
-        function resize() {
-          const rect = wrap.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          const prevW = w;
-          w = rect.width;
-          h = rect.height;
-          dpr = Math.min(window.devicePixelRatio || 1, 2);
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          if (exploreOrbs.length === 0 || Math.abs(prevW - w) > 90) {
-            initExploreOrbs();
-          } else {
-            const bottomClear = w < 460 ? 58 : 54;
-            exploreOrbs.forEach(eo => {
-              eo.r = w < 460 ? 25 : 34;
-              const pad = eo.r + 14;
-              eo.x = Math.min(Math.max(eo.x, pad), w - pad);
-              eo.y = Math.min(Math.max(eo.y, pad), h - pad - bottomClear);
-            });
-          }
-          player.x = Math.min(Math.max(player.x, 30), w - 30);
-          player.y = Math.min(Math.max(player.y, 30), h - 30);
-          player.tx = player.x;
-          player.ty = player.y;
         }
-
-        function initExploreOrbs() {
-          const cx = w * 0.5;
-          const cy = h * 0.43;
-          const rx = Math.min(w * 0.30, 185);
-          const ry = Math.min(h * 0.25, 112);
-          exploreOrbs = SKILLS.map((skill, i) => {
-            const ang = (i / SKILLS.length) * Math.PI * 2 - Math.PI / 2;
-            return {
-              skill,
-              x: cx + Math.cos(ang) * rx,
-              y: cy + Math.sin(ang) * ry,
-              vx: (Math.random() - 0.5) * 24,
-              vy: (Math.random() - 0.5) * 24,
-              r: w < 460 ? 25 : 34,
-              phase: i * 1.15,
-              scale: 1
-            };
+        const btnDrawerSound = document.getElementById('btn-drawer-sound');
+        if (btnDrawerSound) {
+          btnDrawerSound.addEventListener('click', () => {
+            const soundBtn = document.getElementById('btn-sound');
+            if (soundBtn) soundBtn.click();
           });
         }
 
-        const ro = new ResizeObserver(resize);
-        ro.observe(wrap);
-        resize();
-
-        const io = new IntersectionObserver((entries) => {
-          visible = entries[0].isIntersecting;
-        }, { threshold: 0.05 });
-        io.observe(wrap);
-
-        // Synergy banner toast inside arena
-        function showSynergyBanner(label, bonus, color) {
-          if (!synergyHost) return;
-          const el = document.createElement('div');
-          el.className = 'synergy-pop absolute left-1/2 top-0 px-3.5 py-1.5 rounded-xl text-xs font-bold tracking-wide text-white whitespace-nowrap shadow-lg';
-          el.style.backgroundColor = color || PALETTE.coral;
-          el.textContent = `${label}  +${bonus} XP`;
-          synergyHost.innerHTML = '';
-          synergyHost.appendChild(el);
-        }
-
-        function addParticles(x, y, color, count = 14, speed = 190) {
-          for (let i = 0; i < count; i++) {
-            if (particles.length >= 140) particles.shift();
-            const ang = Math.random() * Math.PI * 2;
-            const spd = (0.35 + Math.random() * 0.85) * speed;
-            particles.push({
-              x, y,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              r: 2 + Math.random() * 3.5,
-              color,
-              life: 0.45 + Math.random() * 0.35,
-              maxLife: 0.8
-            });
-          }
-        }
-
-        function addFloatText(x, y, text, color, big = false) {
-          floatTexts.push({
-            x, y,
-            vy: big ? -52 : -38,
-            text,
-            color,
-            big,
-            life: big ? 1.1 : 0.85,
-            maxLife: big ? 1.1 : 0.85
-          });
-        }
-
-        function addShockwave(x, y, maxR, color, width = 3) {
-          shockwaves.push({
-            x, y,
-            r: 12,
-            maxR,
-            color,
-            width,
-            life: 0.45,
-            maxLife: 0.45
-          });
-        }
-
-        function triggerDash() {
-          if (mode !== 'playing') return;
-          if (player.dashCd > 0) return;
-
-          player.dashCd = player.dashMaxCd;
-          SoundEngine.dash();
-          addShockwave(player.x, player.y, 195, PALETTE.emerald, 3.5);
-          addParticles(player.x, player.y, PALETTE.emerald, 18, 220);
-
-          // Magnetize nearby skill orbs & shatter nearby bugs
-          let shattered = 0;
-          for (let i = bugs.length - 1; i >= 0; i--) {
-            const b = bugs[i];
-            if (Math.hypot(b.x - player.x, b.y - player.y) <= 195 + b.r) {
-              shattered++;
-              bugsFixed++;
-              const pts = overdriveTimer > 0 ? 400 : 200;
-              score += pts;
-              addParticles(b.x, b.y, PALETTE.emerald, 20, 260);
-              addShockwave(b.x, b.y, 55, PALETTE.emerald, 2);
-              addFloatText(b.x, b.y - 10, `BUG FIXED! +${pts}`, PALETTE.emerald, true);
-              bugs.splice(i, 1);
-            }
-          }
-
-          if (shattered > 0) {
-            SoundEngine.bugFix();
-            shakeMag = Math.max(shakeMag, 6);
-            hitStopTimer = 0.03;
-          }
-
-          // Pull nearby orbs smoothly toward core
-          orbs.forEach(o => {
-            const dx = player.x - o.x;
-            const dy = player.y - o.y;
-            const d = Math.hypot(dx, dy);
-            if (d < 250 && d > 1) {
-              o.vx = (dx / d) * 340;
-              o.vy = (dy / d) * 340;
-              o.magnetized = true;
-            }
-          });
-        }
-
-        function spawnSkillOrb() {
-          const skill = SKILLS[Math.floor(Math.random() * SKILLS.length)];
-          const golden = Math.random() < 0.14;
-          const edge = Math.floor(Math.random() * 4);
-          const margin = 34;
-          let x, y, vx, vy;
-          const speed = (95 + (45 - timeLeft) * 2.1) * (golden ? 1.18 : 1);
-
-          if (edge === 0) { // top
-            x = margin + Math.random() * (w - margin * 2);
-            y = -26;
-          } else if (edge === 1) { // bottom
-            x = margin + Math.random() * (w - margin * 2);
-            y = h + 26;
-          } else if (edge === 2) { // left
-            x = -26;
-            y = margin + Math.random() * (h - margin * 2);
-          } else { // right
-            x = w + 26;
-            y = margin + Math.random() * (h - margin * 2);
-          }
-
-          // Aim generally toward inner arena area
-          const targetX = w * (0.25 + Math.random() * 0.5);
-          const targetY = h * (0.25 + Math.random() * 0.5);
-          const ang = Math.atan2(targetY - y, targetX - x);
-          vx = Math.cos(ang) * speed;
-          vy = Math.sin(ang) * speed;
-
-          orbs.push({
-            skill,
-            x, y, vx, vy,
-            r: golden ? 25 : 22,
-            golden,
-            magnetized: false,
-            rot: Math.random() * Math.PI * 2,
-            life: 9.5
-          });
-        }
-
-        function spawnBug() {
-          const edge = Math.floor(Math.random() * 4);
-          let x, y;
-          if (edge === 0) { x = Math.random() * w; y = -22; }
-          else if (edge === 1) { x = Math.random() * w; y = h + 22; }
-          else if (edge === 2) { x = -22; y = Math.random() * h; }
-          else { x = w + 22; y = Math.random() * h; }
-
-          const ang = Math.atan2(player.y - y + (Math.random() - 0.5) * 140, player.x - x + (Math.random() - 0.5) * 140);
-          const speed = 105 + (45 - timeLeft) * 2.4;
-          bugs.push({
-            x, y,
-            vx: Math.cos(ang) * speed,
-            vy: Math.sin(ang) * speed,
-            r: 16,
-            rot: 0,
-            life: 8.5
-          });
-        }
-
-        function startGame() {
-          if (typeof AuthSystem !== 'undefined' && !AuthSystem.isAdmin() && typeof permissions !== 'undefined' && !permissions.allowGame) {
-            SoundEngine.bugHit();
-            showToast('Admin đang tạm tắt quyền chơi Skill Game cho Thành viên.');
-            return;
-          }
-          mode = 'playing';
-          score = 0;
-          combo = 0;
-          maxCombo = 0;
-          bugsFixed = 0;
-          timeLeft = 45.0;
-          overdriveTimer = 0;
-          hitStopTimer = 0;
-          shakeMag = 0;
-          spawnTimer = 0.2;
-          bugSpawnTimer = 2.4;
-          lastSkillCaught = null;
-          orbs = [];
-          bugs = [];
-          particles = [];
-          shockwaves = [];
-          floatTexts = [];
-          player.x = w * 0.5;
-          player.y = h * 0.5;
-          player.tx = w * 0.5;
-          player.ty = h * 0.5;
-          player.trail = [];
-          player.dashCd = 0;
-          player.invuln = 0;
-
-          // Burst initial welcome orbs from explore orb positions!
-          exploreOrbs.forEach(eo => {
-            addParticles(eo.x, eo.y, PALETTE[eo.skill.colorKey] || PALETTE.coral, 8, 140);
-          });
-          for (let i = 0; i < 4; i++) spawnSkillOrb();
-
-          canvas.style.touchAction = 'none';
-          explorerHint.classList.add('hidden');
-          gameOverOverlay.classList.add('hidden');
-          overdriveBanner.classList.add('hidden');
-          btnActionText.textContent = 'Chơi lại';
-          btnReset.classList.remove('hidden');
-          SoundEngine.overdrive();
-          addShockwave(w * 0.5, h * 0.5, 160, PALETTE.coral, 2.5);
-          updateHud();
-        }
-
-        function enterExploreMode() {
-          mode = 'explore';
-          orbs = [];
-          bugs = [];
-          combo = 0;
-          timeLeft = 45.0;
-          overdriveTimer = 0;
-          player.dashCd = 0;
-          canvas.style.touchAction = 'pan-y';
-          explorerHint.classList.remove('hidden');
-          gameOverOverlay.classList.add('hidden');
-          overdriveBanner.classList.add('hidden');
-          btnActionText.textContent = 'Bắt đầu 45s';
-          btnReset.classList.add('hidden');
-          initExploreOrbs();
-          updateHud();
-        }
-
-        function finishGame() {
-          mode = 'gameover';
-          canvas.style.touchAction = 'pan-y';
-          overdriveBanner.classList.add('hidden');
-          SoundEngine.gameOver();
-
-          let isNewBest = false;
-          if (score > bestScore) {
-            bestScore = score;
-            isNewBest = true;
-            try { localStorage.setItem('skill_arena_best_v1', String(bestScore)); } catch (_) {}
-            hudBest.textContent = bestScore.toLocaleString('vi-VN');
-            if (window.__syncAccountBestScore) window.__syncAccountBestScore(bestScore);
-          }
-
-          let rank = 'Creative Explorer';
-          let sub = 'Khởi đầu ấn tượng! Thử tung Sóng Xung Kích phá Bug để tăng điểm nhanh hơn.';
-          if (score >= 5200) {
-            rank = '10x Principal Architect';
-            sub = 'Phản xạ thượng hạng — bạn đã làm chủ trọn vẹn hệ sinh thái công nghệ!';
-          } else if (score >= 3200) {
-            rank = 'Senior Craft Engineer';
-            sub = 'Chuỗi Synergy mượt mà và kiểm soát nhịp độ cực tốt.';
-          } else if (score >= 1600) {
-            rank = 'Product Builder';
-            sub = 'Rất ổn định! Hãy thử gom liên tiếp 8 kỹ năng để kích hoạt Overdrive 2x.';
-          }
-
-          document.getElementById('result-badge').textContent = isNewBest ? 'KỶ LỤC MỚI!' : 'HOÀN THÀNH THỬ THÁCH';
-          document.getElementById('result-rank').textContent = rank;
-          document.getElementById('result-subtitle').textContent = sub;
-          document.getElementById('result-score').textContent = score.toLocaleString('vi-VN');
-          document.getElementById('result-combo').textContent = 'x' + Math.max(1, maxCombo);
-          document.getElementById('result-bugs').textContent = String(bugsFixed);
-          gameOverOverlay.classList.remove('hidden');
-        }
-
-        function updateHud() {
-          hudScore.textContent = score.toLocaleString('vi-VN');
-          const mult = Math.max(1, Math.min(8, 1 + Math.floor(combo / 3))) * (overdriveTimer > 0 ? 2 : 1);
-          hudCombo.textContent = combo > 1 ? `x${mult} (${combo})` : `x${mult}`;
-          hudTime.textContent = Math.max(0, timeLeft).toFixed(1) + 's';
-
-          const readyPct = player.dashCd <= 0 ? 100 : Math.round((1 - player.dashCd / player.dashMaxCd) * 100);
-          hudDashFill.style.width = readyPct + '%';
-          const ready = player.dashCd <= 0;
-          hudDashFill.style.backgroundColor = ready ? PALETTE.emerald : PALETTE.amber;
-          dashDot.style.backgroundColor = ready ? PALETTE.emerald : PALETTE.amber;
-          hudDashLabel.textContent = ready ? 'Xung kích: Sẵn sàng' : `Hồi chiêu: ${player.dashCd.toFixed(1)}s`;
-        }
-
-        // Input handlers
-        canvas.addEventListener('pointermove', (e) => {
-          const r = canvas.getBoundingClientRect();
-          player.tx = e.clientX - r.left;
-          player.ty = e.clientY - r.top;
-          pointerInside = true;
-        });
-
-        canvas.addEventListener('pointerdown', (e) => {
-          const r = canvas.getBoundingClientRect();
-          const px = e.clientX - r.left;
-          const py = e.clientY - r.top;
-          player.tx = px;
-          player.ty = py;
-          pointerInside = true;
-
-          if (mode === 'explore') {
-            // Check if user tapped a skill orb
-            for (const eo of exploreOrbs) {
-              if (Math.hypot(px - eo.x, py - eo.y) <= eo.r + 6) {
-                SoundEngine.click();
-                selectSkillInInspector(eo.skill.id);
-                const col = PALETTE[eo.skill.colorKey] || PALETTE.coral;
-                addShockwave(eo.x, eo.y, eo.r + 36, col, 2.2);
-                addParticles(eo.x, eo.y, col, 12, 140);
-                highlightId = eo.skill.id;
-                highlightTimer = 1.4;
-                break;
-              }
-            }
-          } else if (mode === 'playing') {
-            triggerDash();
-          }
-        });
-
-        canvas.addEventListener('pointerleave', () => {
-          pointerInside = false;
-          hoveredExploreId = null;
-        });
-
-        window.addEventListener('keydown', (e) => {
-          // Don't hijack typing in inputs
-          if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
-          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
-          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-          if (e.code === 'Space' && mode === 'playing') {
-            e.preventDefault();
-            triggerDash();
-          }
-        });
-
-        window.addEventListener('keyup', (e) => {
-          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
-          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
-          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-        });
-
-        btnAction.addEventListener('click', startGame);
-        document.getElementById('btn-floating-start').addEventListener('click', startGame);
-        document.getElementById('btn-play-again').addEventListener('click', startGame);
-        btnReset.addEventListener('click', enterExploreMode);
-        document.getElementById('btn-back-explore').addEventListener('click', enterExploreMode);
-        document.getElementById('btn-dash-trigger').addEventListener('click', () => {
-          if (mode !== 'playing') startGame();
-          else triggerDash();
-        });
-
-        // Main 60fps loop
-        let lastTs = performance.now();
-        let elapsed = 0;
-
-        function update(dt) {
-          elapsed += dt;
-          if (highlightTimer > 0) highlightTimer -= dt;
-          if (shakeMag > 0) shakeMag = Math.max(0, shakeMag - dt * 26);
-
-          // Update particles, shockwaves, float texts in all modes
-          for (let i = particles.length - 1; i >= 0; i--) {
-            const p = particles[i];
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.vx *= 0.94;
-            p.vy *= 0.94;
-            p.life -= dt;
-            if (p.life <= 0) particles.splice(i, 1);
-          }
-
-          for (let i = shockwaves.length - 1; i >= 0; i--) {
-            const sw = shockwaves[i];
-            sw.life -= dt;
-            const prog = 1 - Math.max(0, sw.life / sw.maxLife);
-            sw.r = 12 + (sw.maxR - 12) * (1 - Math.pow(1 - prog, 3));
-            if (sw.life <= 0) shockwaves.splice(i, 1);
-          }
-
-          for (let i = floatTexts.length - 1; i >= 0; i--) {
-            const ft = floatTexts[i];
-            ft.y += ft.vy * dt;
-            ft.vy *= 0.96;
-            ft.life -= dt;
-            if (ft.life <= 0) floatTexts.splice(i, 1);
-          }
-
-          if (mode === 'explore') {
-            hoveredExploreId = null;
-            const bottomClear = w < 460 ? 58 : 54;
-            exploreOrbs.forEach((eo, idx) => {
-              eo.x += eo.vx * dt + Math.cos(elapsed * 0.8 + eo.phase) * 9 * dt;
-              eo.y += eo.vy * dt + Math.sin(elapsed * 0.9 + eo.phase) * 9 * dt;
-
-              // Soft bounds
-              const pad = eo.r + 14;
-              if (eo.x < pad) { eo.x = pad; eo.vx = Math.abs(eo.vx) * 0.85; }
-              if (eo.x > w - pad) { eo.x = w - pad; eo.vx = -Math.abs(eo.vx) * 0.85; }
-              if (eo.y < pad) { eo.y = pad; eo.vy = Math.abs(eo.vy) * 0.85; }
-              if (eo.y > h - pad - bottomClear) { eo.y = h - pad - bottomClear; eo.vy = -Math.abs(eo.vy) * 0.85; }
-
-              // Mutual soft separation
-              for (let j = idx + 1; j < exploreOrbs.length; j++) {
-                const other = exploreOrbs[j];
-                const dx = other.x - eo.x;
-                const dy = other.y - eo.y;
-                const dist = Math.hypot(dx, dy) || 1;
-                const minDist = eo.r + other.r + 18;
-                if (dist < minDist) {
-                  const push = (minDist - dist) * 0.04;
-                  const nx = dx / dist, ny = dy / dist;
-                  eo.vx -= nx * push * 18;
-                  eo.vy -= ny * push * 18;
-                  other.vx += nx * push * 18;
-                  other.vy += ny * push * 18;
-                }
-              }
-
-              // Gentle damping
-              eo.vx *= 0.992;
-              eo.vy *= 0.992;
-
-              // Pointer hover / subtle interactive ripple
-              let targetScale = (eo.skill.id === selectedSkillId) ? 1.1 : 1;
-              if (pointerInside) {
-                const dist = Math.hypot(player.tx - eo.x, player.ty - eo.y);
-                if (dist < eo.r + 8) {
-                  hoveredExploreId = eo.skill.id;
-                  targetScale = 1.18;
-                }
-              }
-              eo.scale += (targetScale - eo.scale) * Math.min(1, dt * 11);
-            });
-            canvas.style.cursor = hoveredExploreId ? 'pointer' : 'default';
-            return;
-          }
-
-          if (mode !== 'playing') return;
-
-          canvas.style.cursor = 'none';
-
-          // Hit-stop micro freeze on big impact
-          if (hitStopTimer > 0) {
-            hitStopTimer -= dt;
-            return;
-          }
-
-          // Timers
-          timeLeft -= dt;
-          if (timeLeft <= 0) {
-            timeLeft = 0;
-            updateHud();
-            finishGame();
-            return;
-          }
-
-          if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
-          if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
-          if (overdriveTimer > 0) {
-            overdriveTimer -= dt;
-            if (overdriveTimer <= 0) overdriveBanner.classList.add('hidden');
-          }
-
-          // Keyboard steering support
-          const kbSpeed = 430;
-          if (keys.up) player.ty -= kbSpeed * dt;
-          if (keys.down) player.ty += kbSpeed * dt;
-          if (keys.left) player.tx -= kbSpeed * dt;
-          if (keys.right) player.tx += kbSpeed * dt;
-          player.tx = Math.min(Math.max(player.tx, player.r + 6), w - player.r - 6);
-          player.ty = Math.min(Math.max(player.ty, player.r + 6), h - player.r - 6);
-
-          // Silky spring-damped player movement
-          const lerpFactor = Math.min(1, dt * 15);
-          const prevX = player.x, prevY = player.y;
-          player.x += (player.tx - player.x) * lerpFactor;
-          player.y += (player.ty - player.y) * lerpFactor;
-          player.vx = (player.x - prevX) / Math.max(dt, 0.001);
-          player.vy = (player.y - prevY) / Math.max(dt, 0.001);
-
-          player.trail.push({ x: player.x, y: player.y });
-          if (player.trail.length > 16) player.trail.shift();
-
-          // Dynamic spawning curve
-          spawnTimer -= dt;
-          const spawnInterval = Math.max(0.42, 0.92 - (45 - timeLeft) * 0.011);
-          if (spawnTimer <= 0) {
-            spawnSkillOrb();
-            if (timeLeft < 15 && Math.random() < 0.45) spawnSkillOrb();
-            spawnTimer = spawnInterval;
-          }
-
-          bugSpawnTimer -= dt;
-          const bugInterval = Math.max(1.15, 2.55 - (45 - timeLeft) * 0.032);
-          if (bugSpawnTimer <= 0 && timeLeft < 42) {
-            spawnBug();
-            bugSpawnTimer = bugInterval;
-          }
-
-          // Update skill orbs
-          for (let i = orbs.length - 1; i >= 0; i--) {
-            const o = orbs[i];
-            o.life -= dt;
-            o.rot += dt * 1.4;
-
-            // Overdrive automatic magnet pull
-            if (overdriveTimer > 0) {
-              const dx = player.x - o.x;
-              const dy = player.y - o.y;
-              const dist = Math.hypot(dx, dy) || 1;
-              if (dist < 220) {
-                o.vx += (dx / dist) * 680 * dt;
-                o.vy += (dy / dist) * 680 * dt;
-              }
-            }
-
-            o.x += o.vx * dt;
-            o.y += o.vy * dt;
-
-            // Catch collision
-            const dist = Math.hypot(player.x - o.x, player.y - o.y);
-            if (dist <= player.r + o.r + 4) {
-              combo++;
-              if (combo > maxCombo) maxCombo = combo;
-              const col = o.golden ? PALETTE.amber : (PALETTE[o.skill.colorKey] || PALETTE.coral);
-              const mult = Math.max(1, Math.min(8, 1 + Math.floor(combo / 3))) * (overdriveTimer > 0 ? 2 : 1);
-              const basePts = o.golden ? 150 : 80;
-              const gained = basePts * mult;
-              score += gained;
-
-              // Update live skill mastery
-              const prevStage = getMasteryStage(skillMastery[o.skill.id]);
-              skillMastery[o.skill.id] += o.golden ? 2 : 1;
-              const nextStage = getMasteryStage(skillMastery[o.skill.id]);
-              selectSkillInInspector(o.skill.id);
-
-              SoundEngine.catchSkill(combo);
-              addParticles(o.x, o.y, col, o.golden ? 22 : 14, o.golden ? 230 : 170);
-              addShockwave(o.x, o.y, o.golden ? 74 : 52, col, 2);
-              addFloatText(o.x, o.y - 12, `+${gained}`, col, o.golden);
-
-              // Check Skill Mastery Level Up!
-              if (nextStage.lv > prevStage.lv && nextStage.lv === 3) {
-                showSynergyBanner(`${o.skill.short.toUpperCase()} MASTERED!`, 300, col);
-                score += 300;
-                SoundEngine.synergy();
-              } else if (lastSkillCaught && lastSkillCaught !== o.skill.id) {
-                // Check real-world Stack Synergy!
-                const pairKey = [lastSkillCaught, o.skill.id].sort().join('+');
-                const syn = SYNERGIES[pairKey];
-                if (syn) {
-                  const bonus = overdriveTimer > 0 ? syn.bonus * 2 : syn.bonus;
-                  score += bonus;
-                  showSynergyBanner(syn.title, bonus, col);
-                  SoundEngine.synergy();
-                  shakeMag = Math.max(shakeMag, 3.5);
-                }
-              }
-              lastSkillCaught = o.skill.id;
-
-              // Every 8 combo triggers Full-Stack Overdrive!
-              if (combo > 0 && combo % 8 === 0) {
-                overdriveTimer = 5.2;
-                overdriveBanner.classList.remove('hidden');
-                showSynergyBanner('FULL-STACK OVERDRIVE!', 400, PALETTE.amber);
-                score += 400;
-                SoundEngine.overdrive();
-                addShockwave(player.x, player.y, 240, PALETTE.amber, 4);
-                shakeMag = Math.max(shakeMag, 5);
-              }
-
-              // Slightly accelerate dash cooldown on catch
-              player.dashCd = Math.max(0, player.dashCd - 0.16);
-
-              orbs.splice(i, 1);
-              continue;
-            }
-
-            if (o.life <= 0 || o.x < -70 || o.x > w + 70 || o.y < -70 || o.y > h + 70) {
-              orbs.splice(i, 1);
-            }
-          }
-
-          // Update bug hazards
-          for (let i = bugs.length - 1; i >= 0; i--) {
-            const b = bugs[i];
-            b.life -= dt;
-            b.rot += dt * 3.4;
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-
-            if (player.invuln <= 0 && Math.hypot(player.x - b.x, player.y - b.y) <= player.r + b.r - 3) {
-              combo = 0;
-              lastSkillCaught = null;
-              player.invuln = 1.25;
-              shakeMag = 7.5;
-              SoundEngine.bugHit();
-              addParticles(b.x, b.y, PALETTE.bug, 18, 210);
-              addFloatText(player.x, player.y - 18, 'BUG HIT! Combo Reset', PALETTE.bug, true);
-              bugs.splice(i, 1);
-              continue;
-            }
-
-            if (b.life <= 0 || b.x < -60 || b.x > w + 60 || b.y < -60 || b.y > h + 60) {
-              bugs.splice(i, 1);
-            }
-          }
-
-          updateHud();
-        }
-
-        function drawOrb(x, y, r, skill, opts = {}) {
-          const col = opts.golden ? PALETTE.amber : (PALETTE[skill.colorKey] || PALETTE.coral);
-          ctx.save();
-          ctx.translate(x, y);
-
-          // Soft ambient halo
-          const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.55);
-          halo.addColorStop(0, col + '33');
-          halo.addColorStop(1, 'transparent');
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Highlight ring if selected or golden
-          if (opts.highlighted || opts.golden) {
-            ctx.beginPath();
-            ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
-            ctx.strokeStyle = col;
-            ctx.lineWidth = opts.golden ? 2 : 1.5;
-            ctx.setLineDash(opts.golden ? [4, 4] : []);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-
-          // Orb body
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE.card;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = col;
-          ctx.stroke();
-
-          // Glyph
-          ctx.fillStyle = col;
-          ctx.font = `700 ${Math.max(12, Math.round(r * 0.42))}px ui-monospace, monospace`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(skill.glyph, 0, opts.showLabel ? -6 : 0.5);
-
-          // Label inside large explore orb
-          if (opts.showLabel) {
-            const label = (r < 30 && skill.short.length > 6) ? skill.short.split(' ')[0] : skill.short;
-            ctx.fillStyle = PALETTE.muted;
-            ctx.font = '600 12px system-ui, sans-serif';
-            ctx.fillText(label, 0, 10);
-          }
-
-          // Golden star badge
-          if (opts.golden) {
-            ctx.fillStyle = PALETTE.amber;
-            ctx.font = '700 12px ui-monospace, monospace';
-            ctx.fillText('2x', 0, -r - 8);
-          }
-
-          ctx.restore();
-        }
-
-        function drawBug(b) {
-          ctx.save();
-          ctx.translate(b.x, b.y);
-          ctx.rotate(b.rot);
-
-          // Spiky diamond glitch hazard
-          const r = b.r;
-          ctx.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const ang = (i / 8) * Math.PI * 2;
-            const rad = i % 2 === 0 ? r * 1.15 : r * 0.62;
-            const px = Math.cos(ang) * rad;
-            const py = Math.sin(ang) * rad;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.fillStyle = PALETTE.bug + '28';
-          ctx.fill();
-          ctx.lineWidth = 1.8;
-          ctx.strokeStyle = PALETTE.bug;
-          ctx.stroke();
-
-          // Center X
-          ctx.strokeStyle = PALETTE.bug;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(-4, -4); ctx.lineTo(4, 4);
-          ctx.moveTo(4, -4); ctx.lineTo(-4, 4);
-          ctx.stroke();
-
-          ctx.restore();
-        }
-
-        function draw() {
-          ctx.save();
-
-          // Screen shake offset
-          if (shakeMag > 0.2) {
-            ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
-          }
-
-          ctx.clearRect(-20, -20, w + 40, h + 40);
-
-          // Subtle concentric radar rings (tasteful depth, no grid lines!)
-          const cx = w * 0.5;
-          const cy = h * 0.5;
-          [0.2, 0.36, 0.52].forEach((ratio) => {
-            ctx.beginPath();
-            ctx.arc(cx, cy, Math.min(w, h) * ratio, 0, Math.PI * 2);
-            ctx.strokeStyle = PALETTE.ringSubtle;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          });
-
-          // Overdrive golden ambient edge glow
-          if (overdriveTimer > 0 && mode === 'playing') {
-            const ovGrad = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.25, cx, cy, Math.max(w, h) * 0.7);
-            ovGrad.addColorStop(0, 'transparent');
-            ovGrad.addColorStop(1, PALETTE.amber + '24');
-            ctx.fillStyle = ovGrad;
-            ctx.fillRect(0, 0, w, h);
-          }
-
-          // Explore Mode Rendering
-          if (mode === 'explore') {
-            // Subtle synergy links between neighboring explore orbs
-            for (let i = 0; i < exploreOrbs.length; i++) {
-              for (let j = i + 1; j < exploreOrbs.length; j++) {
-                const a = exploreOrbs[i], b = exploreOrbs[j];
-                const pairKey = [a.skill.id, b.skill.id].sort().join('+');
-                if (SYNERGIES[pairKey]) {
-                  const isFocus = a.skill.id === selectedSkillId || b.skill.id === selectedSkillId;
-                  ctx.beginPath();
-                  ctx.moveTo(a.x, a.y);
-                  ctx.lineTo(b.x, b.y);
-                  ctx.strokeStyle = isFocus ? PALETTE.ringMid : PALETTE.ringSubtle;
-                  ctx.lineWidth = isFocus ? 1.4 : 1;
-                  ctx.stroke();
-                }
-              }
-            }
-
-            // Pointer tether to closest orb
-            if (pointerInside) {
-              let closest = null, bestD = 160;
-              exploreOrbs.forEach(eo => {
-                const d = Math.hypot(player.tx - eo.x, player.ty - eo.y);
-                if (d < bestD) { bestD = d; closest = eo; }
-              });
-              if (closest) {
-                ctx.beginPath();
-                ctx.moveTo(player.tx, player.ty);
-                ctx.lineTo(closest.x, closest.y);
-                ctx.strokeStyle = (PALETTE[closest.skill.colorKey] || PALETTE.coral) + '55';
-                ctx.lineWidth = 1.2;
-                ctx.setLineDash([4, 4]);
-                ctx.stroke();
-                ctx.setLineDash([]);
-              }
-            }
-
-            exploreOrbs.forEach(eo => {
-              const isHigh = eo.skill.id === selectedSkillId || (eo.skill.id === highlightId && highlightTimer > 0);
-              drawOrb(eo.x, eo.y, eo.r * eo.scale, eo.skill, {
-                showLabel: true,
-                highlighted: isHigh
-              });
-            });
-          } else {
-            // Playing / GameOver Mode Rendering
-            // Skill Orbs
-            orbs.forEach(o => {
-              drawOrb(o.x, o.y, o.r, o.skill, { golden: o.golden, showLabel: false });
-            });
-
-            // Bugs
-            bugs.forEach(drawBug);
-
-            // Player Comet Ribbon Trail
-            if (player.trail.length > 2) {
-              for (let i = 1; i < player.trail.length; i++) {
-                const t = i / player.trail.length;
-                ctx.beginPath();
-                ctx.moveTo(player.trail[i - 1].x, player.trail[i - 1].y);
-                ctx.lineTo(player.trail[i].x, player.trail[i].y);
-                ctx.strokeStyle = overdriveTimer > 0 ? PALETTE.amber : PALETTE.coral;
-                ctx.globalAlpha = t * 0.42;
-                ctx.lineWidth = t * 14;
-                ctx.lineCap = 'round';
-                ctx.stroke();
-              }
-              ctx.globalAlpha = 1;
-            }
-
-            // Player Kinetic Core
-            const blinkOff = player.invuln > 0 && Math.floor(elapsed * 16) % 2 === 0;
-            if (!blinkOff) {
-              const coreColor = overdriveTimer > 0 ? PALETTE.amber : PALETTE.coral;
-
-              // Dash cooldown outer progress ring
-              const dashPct = player.dashCd <= 0 ? 1 : (1 - player.dashCd / player.dashMaxCd);
-              ctx.beginPath();
-              ctx.arc(player.x, player.y, player.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dashPct);
-              ctx.strokeStyle = player.dashCd <= 0 ? PALETTE.emerald : PALETTE.ringMid;
-              ctx.lineWidth = 2.4;
-              ctx.lineCap = 'round';
-              ctx.stroke();
-
-              // Core body
-              ctx.beginPath();
-              ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
-              ctx.fillStyle = PALETTE.card;
-              ctx.fill();
-              ctx.lineWidth = 2.5;
-              ctx.strokeStyle = coreColor;
-              ctx.stroke();
-
-              // Inner bright nucleus
-              ctx.beginPath();
-              ctx.arc(player.x, player.y, 7, 0, Math.PI * 2);
-              ctx.fillStyle = coreColor;
-              ctx.fill();
-            }
-          }
-
-          // Shockwaves
-          shockwaves.forEach(sw => {
-            ctx.beginPath();
-            ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
-            ctx.strokeStyle = sw.color;
-            ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife) * 0.7;
-            ctx.lineWidth = sw.width;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          });
-
-          // Particles
-          particles.forEach(p => {
-            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-          ctx.globalAlpha = 1;
-
-          // Floating Score / Action Texts
-          floatTexts.forEach(ft => {
-            ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
-            ctx.fillStyle = ft.color;
-            ctx.font = ft.big ? '700 14px ui-monospace, monospace' : '700 12px ui-monospace, monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(ft.text, ft.x, ft.y);
-          });
-          ctx.globalAlpha = 1;
-
-          ctx.restore();
-        }
-
-        function loop(ts) {
-          requestAnimationFrame(loop);
-          if (!visible || document.hidden) {
-            lastTs = ts;
-            return;
-          }
-          const dt = Math.min((ts - lastTs) / 1000, 0.05);
-          lastTs = ts;
-          update(dt);
-          draw();
-        }
-
-        requestAnimationFrame(loop);
-
-        return {
-          startGame,
-          redraw: () => { resize(); draw(); },
-          highlightSkill(id) {
-            highlightId = id;
-            highlightTimer = 1.5;
-            const eo = exploreOrbs.find(o => o.skill.id === id);
-            if (eo && mode === 'explore') {
-              const col = PALETTE[eo.skill.colorKey] || PALETTE.coral;
-              addShockwave(eo.x, eo.y, eo.r + 34, col, 2);
-            }
-          }
-        };
+        return { open, close, toggle, isOpen: () => isOpen };
       })();
 
-      // Initialize inspector and matrix
-      selectSkillInInspector(SKILLS[0].id);
-      renderSkillMatrix();
+      const ServicesHub = (() => {
+        const viewHome = document.getElementById('view-home');
+        const viewServices = document.getElementById('view-services');
+        const listHost = document.getElementById('services-vertical-list');
+        const countLabel = document.getElementById('services-count-label');
+        const searchInput = document.getElementById('services-search-input');
+        const btnClearSearch = document.getElementById('btn-clear-svc-search');
+        const drawerBadge = document.getElementById('drawer-services-badge');
+        const detailModal = document.getElementById('service-detail-modal');
 
-      // Mode Tab Switcher
-      const tabArena = document.getElementById('tab-arena');
-      const tabMatrix = document.getElementById('tab-matrix');
-      const panelArena = document.getElementById('panel-arena');
-      const panelMatrix = document.getElementById('panel-matrix');
+        let activeCat = 'all';
+        let query = '';
+        let activePage = 'home';
+        let activeSvcId = null;
 
-      function setSkillTab(tab) {
-        SoundEngine.click();
-        const isArena = tab === 'arena';
-        tabArena.setAttribute('aria-selected', String(isArena));
-        tabMatrix.setAttribute('aria-selected', String(!isArena));
-        tabArena.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${isArena ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
-        tabMatrix.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${!isArena ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
-        panelArena.classList.toggle('hidden', !isArena);
-        panelMatrix.classList.toggle('hidden', isArena);
-        if (isArena) SkillArena.redraw();
-      }
+        if (drawerBadge) drawerBadge.textContent = String(SERVICES_CATALOG.length);
 
-      tabArena.addEventListener('click', () => setSkillTab('arena'));
-      tabMatrix.addEventListener('click', () => setSkillTab('matrix'));
+        function renderList() {
+          const q = query.trim().toLowerCase();
+          const filtered = SERVICES_CATALOG.filter(item => {
+            if (activeCat !== 'all' && item.category !== activeCat) return false;
+            if (!q) return true;
+            return (
+              item.title.toLowerCase().includes(q) ||
+              item.shortDesc.toLowerCase().includes(q) ||
+              item.catLabel.toLowerCase().includes(q) ||
+              item.badge.toLowerCase().includes(q)
+            );
+          });
+
+          if (countLabel) {
+            countLabel.textContent = `${filtered.length} dịch vụ & dự án đang hiển thị`;
+          }
+
+          if (!filtered.length) {
+            listHost.innerHTML = `
+              <div class="editorial-surface rounded-2xl p-10 text-center space-y-2">
+                <p class="text-sm font-semibold">Không tìm thấy dịch vụ phù hợp với "${query}"</p>
+                <p class="text-xs text-[var(--muted-foreground)]">Thử từ khóa khác hoặc chọn danh mục "Tất cả".</p>
+              </div>
+            `;
+            return;
+          }
+
+          listHost.innerHTML = filtered.map((item, idx) => `
+            <article
+              data-service-id="${item.id}"
+              tabindex="0"
+              role="button"
+              aria-label="Xem chi tiết ${item.title}"
+              class="service-rect-card editorial-surface rounded-2xl px-6 py-7 sm:px-8 sm:py-8 flex flex-col items-center text-center gap-3.5 cursor-pointer"
+              style="animation-delay:${Math.min(idx * 55, 360)}ms;"
+            >
+              ${buildServiceVisual(item.iconType, item.accent)}
+
+              <div class="space-y-1.5 max-w-lg">
+                <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">${item.title}</h2>
+                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">${item.shortDesc}</p>
+              </div>
+
+              <div class="pt-1 flex items-center justify-center gap-2 text-xs">
+                <span class="px-2.5 py-0.5 rounded-full font-medium bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${item.catLabel}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-mono-num font-semibold" style="color:${item.accent}; background:${item.accent}18;">${item.badge}</span>
+              </div>
+            </article>
+          `).join('');
+
+          listHost.querySelectorAll('[data-service-id]').forEach(card => {
+            const openFn = () => openServiceModal(card.dataset.serviceId);
+            card.addEventListener('click', openFn);
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFn(); }
+            });
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+              card.addEventListener('pointermove', (e) => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+                card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+              }, { passive: true });
+            }
+          });
+        }
+
+        function openServiceModal(id) {
+          const item = SERVICES_CATALOG.find(s => s.id === id);
+          if (!item) return;
+          activeSvcId = id;
+          SoundEngine.click();
+          document.getElementById('svc-modal-icon').innerHTML = buildServiceVisual(item.iconType, item.accent).replace('w-20 h-20 sm:w-22 sm:h-22', 'w-14 h-14');
+          const catEl = document.getElementById('svc-modal-cat');
+          catEl.textContent = item.catLabel;
+          catEl.style.color = item.accent;
+          document.getElementById('svc-modal-title').textContent = item.title;
+          document.getElementById('svc-modal-desc').textContent = item.fullDesc;
+          document.getElementById('svc-modal-tag').textContent = item.badge;
+          document.getElementById('svc-modal-features').innerHTML = item.features.map(f =>
+            `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:${item.accent};"></span><span>${f}</span></li>`
+          ).join('');
+          detailModal.classList.add('open');
+        }
+
+        function closeServiceModal() {
+          if (detailModal) detailModal.classList.remove('open');
+        }
+
+        function syncNavActive() {
+          document.querySelectorAll('.nav-link').forEach(link => {
+            if (activePage === 'services') {
+              link.classList.toggle('active', link.dataset.section === 'services');
+            }
+          });
+        }
+
+        function openServicesPage(updateHash = true) {
+          if (typeof AuthSystem !== 'undefined' && !AuthSystem.isAdmin() && typeof permissions !== 'undefined' && permissions.allowServices === false) {
+            SoundEngine.bugHit();
+            showToast('Admin hiện đang tạm ẩn trang Tất cả Dịch vụ.');
+            return;
+          }
+          DrawerNav.close();
+          activePage = 'services';
+          viewHome.classList.add('hidden');
+          viewServices.classList.remove('hidden');
+          viewServices.classList.remove('page-view-enter');
+          void viewServices.offsetWidth;
+          viewServices.classList.add('page-view-enter');
+          renderList();
+          syncNavActive();
+          if (updateHash && window.location.hash !== '#dich-vu') {
+            try { history.pushState(null, '', '#dich-vu'); } catch (_) { window.location.hash = 'dich-vu'; }
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openHomePage(targetSectionId = null) {
+          DrawerNav.close();
+          closeServiceModal();
+          activePage = 'home';
+          viewServices.classList.add('hidden');
+          viewHome.classList.remove('hidden');
+          viewHome.classList.remove('page-view-enter');
+          void viewHome.offsetWidth;
+          viewHome.classList.add('page-view-enter');
+
+          if (targetSectionId && targetSectionId !== 'dich-vu') {
+            try { history.replaceState(null, '', '#' + targetSectionId); } catch (_) {}
+            setTimeout(() => {
+              const el = document.getElementById(targetSectionId);
+              if (el) el.scrollIntoView({ behavior: 'smooth' });
+              else window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 60);
+          } else {
+            try { history.replaceState(null, '', '#about'); } catch (_) {}
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          if (typeof HeroKinetic !== 'undefined') setTimeout(() => HeroKinetic.redraw(), 80);
+        }
+
+        // Category pills
+        document.querySelectorAll('#services-filter-pills [data-svc-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SoundEngine.click();
+            activeCat = btn.dataset.svcCat;
+            document.querySelectorAll('#services-filter-pills [data-svc-cat]').forEach(b => {
+              b.classList.toggle('is-active', b === btn);
+            });
+            renderList();
+          });
+        });
+
+        // Live search
+        if (searchInput) {
+          searchInput.addEventListener('input', () => {
+            query = searchInput.value;
+            if (btnClearSearch) btnClearSearch.classList.toggle('hidden', !query);
+            renderList();
+          });
+        }
+        if (btnClearSearch) {
+          btnClearSearch.addEventListener('click', () => {
+            SoundEngine.click();
+            searchInput.value = '';
+            query = '';
+            btnClearSearch.classList.add('hidden');
+            renderList();
+            searchInput.focus();
+          });
+        }
+
+        // Page navigation triggers
+        const btnDrawerServices = document.getElementById('btn-drawer-services');
+        if (btnDrawerServices) btnDrawerServices.addEventListener('click', () => { SoundEngine.click(); openServicesPage(true); });
+
+        const navLinkServices = document.getElementById('nav-link-services');
+        if (navLinkServices) navLinkServices.addEventListener('click', (e) => { e.preventDefault(); SoundEngine.click(); openServicesPage(true); });
+
+        const btnCtaServices = document.getElementById('cta-open-services');
+        if (btnCtaServices) btnCtaServices.addEventListener('click', () => { SoundEngine.click(); openServicesPage(true); });
+
+        const btnBackHome = document.getElementById('btn-services-back-home');
+        if (btnBackHome) btnBackHome.addEventListener('click', () => { SoundEngine.click(); openHomePage('about'); });
+
+        const navBrand = document.getElementById('nav-brand');
+        if (navBrand) navBrand.addEventListener('click', (e) => {
+          if (activePage === 'services') { e.preventDefault(); SoundEngine.click(); openHomePage('about'); }
+        });
+
+        // Header & Drawer section links automatically switch back from Services page to Home section
+        document.querySelectorAll('header nav a.nav-link:not(#nav-link-services), .drawer-nav-link').forEach(link => {
+          link.addEventListener('click', (e) => {
+            const href = link.getAttribute('href') || '';
+            if (href.startsWith('#')) {
+              const secId = href.slice(1);
+              if (activePage === 'services') {
+                e.preventDefault();
+                openHomePage(secId);
+              } else {
+                DrawerNav.close();
+              }
+            }
+          });
+        });
+
+        // Service detail modal buttons
+        const btnCloseSvcModal = document.getElementById('btn-close-svc-modal');
+        if (btnCloseSvcModal) btnCloseSvcModal.addEventListener('click', closeServiceModal);
+        if (detailModal) detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeServiceModal(); });
+
+        const btnSvcGoStore = document.getElementById('btn-svc-go-store');
+        if (btnSvcGoStore) btnSvcGoStore.addEventListener('click', () => {
+          SoundEngine.click();
+          openHomePage('store');
+        });
+
+        const btnSvcContact = document.getElementById('btn-svc-contact');
+        if (btnSvcContact) btnSvcContact.addEventListener('click', () => {
+          SoundEngine.click();
+          const item = SERVICES_CATALOG.find(s => s.id === activeSvcId);
+          openHomePage('contact');
+          if (item) {
+            setTimeout(() => {
+              const msgEl = document.getElementById('input-message');
+              if (msgEl && !msgEl.value.trim()) {
+                msgEl.value = `Chào Tuấn Đạt, mình muốn trao đổi triển khai dịch vụ "${item.title}".`;
+              }
+            }, 260);
+          }
+        });
+
+        // Support direct URL hash #dich-vu & browser Back/Forward
+        window.addEventListener('hashchange', () => {
+          if (window.location.hash === '#dich-vu') openServicesPage(false);
+          else if (activePage === 'services') openHomePage((window.location.hash || '#about').slice(1));
+        });
+
+        if (window.location.hash === '#dich-vu') {
+          openServicesPage(false);
+        }
+
+        return {
+          openServicesPage,
+          openHomePage,
+          closeServiceModal,
+          isServicesOpen: () => activePage === 'services',
+          renderList
+        };
+      })();
 
       /* =========================================================================
          8. PROJECTS SHOWCASE (Bespoke Inline SVG Art + 3D Tilt + Modal)
@@ -4432,11 +4033,9 @@
       function closeProjectModal() { projectModal.classList.remove('open'); }
       document.getElementById('btn-close-proj-modal').addEventListener('click', closeProjectModal);
       projectModal.addEventListener('click', (e) => { if (e.target === projectModal) closeProjectModal(); });
-      document.getElementById('btn-modal-play').addEventListener('click', () => {
+      document.getElementById('btn-modal-services').addEventListener('click', () => {
         closeProjectModal();
-        setSkillTab('arena');
-        document.getElementById('skills-game').scrollIntoView({ behavior: 'smooth' });
-        setTimeout(() => SkillArena.startGame(), 420);
+        ServicesHub.openServicesPage(true);
       });
 
       /* =========================================================================
@@ -4477,7 +4076,7 @@
       const timelineContainer = document.getElementById('timeline-container');
       const timelineProgress = document.getElementById('timeline-progress');
       const navLinks = document.querySelectorAll('.nav-link');
-      const sections = ['about', 'skills-game', 'store', 'projects', 'journey', 'contact'].map(id => document.getElementById(id)).filter(Boolean);
+      const sections = ['about', 'store', 'projects', 'journey', 'contact'].map(id => document.getElementById(id)).filter(Boolean);
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       function onScroll() {
@@ -4492,14 +4091,20 @@
           heroParallaxWrap.style.transform = '';
         }
 
-        let currentId = 'about';
-        sections.forEach(sec => {
-          const rect = sec.getBoundingClientRect();
-          if (rect.top <= window.innerHeight * 0.38) currentId = sec.id;
-        });
-        navLinks.forEach(link => {
-          link.classList.toggle('active', link.dataset.section === currentId);
-        });
+        if (ServicesHub.isServicesOpen()) {
+          navLinks.forEach(link => {
+            link.classList.toggle('active', link.dataset.section === 'services');
+          });
+        } else {
+          let currentId = 'about';
+          sections.forEach(sec => {
+            const rect = sec.getBoundingClientRect();
+            if (rect.top <= window.innerHeight * 0.38) currentId = sec.id;
+          });
+          navLinks.forEach(link => {
+            link.classList.toggle('active', link.dataset.section === currentId);
+          });
+        }
 
         if (timelineContainer && timelineProgress) {
           const r = timelineContainer.getBoundingClientRect();
@@ -4784,7 +4389,7 @@
         allowDeposit: true,
         allowPurchase: true,
         allowDownload: true,
-        allowGame: true,
+        allowServices: true,
         allowRegister: true
       };
 
@@ -4792,7 +4397,7 @@
         { key: 'allowDeposit', label: 'Cho phép Member nạp tiền SePay', desc: 'Hiển thị ví và tạo lệnh QR nạp ngân hàng tự động' },
         { key: 'allowPurchase', label: 'Cho phép Member mua Phần mềm/Code', desc: 'Thanh toán bằng số dư ví trong Cửa hàng' },
         { key: 'allowDownload', label: 'Cho phép Member tải gói sản phẩm', desc: 'Tải xuống file miễn phí hoặc sản phẩm đã mua' },
-        { key: 'allowGame', label: 'Cho phép Member chơi Skill Game', desc: 'Tham gia thử thách 45s & lưu kỷ lục XP' },
+        { key: 'allowServices', label: 'Cho phép xem trang Tất cả Dịch vụ', desc: 'Hiển thị danh mục toàn bộ dịch vụ & dự án' },
         { key: 'allowRegister', label: 'Cho phép Khách đăng ký mới', desc: 'Mở tab Đăng ký Gmail mới trên trang' }
       ];
 
@@ -4853,7 +4458,7 @@
       }
 
       /* =========================================================================
-         11. UTILITIES: SOUND, MOBILE MENU, COPY EMAIL, CONTACT FORM
+         11. UTILITIES: SOUND, COPY EMAIL, CONTACT FORM
          ========================================================================= */
       const btnSound = document.getElementById('btn-sound');
       const iconOn = document.getElementById('icon-sound-on');
@@ -4865,35 +4470,9 @@
         showToast(isOn ? 'Đã bật âm thanh hiệu ứng' : 'Đã tắt âm thanh hiệu ứng');
       });
 
-      document.getElementById('cta-play-game').addEventListener('click', () => {
-        if (!AuthSystem.isAdmin() && !permissions.allowGame) {
-          SoundEngine.bugHit();
-          showToast('Admin đang tạm tắt quyền chơi Skill Game cho Thành viên.');
-          return;
-        }
-        SoundEngine.click();
-        setSkillTab('arena');
-        document.getElementById('skills-game').scrollIntoView({ behavior: 'smooth' });
-        setTimeout(() => SkillArena.startGame(), 480);
-      });
-
       document.getElementById('btn-back-top').addEventListener('click', () => {
         SoundEngine.click();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-
-      const btnMobileMenu = document.getElementById('btn-mobile-menu');
-      const mobileNav = document.getElementById('mobile-nav');
-      btnMobileMenu.addEventListener('click', () => {
-        const willOpen = mobileNav.classList.contains('hidden');
-        mobileNav.classList.toggle('hidden', !willOpen);
-        btnMobileMenu.setAttribute('aria-expanded', String(willOpen));
-      });
-      document.querySelectorAll('.mobile-nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-          mobileNav.classList.add('hidden');
-          btnMobileMenu.setAttribute('aria-expanded', 'false');
-        });
       });
 
       document.getElementById('btn-copy-email').addEventListener('click', () => {
@@ -5190,11 +4769,11 @@
 
             document.getElementById('pop-user-email').textContent = currentUser.gmail;
             document.getElementById('pop-user-balance').textContent = formatVND(currentUser.balance || 0);
-            document.getElementById('pop-user-best').textContent = (currentUser.bestScore || 0).toLocaleString('vi-VN') + ' XP';
-
             const ownedCount = orders.filter(o => o.gmail.toLowerCase() === currentUser.gmail.toLowerCase()).length;
             const popOwned = document.getElementById('pop-owned-count');
             if (popOwned) popOwned.textContent = String(ownedCount);
+            const popOrdersBox = document.getElementById('pop-user-orders-box');
+            if (popOrdersBox) popOrdersBox.textContent = `${ownedCount} đơn`;
 
             if (btnAuthMobile) btnAuthMobile.textContent = `Đăng xuất (${currentUser.name} · ${currentUser.rank})`;
           } else {
@@ -5294,7 +4873,7 @@
 
         function openModal(initialMode = 'register') {
           SoundEngine.click();
-          mobileNav.classList.add('hidden');
+          DrawerNav.close();
           closeUserPopover();
           if (initialMode === 'register') {
             inputPassword.value = '';
@@ -5637,7 +5216,7 @@
           btnAuthMobile.addEventListener('click', () => {
             if (currentUser) {
               clearSession();
-              mobileNav.classList.add('hidden');
+              DrawerNav.close();
               showToast('Đã đăng xuất khỏi tài khoản');
             } else {
               openModal('login');
@@ -5662,6 +5241,13 @@
           closeUserPopover();
           AdminPanel.open('overview');
         });
+        const btnPopServices = document.getElementById('btn-pop-services');
+        if (btnPopServices) {
+          btnPopServices.addEventListener('click', () => {
+            closeUserPopover();
+            ServicesHub.openServicesPage(true);
+          });
+        }
         document.getElementById('btn-pop-deposit').addEventListener('click', () => {
           closeUserPopover();
           SePayCronEngine.openDepositModal();
@@ -5669,13 +5255,8 @@
         document.getElementById('btn-pop-owned').addEventListener('click', () => {
           closeUserPopover();
           StoreUI.setFilter('owned');
-          document.getElementById('store').scrollIntoView({ behavior: 'smooth' });
-        });
-        document.getElementById('btn-pop-play').addEventListener('click', () => {
-          closeUserPopover();
-          setSkillTab('arena');
-          document.getElementById('skills-game').scrollIntoView({ behavior: 'smooth' });
-          setTimeout(() => SkillArena.startGame(), 420);
+          if (ServicesHub.isServicesOpen()) ServicesHub.openHomePage('store');
+          else document.getElementById('store').scrollIntoView({ behavior: 'smooth' });
         });
         document.getElementById('btn-pop-switch').addEventListener('click', () => openModal('login'));
         document.getElementById('btn-pop-logout').addEventListener('click', () => {
@@ -5685,22 +5266,10 @@
         });
 
         if (btnNavAdmin) btnNavAdmin.addEventListener('click', () => AdminPanel.open('overview'));
-        if (btnMobileAdmin) btnMobileAdmin.addEventListener('click', () => { mobileNav.classList.add('hidden'); AdminPanel.open('overview'); });
+        if (btnMobileAdmin) btnMobileAdmin.addEventListener('click', () => { DrawerNav.close(); AdminPanel.open('overview'); });
         if (btnFooterAdmin) btnFooterAdmin.addEventListener('click', () => AdminPanel.open('cms'));
         if (btnNavWallet) btnNavWallet.addEventListener('click', () => SePayCronEngine.openDepositModal());
-        if (btnMobileDeposit) btnMobileDeposit.addEventListener('click', () => { mobileNav.classList.add('hidden'); SePayCronEngine.openDepositModal(); });
-
-        window.__syncAccountBestScore = (newBest) => {
-          if (!currentUser) return;
-          const accounts = loadAccounts();
-          const idx = accounts.findIndex(a => a.gmail.toLowerCase() === currentUser.gmail.toLowerCase());
-          if (idx >= 0 && newBest > (accounts[idx].bestScore || 0)) {
-            accounts[idx].bestScore = newBest;
-            saveAccounts(accounts);
-            currentUser = accounts[idx];
-            renderUserUI();
-          }
-        };
+        if (btnMobileDeposit) btnMobileDeposit.addEventListener('click', () => { DrawerNav.close(); SePayCronEngine.openDepositModal(); });
 
         seedDefaultAccounts();
 
@@ -7107,8 +6676,6 @@
           saveJSON('portfolio_profile_v1', profile);
           saveJSON('portfolio_skills_v1', SKILLS);
           applyProfileToDOM();
-          selectSkillInInspector(selectedSkillId);
-          renderSkillMatrix();
           HeroKinetic.redraw();
           addAudit('Cập nhật nội dung Web CMS & 6 kỹ năng lõi');
           SoundEngine.synergy();
@@ -7124,8 +6691,6 @@
             localStorage.removeItem('portfolio_skills_v1');
           } catch (_) {}
           applyProfileToDOM();
-          selectSkillInInspector(SKILLS[0].id);
-          renderSkillMatrix();
           populateCMS();
           addAudit('Khôi phục toàn bộ nội dung Web về mặc định');
           showToast('Đã khôi phục nội dung web mặc định');
@@ -7216,9 +6781,11 @@
         };
       })();
 
-      // Close modals with ESC
+      // Close modals & drawer with ESC
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          DrawerNav.close();
+          ServicesHub.closeServiceModal();
           closeProjectModal();
           AuthSystem.closeModal();
           AuthSystem.closeUserPopover();
@@ -7230,10 +6797,7 @@
       // Live Theme Change Synchronization (Host Antigravity themechange + class observer)
       function syncTheme() {
         PALETTE = getCanvasPalette();
-        selectSkillInInspector(selectedSkillId);
-        renderSkillMatrix();
         HeroKinetic.redraw();
-        SkillArena.redraw();
         StoreUI.render();
         AdminPanel.refreshIfOpen();
       }
