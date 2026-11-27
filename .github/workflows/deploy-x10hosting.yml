@@ -37,7 +37,7 @@ jobs:
           security: loose
           port: 21
           local-dir: ./
-          server-dir: ${{ secrets.FTP_DIR || './' }}
+          server-dir: ${{ secrets.FTP_DIR || 'public_html/' }}
           dangerous-clean-slate: false
           exclude: |
             **/.git*
