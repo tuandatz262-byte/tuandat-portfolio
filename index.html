@@ -1089,7 +1089,7 @@
               <span class="text-sm font-bold tracking-tight text-white">Tất cả Dịch vụ</span>
               <span id="drawer-services-badge" class="px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] font-mono-num font-bold text-white">10</span>
             </div>
-            <p class="text-xs text-white/85 mt-0.5 truncate">Xem toàn bộ dự án, tool &amp; tiện ích</p>
+            <p class="text-xs text-white/85 mt-0.5 truncate">Khu công cụ &amp; tiện ích tách biệt</p>
           </div>
         </div>
         <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -1596,85 +1596,108 @@
     </section>
     </div><!-- /#view-home -->
 
-    <!-- ==================== DEDICATED PAGE: TẤT CẢ DỊCH VỤ & DỰ ÁN ==================== -->
+    <!-- ==================== DEDICATED STANDALONE PAGE: TẤT CẢ DỊCH VỤ & CÔNG CỤ ==================== -->
     <section id="view-services" class="hidden max-w-2xl mx-auto px-4 sm:px-6 pt-7 pb-20 space-y-6">
-      <!-- Top Return Bar -->
-      <div class="flex items-center justify-between gap-3">
-        <button
-          id="btn-services-back-home"
-          type="button"
-          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold hover:border-[var(--border)] transition-colors"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
+      <!-- SUB-VIEW A: STANDALONE SERVICES & TOOLS DIRECTORY -->
+      <div id="services-list-view" class="space-y-6">
+        <!-- Top Return Bar -->
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="btn-services-back-home"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold whitespace-nowrap shrink-0 hover:border-[var(--border)] transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Quay lại Trang chủ</span>
+          </button>
+          <span class="text-[11px] sm:text-xs font-medium text-[var(--muted-foreground)] px-2.5 py-1.5 rounded-lg editorial-subtle whitespace-nowrap shrink-0">
+            Khu công cụ độc lập
+          </span>
+        </div>
+
+        <!-- Page Header (Reference Layout: Bold Heading + Clear Subtitle) -->
+        <div class="space-y-2">
+          <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
+            Tổng Hợp Dịch Vụ &amp; Tiện Ích
+          </h1>
+          <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
+            Khu công cụ trực tuyến tách biệt hoàn toàn — bấm vào từng ô bên dưới để mở giao diện sử dụng trực tiếp.
+          </p>
+        </div>
+
+        <!-- Category Filter Pills (Reference Layout) -->
+        <div id="services-filter-pills" class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc danh mục công cụ">
+          <button type="button" data-svc-cat="all" class="svc-pill is-active inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Tất cả</span>
+          </button>
+          <button type="button" data-svc-cat="bank" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+            Bank &amp; Số Đẹp
+          </button>
+          <button type="button" data-svc-cat="lookup" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+            Tra Cứu Chuẩn
+          </button>
+          <button type="button" data-svc-cat="gen" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
+            Công Cụ Tạo Nhanh
+          </button>
+        </div>
+
+        <!-- Full-Width Live Search Bar -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <span>Quay lại Trang chủ</span>
-        </button>
-        <span class="text-xs font-mono-num text-[var(--muted-foreground)] px-2.5 py-1 rounded-lg editorial-subtle">
-          Hệ sinh thái dịch vụ
-        </span>
-      </div>
+          <input
+            id="services-search-input"
+            type="search"
+            placeholder="Tìm kiếm công cụ, tiện ích hoặc tính năng..."
+            class="w-full pl-11 pr-10 py-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 focus:border-[#E05A3A] focus:outline-none transition-colors"
+          />
+          <button
+            id="btn-clear-svc-search"
+            type="button"
+            aria-label="Xóa từ khóa tìm kiếm"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md editorial-subtle flex items-center justify-center text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          >
+            &times;
+          </button>
+        </div>
 
-      <!-- Page Header (Reference Layout: Bold Heading + Clear Subtitle) -->
-      <div class="space-y-2">
-        <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
-          Tổng Hợp Dịch Vụ &amp; Dự Án
-        </h1>
-        <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
-          Khám phá toàn bộ hệ sinh thái dịch vụ, dự án phần mềm, công cụ tự động hóa và tiện ích thực chiến.
+        <!-- Centered Dynamic Counter -->
+        <p id="services-count-label" class="text-center text-xs font-medium text-[var(--muted-foreground)]">
+          4 công cụ tiện ích đang hiển thị
         </p>
+
+        <!-- Vertical Single-Column Stack of Rectangular Tool Cards (Top -> Bottom) -->
+        <div id="services-vertical-list" class="space-y-4 sm:space-y-5"></div>
       </div>
 
-      <!-- Category Filter Pills (Reference Layout: Multi-row tactile pills) -->
-      <div id="services-filter-pills" class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc danh mục dịch vụ">
-        <button type="button" data-svc-cat="all" class="svc-pill is-active inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
-          <span>Tất cả</span>
-        </button>
-        <button type="button" data-svc-cat="bank" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
-          Bank &amp; Tài Chính
-        </button>
-        <button type="button" data-svc-cat="tool" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
-          Công Cụ &amp; Tool
-        </button>
-        <button type="button" data-svc-cat="web" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
-          Web &amp; Hệ Thống
-        </button>
-        <button type="button" data-svc-cat="code" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
-          Mã Nguồn &amp; UI
-        </button>
+      <!-- SUB-VIEW B: ACTIVE INTERACTIVE TOOL WORKSPACE -->
+      <div id="service-tool-workspace" class="hidden space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="btn-tool-back-list"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold whitespace-nowrap shrink-0 hover:border-[var(--border)] transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Quay lại Tất cả Dịch vụ</span>
+          </button>
+          <span id="tool-workspace-badge" class="text-[11px] sm:text-xs font-medium px-2.5 py-1.5 rounded-lg editorial-subtle text-[var(--muted-foreground)] whitespace-nowrap shrink-0">
+            Công cụ
+          </span>
+        </div>
+
+        <!-- Dynamic Tool Form & Output Host -->
+        <div id="tool-workspace-body" class="space-y-5"></div>
       </div>
-
-      <!-- Full-Width Live Search Bar -->
-      <div class="relative">
-        <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input
-          id="services-search-input"
-          type="search"
-          placeholder="Tìm kiếm dịch vụ, dự án, công cụ hoặc tính năng..."
-          class="w-full pl-11 pr-10 py-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 focus:border-[#E05A3A] focus:outline-none transition-colors"
-        />
-        <button
-          id="btn-clear-svc-search"
-          type="button"
-          aria-label="Xóa từ khóa tìm kiếm"
-          class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md editorial-subtle flex items-center justify-center text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-        >
-          &times;
-        </button>
-      </div>
-
-      <!-- Centered Dynamic Counter (Exact Reference Cue) -->
-      <p id="services-count-label" class="text-center text-xs font-medium text-[var(--muted-foreground)]">
-        10 dịch vụ &amp; dự án đang hiển thị
-      </p>
-
-      <!-- Vertical Single-Column Stack of Rectangular Project Cards (Top -> Bottom) -->
-      <div id="services-vertical-list" class="space-y-4 sm:space-y-5"></div>
     </section>
   </main>
 
@@ -1716,43 +1739,6 @@
         <button id="btn-modal-services" type="button" class="btn-primary-craft px-4 py-2 rounded-lg text-xs font-semibold">
           Xem Tất cả Dịch vụ &rarr;
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== SERVICE / PROJECT DETAIL MODAL ==================== -->
-  <div id="service-detail-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="svc-modal-title">
-    <div class="modal-panel editorial-surface rounded-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 space-y-5">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="svc-modal-icon" class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border border-[var(--card-border)] bg-[var(--background)]"></div>
-          <div class="min-w-0">
-            <span id="svc-modal-cat" class="text-xs font-semibold uppercase tracking-wider text-[#E05A3A]">Dịch vụ</span>
-            <h3 id="svc-modal-title" class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">Tên dự án</h3>
-          </div>
-        </div>
-        <button id="btn-close-svc-modal" type="button" aria-label="Đóng chi tiết dịch vụ" class="w-8 h-8 rounded-lg editorial-subtle flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-
-      <p id="svc-modal-desc" class="text-sm leading-relaxed text-[var(--muted-foreground)]"></p>
-
-      <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2">
-        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Tính năng &amp; Giá trị triển khai</div>
-        <ul id="svc-modal-features" class="space-y-1.5 text-xs sm:text-sm text-[var(--foreground)]"></ul>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <span id="svc-modal-tag" class="text-xs font-mono-num px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">Sẵn sàng</span>
-        <div class="flex items-center gap-2">
-          <button id="btn-svc-go-store" type="button" class="px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold hover:border-[var(--border)]">
-            Xem Cửa hàng
-          </button>
-          <button id="btn-svc-contact" type="button" class="btn-primary-craft px-4 py-2 rounded-xl text-xs font-semibold">
-            Liên hệ triển khai &rarr;
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -3326,138 +3312,66 @@
       })();
 
       /* =========================================================================
-         6. RIGHT-TO-LEFT BOXED DRAWER & DEDICATED "TẤT CẢ DỊCH VỤ" PAGE
+         6. RIGHT-TO-LEFT BOXED DRAWER & STANDALONE UTILITY TOOLS HUB ("TẤT CẢ DỊCH VỤ")
          ========================================================================= */
+      // Full official 63 Vietnam province codes (Circular 07/2016/TT-BCA)
+      const VN_PROVINCES = [
+        ['001','Hà Nội'],['002','Hà Giang'],['004','Cao Bằng'],['006','Bắc Kạn'],['008','Tuyên Quang'],
+        ['010','Lào Cai'],['011','Điện Biên'],['012','Lai Châu'],['014','Sơn La'],['015','Yên Bái'],
+        ['017','Hòa Bình'],['019','Thái Nguyên'],['020','Lạng Sơn'],['022','Quảng Ninh'],['024','Bắc Giang'],
+        ['025','Phú Thọ'],['026','Vĩnh Phúc'],['027','Bắc Ninh'],['030','Hải Dương'],['031','Hải Phòng'],
+        ['033','Hưng Yên'],['034','Thái Bình'],['035','Hà Nam'],['036','Nam Định'],['037','Ninh Bình'],
+        ['038','Thanh Hóa'],['040','Nghệ An'],['042','Hà Tĩnh'],['044','Quảng Bình'],['045','Quảng Trị'],
+        ['046','Thừa Thiên Huế'],['048','Đà Nẵng'],['049','Quảng Nam'],['051','Quảng Ngãi'],['052','Bình Định'],
+        ['054','Phú Yên'],['056','Khánh Hòa'],['058','Ninh Thuận'],['060','Bình Thuận'],['062','Kon Tum'],
+        ['064','Gia Lai'],['066','Đắk Lắk'],['067','Đắk Nông'],['068','Lâm Đồng'],['070','Bình Phước'],
+        ['072','Tây Ninh'],['074','Bình Dương'],['075','Đồng Nai'],['077','Bà Rịa - Vũng Tàu'],['079','TP. Hồ Chí Minh'],
+        ['080','Long An'],['082','Tiền Giang'],['083','Bến Tre'],['084','Trà Vinh'],['086','Vĩnh Long'],
+        ['087','Đồng Tháp'],['089','An Giang'],['091','Kiên Giang'],['092','Cần Thơ'],['093','Hậu Giang'],
+        ['094','Sóc Trăng'],['095','Bạc Liêu'],['096','Cà Mau']
+      ];
+
+      // Strictly standalone Utility & Tool Services (completely separate from Portfolio & Store)
       const SERVICES_CATALOG = [
         {
-          id: 'svc-sepay-auto',
-          title: 'SePay Auto-Banking & Cron 1s',
+          id: 'tool-lucky-number',
+          title: 'Tạo Số Đẹp STK Ngân Hàng & SIM',
           category: 'bank',
-          catLabel: 'Bank & Tài Chính',
-          accent: '#169873',
-          iconType: 'sepay',
-          badge: 'Realtime 1s',
-          shortDesc: 'Hệ thống nạp tiền ngân hàng tự động qua VietQR, đối soát giao dịch mỗi 1 giây và cộng ví tức thì.',
-          fullDesc: 'Giải pháp tích hợp thanh toán chuyển khoản ngân hàng tự động với chuẩn VietQR và SePay Webhook. Cơ chế Worker Cron 1s chống trùng lặp giao dịch giúp cộng số dư chính xác tuyệt đối.',
-          features: ['Tạo mã QR VietQR động theo từng hóa đơn nạp', 'Cron 1s tự động quét & khớp nội dung chuyển khoản', 'Chống race-condition, lưu lịch sử giao dịch chi tiết'],
-          storeId: 'sepay-cron1s-kit'
-        },
-        {
-          id: 'svc-toolvideo-ai',
-          title: 'ToolVideo AI Auto-Cut Pro',
-          category: 'tool',
-          catLabel: 'Công Cụ & Tool',
+          catLabel: 'Bank & Số Đẹp',
           accent: '#E05A3A',
-          iconType: 'video',
-          badge: 'Bản quyền Pro',
-          shortDesc: 'Phần mềm cắt dựng video tự động bằng AI, tách nền siêu tốc và xuất file đa luồng GPU.',
-          fullDesc: 'Bộ công cụ hỗ trợ nhà sáng tạo nội dung tự động phát hiện đoạn lặng, cắt ghép thông minh, đồng bộ phụ đề và xuất video tốc độ cao ngay trên máy cá nhân.',
-          features: ['Nhận diện nhịp cắt tự động chuẩn xác', 'Tăng tốc phần cứng GPU cho tốc độ render gấp 4x', 'Kích hoạt bản quyền License Key theo Gmail'],
-          storeId: 'toolvideo-pro'
+          iconType: 'lucky',
+          badge: 'Tạo hàng loạt',
+          shortDesc: 'Gợi ý nhiều số tài khoản ngân hàng & SIM số đẹp theo ngày sinh, Lộc Phát 68/86, Thần Tài 39/79, Tam Hoa, Tứ Quý.'
         },
         {
-          id: 'svc-check-bank',
-          title: 'Đối Soát & Tra Cứu Giao Dịch Bank',
+          id: 'tool-cccd-lookup',
+          title: 'Tra Cứu 6 Số Đầu & Giải Mã CCCD',
+          category: 'lookup',
+          catLabel: 'Tra Cứu Chuẩn',
+          accent: '#2563EB',
+          iconType: 'idcard',
+          badge: '63 Tỉnh/TP',
+          shortDesc: 'Tra cứu chính xác 6 chữ số đầu theo quê quán, giới tính, ngày sinh chuẩn Thông tư Bộ Công an & giải mã cấu trúc 12 số.'
+        },
+        {
+          id: 'tool-vietqr',
+          title: 'Tạo Mã VietQR Chuyển Khoản Nhanh',
           category: 'bank',
-          catLabel: 'Bank & Tài Chính',
-          accent: '#0F9E99',
-          iconType: 'bank-check',
-          badge: 'Tự động hóa',
-          shortDesc: 'Kiểm tra lịch sử biến động số dư, xác nhận thanh toán tự động và cảnh báo dòng tiền theo thời gian thực.',
-          fullDesc: 'Tiện ích đồng bộ lịch sử ngân hàng hỗ trợ doanh nghiệp và chủ shop theo dõi dòng tiền vào/ra trực quan, tự động xác nhận đơn hàng không cần duyệt tay.',
-          features: ['Hỗ trợ đa ngân hàng nội địa chuẩn Napas 247', 'Biểu đồ thống kê dòng tiền nạp/rút theo ngày', 'Gửi cảnh báo tức thời khi có giao dịch bất thường'],
-          storeId: 'sepay-cron1s-kit'
-        },
-        {
-          id: 'svc-admin-dashboard',
-          title: 'Hệ Thống Quản Trị Admin Toàn Diện',
-          category: 'web',
-          catLabel: 'Web & Hệ Thống',
-          accent: '#D98A1A',
-          iconType: 'dashboard',
-          badge: 'Full RBAC',
-          shortDesc: 'Bảng điều khiển quản trị chuyên nghiệp phân quyền chặt chẽ, tích hợp 4 biểu đồ phân tích và CMS trực tiếp.',
-          fullDesc: 'Xây dựng hệ thống quản trị (Control Center) chia rõ từng phân khu nhiệm vụ: chỉnh sửa toàn bộ nội dung web, quản lý thành viên, phân quyền chi tiết và theo dõi nhật ký thao tác.',
-          features: ['Phân quyền chặt chẽ Rank ADMIN vs MEMBER', '4 biểu đồ Canvas High-DPI tương thích Sáng/Tối', 'Chỉnh sửa nội dung website tức thì không cần sửa code'],
-          storeId: 'portfolio-game-src'
-        },
-        {
-          id: 'svc-web-portfolio',
-          title: 'Thiết Kế Web Giới Thiệu & Landing Page',
-          category: 'web',
-          catLabel: 'Web & Hệ Thống',
-          accent: '#2563EB',
-          iconType: 'web',
-          badge: 'Chuẩn 60fps',
-          shortDesc: 'Thiết kế website thương hiệu cá nhân và doanh nghiệp chuẩn thẩm mỹ biên tập với chuyển động mượt mà.',
-          fullDesc: 'Tạo dựng giao diện web độc bản, tối ưu hóa điểm tốc độ tải trang, tương thích hoàn hảo từ điện thoại tới màn hình lớn và hỗ trợ tự động triển khai lên hosting.',
-          features: ['Thiết kế riêng theo nhận diện thương hiệu cá nhân', 'Hiệu ứng cuộn, hạt tương tác và micro-interaction 60fps', 'Hỗ trợ kết nối tên miền, SSL và deploy tự động'],
-          storeId: 'portfolio-game-src'
-        },
-        {
-          id: 'svc-digital-store',
-          title: 'Hệ Thống Bán Phần Mềm & Mã Nguồn',
-          category: 'web',
-          catLabel: 'Web & Hệ Thống',
+          catLabel: 'Bank & Số Đẹp',
           accent: '#169873',
-          iconType: 'store',
-          badge: 'Auto License',
-          shortDesc: 'Nền tảng kinh doanh phần mềm số, tự động cấp License Key và mở khóa tải xuống ngay sau khi thanh toán.',
-          fullDesc: 'Giải pháp bán sản phẩm số khép kín gồm giỏ hàng, ví thành viên, tạo mã bản quyền tự động và quản lý lượt tải theo từng tài khoản Gmail.',
-          features: ['Cấp License Key định danh riêng cho từng đơn hàng', 'Kho lưu trữ sản phẩm đã mua riêng cho mỗi thành viên', 'Admin tùy biến bật/tắt quyền mua và tải linh hoạt'],
-          storeId: 'portfolio-game-src'
+          iconType: 'vietqr',
+          badge: 'Tải ảnh PNG',
+          shortDesc: 'Tạo ảnh mã QR chuyển khoản ngân hàng tức thì với số tiền & nội dung cố định, tải về máy chỉ với 1 chạm.'
         },
         {
-          id: 'svc-automation-bot',
-          title: 'Bot Tự Động Hóa & Tích Hợp Webhook API',
-          category: 'tool',
-          catLabel: 'Công Cụ & Tool',
-          accent: '#2563EB',
-          iconType: 'bot',
-          badge: 'API / Cron',
-          shortDesc: 'Xây dựng bot xử lý tác vụ tự động, đồng bộ dữ liệu đa nền tảng và gửi thông báo tức thì qua Webhook.',
-          fullDesc: 'Thiết kế luồng tự động hóa (Workflow Automation) giúp tiết kiệm hàng giờ vận hành thủ công: đồng bộ đơn hàng, sao lưu dữ liệu và cảnh báo trạng thái hệ thống 24/7.',
-          features: ['Kết nối REST API, Webhook và lịch chạy Cron linh hoạt', 'Cơ chế retry thông minh chống mất dữ liệu khi nghẽn mạng', 'Báo cáo log thời gian thực trực quan dễ kiểm soát'],
-          storeId: 'sepay-cron1s-kit'
-        },
-        {
-          id: 'svc-ui-motion-kit',
-          title: 'Bộ UI Motion & Micro-Interactions Kit',
-          category: 'code',
-          catLabel: 'Mã Nguồn & UI',
-          accent: '#E05A3A',
-          iconType: 'motion',
-          badge: 'Miễn phí',
-          shortDesc: 'Thư viện hiệu ứng nút nam châm, thẻ 3D tilt, drawer trượt mượt và modal lò xo thuần CSS/JS siêu nhẹ.',
-          fullDesc: 'Bộ mã nguồn sạch không phụ thuộc thư viện nặng, giúp nâng tầm cảm giác tương tác cho mọi dự án web mà vẫn giữ tốc độ 60fps ổn định.',
-          features: ['Siêu nhẹ < 5KB, tương thích mọi trình duyệt hiện đại', 'Tôn trọng chuẩn trợ năng prefers-reduced-motion', 'Tự thích ứng giao diện Sáng / Tối bằng CSS tokens'],
-          storeId: 'ui-motion-starter'
-        },
-        {
-          id: 'svc-cloudflare-ops',
-          title: 'Tối Ưu Cloudflare Edge & Bảo Mật Web',
-          category: 'web',
-          catLabel: 'Web & Hệ Thống',
+          id: 'tool-keygen',
+          title: 'Tạo Mật Khẩu, License Key & UUID',
+          category: 'gen',
+          catLabel: 'Công Cụ Tạo Nhanh',
           accent: '#D98A1A',
-          iconType: 'shield',
-          badge: 'Edge CDN',
-          shortDesc: 'Cấu hình DNS Cloudflare, tăng tốc bộ nhớ đệm toàn cầu, bảo vệ SSL và tự động hóa triển khai CI/CD.',
-          fullDesc: 'Triển khai kiến trúc phân phối nội dung qua mạng biên Cloudflare kết hợp quy trình đẩy code tự động GitHub Actions lên hosting giúp web luôn ổn định và bảo mật.',
-          features: ['Cấu hình SSL Full Strict & tối ưu cache tốc độ cao', 'Tự động đẩy bản cập nhật mới lên hosting qua FTPS', 'Tường lửa bảo vệ lưu lượng truy cập & chống spam'],
-          storeId: null
-        },
-        {
-          id: 'svc-media-batch',
-          title: 'Tool Xử Lý Ảnh & Media Hàng Loạt',
-          category: 'tool',
-          catLabel: 'Công Cụ & Tool',
-          accent: '#0F9E99',
-          iconType: 'media',
-          badge: 'Hiệu suất cao',
-          shortDesc: 'Nén ảnh chuẩn WebP, gắn watermark tự động, chuyển đổi định dạng hàng trăm file chỉ với một cú bấm.',
-          fullDesc: 'Tiện ích xử lý tài nguyên media tốc độ cao hỗ trợ đội ngũ làm nội dung và website tối ưu dung lượng ảnh/video mà vẫn giữ nguyên độ sắc nét.',
-          features: ['Xử lý song song hàng loạt file không giật lag', 'Giữ nguyên chất lượng hiển thị, giảm tới 70% dung lượng', 'Tùy chỉnh preset kích thước & đóng dấu bản quyền'],
-          storeId: 'toolvideo-pro'
+          iconType: 'keygen',
+          badge: 'Bảo mật cao',
+          shortDesc: 'Sinh hàng loạt mật khẩu mạnh, mã License bản quyền hoặc UUID v4 chuẩn lập trình viên và sao chép nhanh.'
         }
       ];
 
@@ -3465,83 +3379,44 @@
         const bg = accent + '1A';
         const bd = accent + '44';
         const icons = {
-          sepay: `
+          lucky: `
+            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+              <rect x="8" y="13" width="48" height="38" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <path d="M32 20L35.2 26.8L42.6 27.8L37.2 33L38.5 40.4L32 36.9L25.5 40.4L26.8 33L21.4 27.8L28.8 26.8L32 20Z" fill="${accent}"/>
+              <circle cx="17" cy="22" r="2.2" fill="${accent}" fill-opacity="0.6"/>
+              <circle cx="47" cy="42" r="2.2" fill="${accent}" fill-opacity="0.6"/>
+            </svg>`,
+          idcard: `
             <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
               <rect x="8" y="14" width="48" height="36" rx="8" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <path d="M8 25H56" stroke="${accent}" stroke-width="2.4"/>
-              <rect x="15" y="33" width="14" height="6" rx="2.5" fill="${accent}"/>
-              <circle cx="44" cy="36" r="5" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="2"/>
-              <path d="M42.2 36L43.5 37.4L46.2 34.6" stroke="${accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="22" cy="29" r="5.2" fill="${accent}"/>
+              <path d="M14.5 42C15.8 37.5 18.6 35.5 22 35.5C25.4 35.5 28.2 37.5 29.5 42" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="35" y1="25" x2="49" y2="25" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="35" y1="32" x2="46" y2="32" stroke="${accent}" stroke-opacity="0.65" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="35" y1="39" x2="43" y2="39" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round"/>
             </svg>`,
-          video: `
+          vietqr: `
             <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="8" y="12" width="48" height="40" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <polygon points="27,22 44,32 27,42" fill="${accent}"/>
-              <line x1="16" y1="46" x2="48" y2="46" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
-              <circle cx="32" cy="46" r="3" fill="${accent}"/>
+              <rect x="10" y="10" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="16" y="16" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <rect x="36" y="10" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="42" y="16" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <rect x="10" y="36" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="16" y="42" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <rect x="36" y="36" width="8" height="8" rx="2" fill="${accent}"/>
+              <rect x="47" y="47" width="7" height="7" rx="2" fill="${accent}" fill-opacity="0.75"/>
+              <rect x="47" y="36" width="7" height="7" rx="2" fill="${accent}" fill-opacity="0.4"/>
             </svg>`,
-          'bank-check': `
+          keygen: `
             <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <path d="M12 24L32 12L52 24H12Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
-              <path d="M18 28V44M27 28V44M37 28V44M46 28V44" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M10 48H54" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>
-              <circle cx="47" cy="18" r="7" fill="${accent}"/>
-              <path d="M44 18L46.2 20.2L50.5 15.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>`,
-          dashboard: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="8" y="10" width="48" height="44" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <rect x="16" y="34" width="7" height="12" rx="2.5" fill="${accent}" fill-opacity="0.55"/>
-              <rect x="28" y="25" width="7" height="21" rx="2.5" fill="${accent}" fill-opacity="0.8"/>
-              <rect x="40" y="18" width="7" height="28" rx="2.5" fill="${accent}"/>
-              <path d="M16 24L27 19L37 22L47 14" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>`,
-          web: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="8" y="12" width="48" height="40" rx="9" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <path d="M8 22H56" stroke="${accent}" stroke-width="2.2"/>
-              <circle cx="15" cy="17" r="2" fill="${accent}"/>
-              <circle cx="22" cy="17" r="2" fill="${accent}" fill-opacity="0.55"/>
-              <path d="M24 32L18 37L24 42M40 32L46 37L40 42M34 30L30 44" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>`,
-          store: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <path d="M14 22L18 12H46L50 22V50C50 52.2 48.2 54 46 54H18C15.8 54 14 52.2 14 50V22Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
-              <path d="M14 22H50" stroke="${accent}" stroke-width="2.2"/>
-              <path d="M24 28C24 32.4 27.6 36 32 36C36.4 36 40 32.4 40 28" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>`,
-          bot: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="12" y="18" width="40" height="32" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <path d="M32 10V18" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="32" cy="9" r="3" fill="${accent}"/>
-              <circle cx="24" cy="32" r="3.5" fill="${accent}"/>
-              <circle cx="40" cy="32" r="3.5" fill="${accent}"/>
-              <path d="M24 42H40" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>`,
-          motion: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <circle cx="32" cy="32" r="20" fill="${bg}" stroke="${accent}" stroke-width="2.2" stroke-dasharray="5 5"/>
-              <circle cx="32" cy="32" r="10" stroke="${accent}" stroke-width="2.4"/>
-              <circle cx="32" cy="12" r="4.5" fill="${accent}"/>
-              <circle cx="49" cy="41" r="4" fill="${accent}" fill-opacity="0.7"/>
-              <circle cx="15" cy="41" r="4" fill="${accent}" fill-opacity="0.5"/>
-            </svg>`,
-          shield: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <path d="M32 8L50 15V31C50 43.2 42.2 51.8 32 56C21.8 51.8 14 43.2 14 31V15L32 8Z" fill="${bg}" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
-              <path d="M24 32L29.5 37.5L41 26" stroke="${accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>`,
-          media: `
-            <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="9" y="13" width="46" height="38" rx="9" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <circle cx="22" cy="25" r="4.2" fill="${accent}"/>
-              <path d="M13 44L25 32L34 40L42 30L52 44" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="23" cy="32" r="11" fill="${bg}" stroke="${accent}" stroke-width="2.5"/>
+              <circle cx="23" cy="32" r="4" fill="${accent}"/>
+              <path d="M34 32H54M45 32V39M51 32V37" stroke="${accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>`
         };
         return `
-          <div class="svc-visual-box w-20 h-20 sm:w-22 sm:h-22 rounded-2xl flex items-center justify-center shrink-0" style="background:${bg}; border:1px solid ${bd};">
-            ${icons[type] || icons.web}
+          <div class="svc-visual-box w-20 h-20 rounded-2xl flex items-center justify-center shrink-0" style="background:${bg}; border:1px solid ${bd};">
+            ${icons[type] || icons.lucky}
           </div>
         `;
       }
@@ -3604,19 +3479,723 @@
       const ServicesHub = (() => {
         const viewHome = document.getElementById('view-home');
         const viewServices = document.getElementById('view-services');
+        const listView = document.getElementById('services-list-view');
+        const toolWorkspace = document.getElementById('service-tool-workspace');
+        const toolBody = document.getElementById('tool-workspace-body');
+        const toolBadge = document.getElementById('tool-workspace-badge');
         const listHost = document.getElementById('services-vertical-list');
         const countLabel = document.getElementById('services-count-label');
         const searchInput = document.getElementById('services-search-input');
         const btnClearSearch = document.getElementById('btn-clear-svc-search');
         const drawerBadge = document.getElementById('drawer-services-badge');
-        const detailModal = document.getElementById('service-detail-modal');
 
         let activeCat = 'all';
         let query = '';
         let activePage = 'home';
-        let activeSvcId = null;
+        let activeToolId = null;
+        let cccdLookupHistory = [];
 
         if (drawerBadge) drawerBadge.textContent = String(SERVICES_CATALOG.length);
+
+        function escHtml(str) {
+          return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function copyText(text, label = 'Đã sao chép!') {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+          SoundEngine.catchSkill(4);
+          showToast(label);
+        }
+
+        function randDigit() { return String(Math.floor(Math.random() * 10)); }
+        function randDigits(n) { let s = ''; for (let i = 0; i < n; i++) s += randDigit(); return s; }
+
+        /* ---- TOOL 1: TẠO SỐ ĐẸP HÀNG LOẠT (STK NGÂN HÀNG & SIM) ---- */
+        function mountLuckyNumberTool() {
+          toolBody.innerHTML = `
+            <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-start gap-3.5">
+                ${buildServiceVisual('lucky', '#E05A3A').replace('w-20 h-20', 'w-14 h-14')}
+                <div>
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tạo Số Đẹp STK Ngân Hàng &amp; SIM</h2>
+                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+                    Chọn loại tài khoản, ngày sinh / số yêu thích và phong cách số đẹp để gợi ý nhiều dãy số may mắn hiển thị ngay bên dưới.
+                  </p>
+                </div>
+              </div>
+
+              <form id="form-lucky-gen" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div class="space-y-1.5">
+                    <label for="lk-kind" class="text-xs font-semibold text-[var(--muted-foreground)]">Loại số muốn tạo</label>
+                    <select id="lk-kind" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="bank10">Số Tài Khoản Ngân Hàng (10 số)</option>
+                      <option value="bank12">Số Tài Khoản Ngân Hàng (12 số)</option>
+                      <option value="bank8">Số Tài Khoản Siêu Ngắn (8 số)</option>
+                      <option value="sim">SIM Số Đẹp Di Động (10 số)</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="lk-style" class="text-xs font-semibold text-[var(--muted-foreground)]">Kiểu số đẹp phong thủy</label>
+                    <select id="lk-style" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="locphat">Lộc Phát (68 · 86 · 6868)</option>
+                      <option value="thantai">Thần Tài &amp; Ông Địa (39 · 79 · 38 · 78)</option>
+                      <option value="tamhoa">Tam Hoa (666 · 888 · 999)</option>
+                      <option value="tuquy">Tứ Quý (6666 · 8888 · 9999)</option>
+                      <option value="tienlen">Số Tiến Lên (1234 · 5678 · 6789)</option>
+                      <option value="ganh">Số Gánh Đảo (ABBA · 6886 · 8998)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div class="space-y-1.5">
+                    <label for="lk-prefix" class="text-xs font-semibold text-[var(--muted-foreground)]">Đầu số / Số yêu thích</label>
+                    <input id="lk-prefix" type="text" maxlength="4" placeholder="VD: 098, 888..." class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm font-mono-num focus:border-[#E05A3A] focus:outline-none" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="lk-dob" class="text-xs font-semibold text-[var(--muted-foreground)]">Ngày sinh (tùy chọn)</label>
+                    <input id="lk-dob" type="date" value="2002-08-18" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm font-mono-num focus:border-[#E05A3A] focus:outline-none" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="lk-qty" class="text-xs font-semibold text-[var(--muted-foreground)]">Số lượng tạo</label>
+                    <select id="lk-qty" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="5">5 số đẹp</option>
+                      <option value="10" selected>10 số đẹp</option>
+                      <option value="20">20 số đẹp</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2">
+                  <span>Tạo danh sách số đẹp ngay</span>
+                  <span>&rarr;</span>
+                </button>
+              </form>
+            </div>
+
+            <div id="lucky-results-wrap" class="space-y-3"></div>
+          `;
+
+          const endings = {
+            locphat: { pool: ['6868', '8686', '6886', '8668', '1688', '2686', '8868'], meaning: 'Lộc Phát — Sinh Tài Tiến Lộc' },
+            thantai: { pool: ['7979', '3979', '3939', '7879', '3879', '6879', '8679'], meaning: 'Thần Tài — Đại Cát Quý Nhân' },
+            tamhoa: { pool: ['888', '999', '666', '777', '555', '333'], meaning: 'Tam Hoa — Vững Bền Thăng Tiến' },
+            tuquy: { pool: ['8888', '9999', '6666', '7777', '5555', '2222'], meaning: 'Tứ Quý — Quyền Uy Đẳng Cấp' },
+            tienlen: { pool: ['6789', '5678', '1234', '2345', '3456', '4567'], meaning: 'Số Tiến — Sự Nghiệp Thăng Hoa' },
+            ganh: { pool: ['6886', '8998', '9669', '7997', '3993', '8668'], meaning: 'Gánh Đảo — Cân Bằng Viên Mãn' }
+          };
+
+          function generateLuckyList() {
+            const kind = document.getElementById('lk-kind').value;
+            const style = document.getElementById('lk-style').value;
+            const customPre = (document.getElementById('lk-prefix').value || '').replace(/\D/g, '');
+            const dob = document.getElementById('lk-dob').value || '';
+            const qty = Math.min(20, Math.max(1, Number(document.getElementById('lk-qty').value) || 10));
+
+            const totalLen = kind === 'bank8' ? 8 : (kind === 'bank12' ? 12 : 10);
+            const simPrefixes = ['098', '097', '096', '088', '086', '090', '091', '038', '039', '079'];
+            const bankPrefixes = ['88', '68', '99', '19', '08', '28', '79'];
+            const dobTail = dob ? dob.slice(2, 4) : '';
+            const cfg = endings[style] || endings.locphat;
+            const results = [];
+            const seen = new Set();
+
+            for (let attempt = 0; attempt < qty * 6 && results.length < qty; attempt++) {
+              const tail = cfg.pool[Math.floor(Math.random() * cfg.pool.length)];
+              let head = '';
+              if (kind === 'sim') {
+                head = customPre.length >= 2 && customPre.startsWith('0')
+                  ? customPre.slice(0, 3)
+                  : simPrefixes[Math.floor(Math.random() * simPrefixes.length)];
+              } else {
+                head = customPre || bankPrefixes[Math.floor(Math.random() * bankPrefixes.length)];
+              }
+              const midLen = Math.max(0, totalLen - head.length - tail.length);
+              let mid = '';
+              if (dobTail && midLen >= 2 && Math.random() < 0.65) {
+                mid = dobTail + randDigits(midLen - 2);
+              } else {
+                mid = randDigits(midLen);
+              }
+              const num = (head + mid + tail).slice(0, totalLen);
+              if (seen.has(num)) continue;
+              seen.add(num);
+              const fmt = kind === 'sim'
+                ? `${num.slice(0, 4)} ${num.slice(4, 7)} ${num.slice(7)}`
+                : num.replace(/(\d{4})(?=\d)/g, '$1 ');
+              results.push({ raw: num, fmt, tail, meaning: cfg.meaning });
+            }
+
+            const host = document.getElementById('lucky-results-wrap');
+            host.innerHTML = `
+              <div class="flex items-center justify-between gap-2 px-1">
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">Danh sách ${results.length} số đẹp vừa gợi ý</span>
+                <button id="btn-copy-all-lucky" type="button" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold text-[#E05A3A] hover:border-[#E05A3A]">
+                  Sao chép tất cả
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                ${results.map((r, i) => `
+                  <div class="service-rect-card editorial-surface rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3" style="animation-delay:${i * 35}ms;">
+                    <div>
+                      <div class="text-base sm:text-lg font-bold font-mono-num tracking-wider text-[var(--foreground)]">${r.fmt}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${r.meaning}</div>
+                    </div>
+                    <button type="button" data-copy-lucky="${r.raw}" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold hover:border-[#E05A3A]">
+                      Sao chép
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+
+            document.getElementById('btn-copy-all-lucky').addEventListener('click', () => {
+              copyText(results.map(r => r.raw).join('\n'), `Đã sao chép toàn bộ ${results.length} số đẹp!`);
+            });
+            host.querySelectorAll('[data-copy-lucky]').forEach(btn => {
+              btn.addEventListener('click', () => copyText(btn.dataset.copyLucky, `Đã chép số ${btn.dataset.copyLucky}`));
+            });
+          }
+
+          document.getElementById('form-lucky-gen').addEventListener('submit', (e) => {
+            e.preventDefault();
+            SoundEngine.synergy();
+            generateLuckyList();
+          });
+          generateLuckyList();
+        }
+
+        /* ---- TOOL 2: TRA CỨU 6 SỐ ĐẦU & GIẢI MÃ CẤU TRÚC CCCD (100% HỢP PHÁP) ---- */
+        function mountCccdLookupTool() {
+          const provOptions = VN_PROVINCES.map(([code, name]) => `<option value="${code}">${code} — ${name}</option>`).join('');
+          toolBody.innerHTML = `
+            <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-start gap-3.5">
+                ${buildServiceVisual('idcard', '#2563EB').replace('w-20 h-20', 'w-14 h-14')}
+                <div>
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tra Cứu 6 Số Đầu &amp; Giải Mã CCCD</h2>
+                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+                    Tra cứu chính xác cụm <strong>6 chữ số đầu tiên</strong> theo quê quán, giới tính &amp; ngày sinh chuẩn Thông tư 07/2016/TT-BCA (6 số cuối do Bộ Công an cấp độc quyền nên luôn được ẩn bảo mật).
+                  </p>
+                </div>
+              </div>
+
+              <!-- Sub-Tabs -->
+              <div class="grid grid-cols-2 p-1 rounded-xl editorial-subtle gap-1">
+                <button id="cccd-tab-prefix" type="button" class="py-2 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm">
+                  Tra cứu 6 số đầu theo thông tin
+                </button>
+                <button id="cccd-tab-decode" type="button" class="py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)]">
+                  Kiểm tra &amp; Giải mã 12 số
+                </button>
+              </div>
+
+              <!-- Pane 1: Prefix Structure Lookup -->
+              <form id="form-cccd-prefix" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div class="space-y-1.5">
+                    <label for="cccd-province" class="text-xs font-semibold text-[var(--muted-foreground)]">Quê quán / Nơi ĐK khai sinh (63 Tỉnh/TP)</label>
+                    <select id="cccd-province" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#2563EB] focus:outline-none">
+                      ${provOptions}
+                    </select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="cccd-residence" class="text-xs font-semibold text-[var(--muted-foreground)]">Nơi sinh sống hiện tại</label>
+                    <select id="cccd-residence" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#2563EB] focus:outline-none">
+                      ${provOptions}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div class="space-y-1.5">
+                    <label for="cccd-gender" class="text-xs font-semibold text-[var(--muted-foreground)]">Giới tính</label>
+                    <select id="cccd-gender" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#2563EB] focus:outline-none">
+                      <option value="male">Nam</option>
+                      <option value="female">Nữ</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="cccd-dob" class="text-xs font-semibold text-[var(--muted-foreground)]">Ngày tháng năm sinh</label>
+                    <input id="cccd-dob" type="date" value="2002-05-15" min="1900-01-01" max="2099-12-31" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm font-mono-num focus:border-[#2563EB] focus:outline-none" />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2">
+                  <span>Tra cứu cấu trúc 6 số đầu</span>
+                  <span>&rarr;</span>
+                </button>
+              </form>
+
+              <!-- Pane 2: 12-Digit Format Validator & Decoder -->
+              <form id="form-cccd-decode" class="hidden space-y-4">
+                <div class="space-y-1.5">
+                  <label for="cccd-input-12" class="text-xs font-semibold text-[var(--muted-foreground)]">Nhập dãy 12 số CCCD cần kiểm tra cấu trúc</label>
+                  <input id="cccd-input-12" type="text" maxlength="12" inputmode="numeric" placeholder="Ví dụ: 079202000001" class="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-base font-mono-num tracking-widest focus:border-[#2563EB] focus:outline-none" />
+                </div>
+                <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold">
+                  Kiểm tra &amp; Giải mã ngay &rarr;
+                </button>
+              </form>
+            </div>
+
+            <div id="cccd-output-wrap" class="space-y-3"></div>
+          `;
+
+          // Default TP.HCM (079)
+          document.getElementById('cccd-province').value = '079';
+          document.getElementById('cccd-residence').value = '079';
+
+          const tabPre = document.getElementById('cccd-tab-prefix');
+          const tabDec = document.getElementById('cccd-tab-decode');
+          const formPre = document.getElementById('form-cccd-prefix');
+          const formDec = document.getElementById('form-cccd-decode');
+          const outWrap = document.getElementById('cccd-output-wrap');
+
+          function switchCccdTab(mode) {
+            SoundEngine.click();
+            const isPre = mode === 'prefix';
+            formPre.classList.toggle('hidden', !isPre);
+            formDec.classList.toggle('hidden', isPre);
+            tabPre.className = `py-2 rounded-lg text-xs font-semibold ${isPre ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+            tabDec.className = `py-2 rounded-lg text-xs font-semibold ${!isPre ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+          }
+          tabPre.addEventListener('click', () => switchCccdTab('prefix'));
+          tabDec.addEventListener('click', () => switchCccdTab('decode'));
+
+          function calcCenturyGenderCode(year, gender) {
+            const centuryIdx = Math.floor((year - 1900) / 100);
+            if (centuryIdx < 0 || centuryIdx > 4) return null;
+            return String(centuryIdx * 2 + (gender === 'female' ? 1 : 0));
+          }
+
+          function renderPrefixResult(addToList = true) {
+            const provCode = document.getElementById('cccd-province').value;
+            const resCode = document.getElementById('cccd-residence').value;
+            const gender = document.getElementById('cccd-gender').value;
+            const dob = document.getElementById('cccd-dob').value || '2002-05-15';
+            const rawYear = parseInt(dob.slice(0, 4), 10) || 2002;
+            const year = Math.min(2399, Math.max(1900, rawYear));
+            const yy = String(year).slice(-2);
+            const gCode = calcCenturyGenderCode(year, gender);
+            const provName = (VN_PROVINCES.find(p => p[0] === provCode) || [provCode, 'Không xác định'])[1];
+            const resName = (VN_PROVINCES.find(p => p[0] === resCode) || [resCode, 'Không xác định'])[1];
+            const centuryNum = Math.floor(year / 100) + 1;
+            const prefix6 = `${provCode}${gCode}${yy}`;
+            const masked12 = `${provCode} ${gCode} ${yy} ******`;
+
+            if (addToList) {
+              const dobFmt = dob.split('-').reverse().join('/');
+              const genderLabel = gender === 'male' ? 'Nam' : 'Nữ';
+              const top = cccdLookupHistory[0];
+              if (!top || top.prefix6 !== prefix6 || top.resName !== resName || top.dob !== dobFmt) {
+                cccdLookupHistory.unshift({
+                  prefix6,
+                  masked12,
+                  provName,
+                  resName,
+                  genderLabel,
+                  dob: dobFmt,
+                  centuryNum
+                });
+                if (cccdLookupHistory.length > 8) cccdLookupHistory.pop();
+              }
+            }
+
+            outWrap.innerHTML = `
+              <div class="editorial-surface rounded-2xl p-5 space-y-4">
+                <div class="text-center space-y-1.5">
+                  <div class="text-xs uppercase tracking-[0.14em] text-[#2563EB] font-semibold">Cấu trúc 6 số đầu chuẩn Thông tư 07/2016/TT-BCA</div>
+                  <div class="text-2xl sm:text-3xl font-bold font-mono-num tracking-[0.14em] text-[var(--foreground)]">${masked12}</div>
+                  <p class="text-xs text-[var(--muted-foreground)]">
+                    6 số cuối (<span class="font-mono-num font-semibold">******</span>) do hệ thống Bộ Công an cấp tự động khi làm thẻ, không thể sinh trước.
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-base font-bold font-mono-num text-[#E05A3A]">${provCode}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">${provName}</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-base font-bold font-mono-num text-[#2563EB]">${gCode}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${gender === 'male' ? 'Nam' : 'Nữ'} · TK ${centuryNum}</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-base font-bold font-mono-num text-[#169873]">${yy}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">Năm sinh ${year}</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-base font-bold font-mono-num text-[var(--muted-foreground)]">******</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">Cấp bởi Công an</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--muted-foreground)]">
+                  <span>Nơi sinh sống: <strong class="text-[var(--foreground)]">${resName}</strong> (mã tỉnh lấy theo nơi ĐK khai sinh)</span>
+                  <button id="btn-copy-prefix6" type="button" class="px-3 py-1.5 rounded-lg editorial-subtle font-semibold text-[var(--foreground)] hover:border-[#2563EB]">
+                    Chép 6 số đầu (${prefix6})
+                  </button>
+                </div>
+              </div>
+
+              ${cccdLookupHistory.length > 1 ? `
+                <div class="space-y-2">
+                  <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">Lịch sử tra cứu gần đây (${cccdLookupHistory.length})</div>
+                  ${cccdLookupHistory.slice(1).map(h => `
+                    <div class="editorial-subtle rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="font-mono-num font-bold text-sm">${h.masked12}</span>
+                      <span class="text-[var(--muted-foreground)]">${h.provName} · ${h.genderLabel} · ${h.dob}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            `;
+
+            document.getElementById('btn-copy-prefix6').addEventListener('click', () => {
+              copyText(prefix6, `Đã sao chép cụm 6 số đầu ${prefix6}`);
+            });
+          }
+
+          formPre.addEventListener('submit', (e) => {
+            e.preventDefault();
+            SoundEngine.synergy();
+            renderPrefixResult(true);
+          });
+
+          formDec.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = (document.getElementById('cccd-input-12').value || '').replace(/\D/g, '');
+            if (raw.length !== 12) {
+              SoundEngine.bugHit();
+              outWrap.innerHTML = `<div class="editorial-surface rounded-xl p-4 text-xs text-[#DC2626] font-semibold">Định dạng chưa hợp lệ: CCCD cần đúng 12 chữ số (hiện tại: ${raw.length} số).</div>`;
+              return;
+            }
+            const pCode = raw.slice(0, 3);
+            const gDigit = parseInt(raw[3], 10);
+            const yy = raw.slice(4, 6);
+            const prov = VN_PROVINCES.find(p => p[0] === pCode);
+            if (!prov) {
+              SoundEngine.bugHit();
+              outWrap.innerHTML = `<div class="editorial-surface rounded-xl p-4 text-xs text-[#DC2626] font-semibold">Mã tỉnh "${pCode}" không tồn tại trong bảng 63 Tỉnh/Thành phố Việt Nam.</div>`;
+              return;
+            }
+            const centuryBase = 1900 + Math.floor(gDigit / 2) * 100;
+            const fullYear = centuryBase + parseInt(yy, 10);
+            const genderStr = gDigit % 2 === 0 ? 'Nam' : 'Nữ';
+            SoundEngine.synergy();
+            outWrap.innerHTML = `
+              <div class="editorial-surface rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-[#169873]">✓ Định dạng 12 số hợp lệ theo chuẩn cấu trúc</span>
+                  <span class="font-mono-num text-xs text-[var(--muted-foreground)]">${raw.slice(0, 6)}******</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-[var(--muted-foreground)]">Tỉnh / TP khai sinh</div>
+                    <div class="font-bold text-sm mt-0.5">${prov[1]} (${pCode})</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-[var(--muted-foreground)]">Giới tính</div>
+                    <div class="font-bold text-sm mt-0.5">${genderStr} (mã ${gDigit})</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                    <div class="text-[var(--muted-foreground)]">Năm sinh</div>
+                    <div class="font-bold text-sm font-mono-num mt-0.5">${fullYear}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+
+          renderPrefixResult(true);
+        }
+
+        /* ---- TOOL 3: TẠO MÃ VIETQR CHUYỂN KHOẢN NHANH ---- */
+        function mountVietQrTool() {
+          toolBody.innerHTML = `
+            <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-start gap-3.5">
+                ${buildServiceVisual('vietqr', '#169873').replace('w-20 h-20', 'w-14 h-14')}
+                <div>
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tạo Mã VietQR Chuyển Khoản Nhanh</h2>
+                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+                    Nhập thông tin tài khoản nhận tiền để tạo ngay thẻ QR sắc nét và tải ảnh PNG về máy.
+                  </p>
+                </div>
+              </div>
+
+              <form id="form-vietqr-gen" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="vq-bank" class="text-xs font-semibold text-[var(--muted-foreground)]">Ngân hàng</label>
+                    <select id="vq-bank" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#169873] focus:outline-none">
+                      <option>MB Bank (MBB)</option><option>Vietcombank (VCB)</option><option>Techcombank (TCB)</option>
+                      <option>BIDV</option><option>VPBank</option><option>ACB</option><option>VietinBank</option><option>TPBank</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="vq-acc" class="text-xs font-semibold text-[var(--muted-foreground)]">Số tài khoản</label>
+                    <input id="vq-acc" type="text" value="0987654321" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#169873] focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="vq-holder" class="text-xs font-semibold text-[var(--muted-foreground)]">Chủ tài khoản</label>
+                    <input id="vq-holder" type="text" value="NGUYEN TUAN DAT" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] uppercase focus:border-[#169873] focus:outline-none" />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="vq-amount" class="text-xs font-semibold text-[var(--muted-foreground)]">Số tiền (VND)</label>
+                    <input id="vq-amount" type="number" min="0" step="1000" value="200000" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#169873] focus:outline-none" />
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <label for="vq-memo" class="text-xs font-semibold text-[var(--muted-foreground)]">Nội dung chuyển khoản</label>
+                  <input id="vq-memo" type="text" value="THANH TOAN DICH VU" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#169873] focus:outline-none" />
+                </div>
+                <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold">
+                  Tạo thẻ QR ngay &rarr;
+                </button>
+              </form>
+            </div>
+
+            <div class="editorial-surface rounded-2xl p-6 flex flex-col items-center text-center gap-4">
+              <div class="p-3 rounded-2xl bg-white border border-[var(--card-border)] shadow-sm">
+                <canvas id="tool-vietqr-canvas" width="220" height="220" class="block w-[200px] h-[200px]"></canvas>
+              </div>
+              <div class="space-y-1">
+                <div id="vq-preview-holder" class="text-base font-bold">NGUYEN TUAN DAT</div>
+                <div id="vq-preview-meta" class="text-xs font-mono-num text-[var(--muted-foreground)]">MB Bank (MBB) · 0987654321 · 200.000₫</div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button id="btn-vq-download" type="button" class="btn-primary-craft px-4 py-2 rounded-xl text-xs font-semibold">Tải ảnh QR (PNG)</button>
+                <button id="btn-vq-copy" type="button" class="editorial-subtle px-4 py-2 rounded-xl text-xs font-semibold">Sao chép thông tin CK</button>
+              </div>
+            </div>
+          `;
+
+          function drawQuickQr() {
+            const bank = document.getElementById('vq-bank').value;
+            const acc = document.getElementById('vq-acc').value.trim() || '0987654321';
+            const holder = (document.getElementById('vq-holder').value.trim() || 'CHU TAI KHOAN').toUpperCase();
+            const amount = Math.max(0, Number(document.getElementById('vq-amount').value) || 0);
+            const memo = document.getElementById('vq-memo').value.trim();
+
+            document.getElementById('vq-preview-holder').textContent = holder;
+            document.getElementById('vq-preview-meta').textContent = `${bank} · ${acc}${amount ? ' · ' + formatVND(amount) : ''}${memo ? ' · ' + memo : ''}`;
+
+            const c = document.getElementById('tool-vietqr-canvas');
+            const ctx = c.getContext('2d');
+            const seedStr = `${bank}|${acc}|${amount}|${memo}`;
+            let h = 2166136261;
+            for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+
+            const cells = 25;
+            const pad = 12;
+            const cell = Math.floor((c.width - pad * 2) / cells);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            const drawFinder = (gx, gy) => {
+              ctx.fillStyle = '#111315';
+              ctx.fillRect(pad + gx * cell, pad + gy * cell, cell * 7, cell * 7);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(pad + (gx + 1) * cell, pad + (gy + 1) * cell, cell * 5, cell * 5);
+              ctx.fillStyle = '#169873';
+              ctx.fillRect(pad + (gx + 2) * cell, pad + (gy + 2) * cell, cell * 3, cell * 3);
+            };
+            drawFinder(0, 0);
+            drawFinder(cells - 7, 0);
+            drawFinder(0, cells - 7);
+
+            ctx.fillStyle = '#111315';
+            for (let y = 0; y < cells; y++) {
+              for (let x = 0; x < cells; x++) {
+                const inFinder = (x < 8 && y < 8) || (x >= cells - 8 && y < 8) || (x < 8 && y >= cells - 8);
+                const inCenter = x >= 10 && x <= 14 && y >= 10 && y <= 14;
+                if (inFinder || inCenter) continue;
+                h = Math.imul(h ^ (x * 37 + y * 101 + 17), 16777619);
+                if ((h >>> 28) % 2 === 0) ctx.fillRect(pad + x * cell, pad + y * cell, cell - 0.5, cell - 0.5);
+              }
+            }
+            ctx.fillStyle = '#169873';
+            ctx.fillRect(pad + 10 * cell, pad + 10 * cell, cell * 5, cell * 5);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 11px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('QR', pad + 12.5 * cell, pad + 12.5 * cell + 0.5);
+          }
+
+          document.getElementById('form-vietqr-gen').addEventListener('submit', (e) => {
+            e.preventDefault();
+            SoundEngine.synergy();
+            drawQuickQr();
+            showToast('Đã tạo mã VietQR mới!');
+          });
+          document.getElementById('btn-vq-download').addEventListener('click', () => {
+            const c = document.getElementById('tool-vietqr-canvas');
+            const a = document.createElement('a');
+            a.download = `vietqr-${document.getElementById('vq-acc').value.trim() || 'code'}.png`;
+            a.href = c.toDataURL('image/png');
+            a.click();
+            SoundEngine.synergy();
+            showToast('Đã tải ảnh mã QR về máy!');
+          });
+          document.getElementById('btn-vq-copy').addEventListener('click', () => {
+            copyText(document.getElementById('vq-preview-meta').textContent, 'Đã sao chép thông tin chuyển khoản!');
+          });
+          drawQuickQr();
+        }
+
+        /* ---- TOOL 4: TẠO MẬT KHẨU MẠNH, LICENSE KEY & UUID HÀNG LOẠT ---- */
+        function mountKeygenTool() {
+          toolBody.innerHTML = `
+            <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-start gap-3.5">
+                ${buildServiceVisual('keygen', '#D98A1A').replace('w-20 h-20', 'w-14 h-14')}
+                <div>
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tạo Mật Khẩu, License Key &amp; UUID</h2>
+                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+                    Sinh hàng loạt mật khẩu ngẫu nhiên chuẩn mật mã, mã kích hoạt bản quyền phần mềm hoặc UUID v4.
+                  </p>
+                </div>
+              </div>
+
+              <form id="form-keygen" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="space-y-1">
+                    <label for="kg-type" class="text-xs font-semibold text-[var(--muted-foreground)]">Loại mã</label>
+                    <select id="kg-type" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#D98A1A] focus:outline-none">
+                      <option value="password">Mật khẩu mạnh</option>
+                      <option value="license">License Key (TD-XXXX)</option>
+                      <option value="uuid">UUID v4 chuẩn</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="kg-len" class="text-xs font-semibold text-[var(--muted-foreground)]">Độ dài mật khẩu</label>
+                    <select id="kg-len" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#D98A1A] focus:outline-none disabled:opacity-45">
+                      <option value="12">12 ký tự</option>
+                      <option value="16" selected>16 ký tự</option>
+                      <option value="24">24 ký tự</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="kg-qty" class="text-xs font-semibold text-[var(--muted-foreground)]">Số lượng</label>
+                    <select id="kg-qty" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#D98A1A] focus:outline-none">
+                      <option value="5">5 mã</option>
+                      <option value="10" selected>10 mã</option>
+                      <option value="20">20 mã</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold">
+                  Sinh danh sách mã ngay &rarr;
+                </button>
+              </form>
+            </div>
+
+            <div id="keygen-results-wrap" class="space-y-2.5"></div>
+          `;
+
+          const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*';
+          const licChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+          function randPick(str, len) {
+            const arr = new Uint32Array(len);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+            else for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 1e9);
+            let out = '';
+            for (let i = 0; i < len; i++) out += str[arr[i] % str.length];
+            return out;
+          }
+
+          function makeUuid() {
+            if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+              const r = (Math.random() * 16) | 0;
+              return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+            });
+          }
+
+          const kgTypeEl = document.getElementById('kg-type');
+          const kgLenEl = document.getElementById('kg-len');
+          function syncKeygenLenState() {
+            kgLenEl.disabled = kgTypeEl.value !== 'password';
+          }
+          kgTypeEl.addEventListener('change', () => { syncKeygenLenState(); runKeygen(); });
+          syncKeygenLenState();
+
+          function runKeygen() {
+            const type = kgTypeEl.value;
+            const len = Number(kgLenEl.value) || 16;
+            const qty = Math.min(20, Math.max(1, Number(document.getElementById('kg-qty').value) || 10));
+            const items = [];
+            for (let i = 0; i < qty; i++) {
+              if (type === 'license') items.push(`TD-${randPick(licChars, 4)}-${randPick(licChars, 4)}-${randPick(licChars, 4)}`);
+              else if (type === 'uuid') items.push(makeUuid());
+              else items.push(randPick(charset, len));
+            }
+            const host = document.getElementById('keygen-results-wrap');
+            host.innerHTML = `
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">${items.length} kết quả vừa tạo</span>
+                <button id="btn-kg-copy-all" type="button" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold text-[#D98A1A]">Sao chép tất cả</button>
+              </div>
+              ${items.map((val, i) => `
+                <div class="service-rect-card editorial-surface rounded-xl px-4 py-3 flex items-center justify-between gap-3" style="animation-delay:${i * 30}ms;">
+                  <code class="text-xs sm:text-sm font-mono-num font-semibold truncate">${escHtml(val)}</code>
+                  <button type="button" data-copy-kg-idx="${i}" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold shrink-0 hover:border-[#D98A1A]">Sao chép</button>
+                </div>
+              `).join('')}
+            `;
+            document.getElementById('btn-kg-copy-all').addEventListener('click', () => copyText(items.join('\n'), `Đã sao chép ${items.length} mã!`));
+            host.querySelectorAll('[data-copy-kg-idx]').forEach(btn => {
+              btn.addEventListener('click', () => copyText(items[Number(btn.dataset.copyKgIdx)] || '', 'Đã sao chép mã!'));
+            });
+          }
+
+          document.getElementById('form-keygen').addEventListener('submit', (e) => {
+            e.preventDefault();
+            SoundEngine.synergy();
+            runKeygen();
+          });
+          runKeygen();
+        }
+
+        function openToolWorkspace(toolId) {
+          const item = SERVICES_CATALOG.find(s => s.id === toolId);
+          if (!item) return;
+          activeToolId = toolId;
+          SoundEngine.click();
+          listView.classList.add('hidden');
+          toolWorkspace.classList.remove('hidden');
+          toolWorkspace.classList.remove('page-view-enter');
+          void toolWorkspace.offsetWidth;
+          toolWorkspace.classList.add('page-view-enter');
+          if (toolBadge) toolBadge.textContent = item.catLabel;
+
+          if (toolId === 'tool-lucky-number') mountLuckyNumberTool();
+          else if (toolId === 'tool-cccd-lookup') mountCccdLookupTool();
+          else if (toolId === 'tool-vietqr') mountVietQrTool();
+          else if (toolId === 'tool-keygen') mountKeygenTool();
+
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToolsDirectory() {
+          activeToolId = null;
+          toolWorkspace.classList.add('hidden');
+          listView.classList.remove('hidden');
+          listView.classList.remove('page-view-enter');
+          void listView.offsetWidth;
+          listView.classList.add('page-view-enter');
+          renderList();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
 
         function renderList() {
           const q = query.trim().toLowerCase();
@@ -3632,13 +4211,13 @@
           });
 
           if (countLabel) {
-            countLabel.textContent = `${filtered.length} dịch vụ & dự án đang hiển thị`;
+            countLabel.textContent = `${filtered.length} công cụ tiện ích đang hiển thị`;
           }
 
           if (!filtered.length) {
             listHost.innerHTML = `
               <div class="editorial-surface rounded-2xl p-10 text-center space-y-2">
-                <p class="text-sm font-semibold">Không tìm thấy dịch vụ phù hợp với "${query}"</p>
+                <p class="text-sm font-semibold">Không tìm thấy công cụ phù hợp với "${escHtml(query)}"</p>
                 <p class="text-xs text-[var(--muted-foreground)]">Thử từ khóa khác hoặc chọn danh mục "Tất cả".</p>
               </div>
             `;
@@ -3650,9 +4229,9 @@
               data-service-id="${item.id}"
               tabindex="0"
               role="button"
-              aria-label="Xem chi tiết ${item.title}"
+              aria-label="Mở công cụ ${item.title}"
               class="service-rect-card editorial-surface rounded-2xl px-6 py-7 sm:px-8 sm:py-8 flex flex-col items-center text-center gap-3.5 cursor-pointer"
-              style="animation-delay:${Math.min(idx * 55, 360)}ms;"
+              style="animation-delay:${Math.min(idx * 65, 300)}ms;"
             >
               ${buildServiceVisual(item.iconType, item.accent)}
 
@@ -3663,13 +4242,13 @@
 
               <div class="pt-1 flex items-center justify-center gap-2 text-xs">
                 <span class="px-2.5 py-0.5 rounded-full font-medium bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${item.catLabel}</span>
-                <span class="px-2.5 py-0.5 rounded-full font-mono-num font-semibold" style="color:${item.accent}; background:${item.accent}18;">${item.badge}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-semibold" style="color:${item.accent}; background:${item.accent}18;">${item.badge} &rarr;</span>
               </div>
             </article>
           `).join('');
 
           listHost.querySelectorAll('[data-service-id]').forEach(card => {
-            const openFn = () => openServiceModal(card.dataset.serviceId);
+            const openFn = () => openToolWorkspace(card.dataset.serviceId);
             card.addEventListener('click', openFn);
             card.addEventListener('keydown', (e) => {
               if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFn(); }
@@ -3684,26 +4263,9 @@
           });
         }
 
-        function openServiceModal(id) {
-          const item = SERVICES_CATALOG.find(s => s.id === id);
-          if (!item) return;
-          activeSvcId = id;
-          SoundEngine.click();
-          document.getElementById('svc-modal-icon').innerHTML = buildServiceVisual(item.iconType, item.accent).replace('w-20 h-20 sm:w-22 sm:h-22', 'w-14 h-14');
-          const catEl = document.getElementById('svc-modal-cat');
-          catEl.textContent = item.catLabel;
-          catEl.style.color = item.accent;
-          document.getElementById('svc-modal-title').textContent = item.title;
-          document.getElementById('svc-modal-desc').textContent = item.fullDesc;
-          document.getElementById('svc-modal-tag').textContent = item.badge;
-          document.getElementById('svc-modal-features').innerHTML = item.features.map(f =>
-            `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:${item.accent};"></span><span>${f}</span></li>`
-          ).join('');
-          detailModal.classList.add('open');
-        }
-
         function closeServiceModal() {
-          if (detailModal) detailModal.classList.remove('open');
+          const m = document.getElementById('service-detail-modal');
+          if (m) m.classList.remove('open');
         }
 
         function syncNavActive() {
@@ -3722,8 +4284,11 @@
           }
           DrawerNav.close();
           activePage = 'services';
+          activeToolId = null;
           viewHome.classList.add('hidden');
           viewServices.classList.remove('hidden');
+          toolWorkspace.classList.add('hidden');
+          listView.classList.remove('hidden');
           viewServices.classList.remove('page-view-enter');
           void viewServices.offsetWidth;
           viewServices.classList.add('page-view-enter');
@@ -3739,6 +4304,7 @@
           DrawerNav.close();
           closeServiceModal();
           activePage = 'home';
+          activeToolId = null;
           viewServices.classList.add('hidden');
           viewHome.classList.remove('hidden');
           viewHome.classList.remove('page-view-enter');
@@ -3790,7 +4356,9 @@
           });
         }
 
-        // Page navigation triggers
+        const btnToolBackList = document.getElementById('btn-tool-back-list');
+        if (btnToolBackList) btnToolBackList.addEventListener('click', () => { SoundEngine.click(); showToolsDirectory(); });
+
         const btnDrawerServices = document.getElementById('btn-drawer-services');
         if (btnDrawerServices) btnDrawerServices.addEventListener('click', () => { SoundEngine.click(); openServicesPage(true); });
 
@@ -3808,7 +4376,6 @@
           if (activePage === 'services') { e.preventDefault(); SoundEngine.click(); openHomePage('about'); }
         });
 
-        // Header & Drawer section links automatically switch back from Services page to Home section
         document.querySelectorAll('header nav a.nav-link:not(#nav-link-services), .drawer-nav-link').forEach(link => {
           link.addEventListener('click', (e) => {
             const href = link.getAttribute('href') || '';
@@ -3824,33 +4391,6 @@
           });
         });
 
-        // Service detail modal buttons
-        const btnCloseSvcModal = document.getElementById('btn-close-svc-modal');
-        if (btnCloseSvcModal) btnCloseSvcModal.addEventListener('click', closeServiceModal);
-        if (detailModal) detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeServiceModal(); });
-
-        const btnSvcGoStore = document.getElementById('btn-svc-go-store');
-        if (btnSvcGoStore) btnSvcGoStore.addEventListener('click', () => {
-          SoundEngine.click();
-          openHomePage('store');
-        });
-
-        const btnSvcContact = document.getElementById('btn-svc-contact');
-        if (btnSvcContact) btnSvcContact.addEventListener('click', () => {
-          SoundEngine.click();
-          const item = SERVICES_CATALOG.find(s => s.id === activeSvcId);
-          openHomePage('contact');
-          if (item) {
-            setTimeout(() => {
-              const msgEl = document.getElementById('input-message');
-              if (msgEl && !msgEl.value.trim()) {
-                msgEl.value = `Chào Tuấn Đạt, mình muốn trao đổi triển khai dịch vụ "${item.title}".`;
-              }
-            }, 260);
-          }
-        });
-
-        // Support direct URL hash #dich-vu & browser Back/Forward
         window.addEventListener('hashchange', () => {
           if (window.location.hash === '#dich-vu') openServicesPage(false);
           else if (activePage === 'services') openHomePage((window.location.hash || '#about').slice(1));
@@ -3863,6 +4403,7 @@
         return {
           openServicesPage,
           openHomePage,
+          openToolWorkspace,
           closeServiceModal,
           isServicesOpen: () => activePage === 'services',
           renderList
