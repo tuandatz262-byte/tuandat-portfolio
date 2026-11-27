@@ -1635,7 +1635,7 @@
             <span>Tất cả</span>
           </button>
           <button type="button" data-svc-cat="bank" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
-            Bank &amp; Số Đẹp
+            Bank &amp; VietQR
           </button>
           <button type="button" data-svc-cat="lookup" class="svc-pill px-4 py-2 rounded-full text-xs font-semibold">
             Tra Cứu Chuẩn
@@ -3334,14 +3334,14 @@
       // Strictly standalone Utility & Tool Services (completely separate from Portfolio & Store)
       const SERVICES_CATALOG = [
         {
-          id: 'tool-lucky-number',
-          title: 'Tạo Số Đẹp STK Ngân Hàng & SIM',
-          category: 'bank',
-          catLabel: 'Bank & Số Đẹp',
+          id: 'tool-qr-studio',
+          title: 'Tạo Mã QR Đa Năng (Văn Bản · Link · Wi-Fi · vCard)',
+          category: 'gen',
+          catLabel: 'Công Cụ Tạo Nhanh',
           accent: '#E05A3A',
-          iconType: 'lucky',
-          badge: 'Tạo hàng loạt',
-          shortDesc: 'Gợi ý nhiều số tài khoản ngân hàng & SIM số đẹp theo ngày sinh, Lộc Phát 68/86, Thần Tài 39/79, Tam Hoa, Tứ Quý.'
+          iconType: 'qrstudio',
+          badge: 'QR chuẩn · Không nền',
+          shortDesc: 'Tạo mã QR quét thật chuẩn ISO từ văn bản, liên kết website, kết nối Wi-Fi hoặc danh thiếp vCard — hỗ trợ xuất PNG không nền & nền trắng.'
         },
         {
           id: 'tool-cccd-lookup',
@@ -3357,7 +3357,7 @@
           id: 'tool-vietqr',
           title: 'Tạo Mã VietQR Chuyển Khoản Nhanh',
           category: 'bank',
-          catLabel: 'Bank & Số Đẹp',
+          catLabel: 'Bank & VietQR',
           accent: '#169873',
           iconType: 'vietqr',
           badge: 'Tải ảnh PNG',
@@ -3379,12 +3379,16 @@
         const bg = accent + '1A';
         const bd = accent + '44';
         const icons = {
-          lucky: `
+          qrstudio: `
             <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
-              <rect x="8" y="13" width="48" height="38" rx="10" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
-              <path d="M32 20L35.2 26.8L42.6 27.8L37.2 33L38.5 40.4L32 36.9L25.5 40.4L26.8 33L21.4 27.8L28.8 26.8L32 20Z" fill="${accent}"/>
-              <circle cx="17" cy="22" r="2.2" fill="${accent}" fill-opacity="0.6"/>
-              <circle cx="47" cy="42" r="2.2" fill="${accent}" fill-opacity="0.6"/>
+              <rect x="9" y="9" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="15" y="15" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <rect x="37" y="9" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="43" y="15" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <rect x="9" y="37" width="18" height="18" rx="4" fill="${bg}" stroke="${accent}" stroke-width="2.4"/>
+              <rect x="15" y="43" width="6" height="6" rx="1.5" fill="${accent}"/>
+              <path d="M37 37H44V44H37V37ZM48 37H55V44H48V37ZM37 48H44V55H37V48ZM48 48H55V55H48V48Z" fill="${accent}" fill-opacity="0.88"/>
+              <circle cx="32" cy="32" r="3" fill="${accent}"/>
             </svg>`,
           idcard: `
             <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
@@ -3416,7 +3420,7 @@
         };
         return `
           <div class="svc-visual-box w-20 h-20 rounded-2xl flex items-center justify-center shrink-0" style="background:${bg}; border:1px solid ${bd};">
-            ${icons[type] || icons.lucky}
+            ${icons[type] || icons.qrstudio}
           </div>
         `;
       }
@@ -3509,174 +3513,483 @@
           showToast(label);
         }
 
-        function randDigit() { return String(Math.floor(Math.random() * 10)); }
-        function randDigits(n) { let s = ''; for (let i = 0; i < n; i++) s += randDigit(); return s; }
+        /* ---- ISO/IEC 18004 REAL SCANNABLE QR CODE ENGINE (UTF-8 BYTE MODE, ECC M, V1..V14) ---- */
+        const QRCodeISO = (() => {
+          const GF_EXP = new Uint8Array(512);
+          const GF_LOG = new Uint8Array(256);
+          {
+            let x = 1;
+            for (let i = 0; i < 255; i++) {
+              GF_EXP[i] = x;
+              GF_LOG[x] = i;
+              x <<= 1;
+              if (x & 0x100) x ^= 0x11d;
+            }
+            for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+          }
+          const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+          function rsGen(ecLen) {
+            let poly = [1];
+            for (let i = 0; i < ecLen; i++) {
+              const next = new Array(poly.length + 1).fill(0);
+              const root = GF_EXP[i];
+              for (let j = 0; j < poly.length; j++) {
+                next[j] ^= poly[j];
+                next[j + 1] ^= gfMul(poly[j], root);
+              }
+              poly = next;
+            }
+            return poly;
+          }
+          function rsCompute(data, ecLen) {
+            const gen = rsGen(ecLen);
+            const rem = new Uint8Array(ecLen);
+            for (let i = 0; i < data.length; i++) {
+              const factor = data[i] ^ rem[0];
+              for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+              rem[ecLen - 1] = 0;
+              if (factor !== 0) {
+                for (let j = 0; j < ecLen; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+              }
+            }
+            return rem;
+          }
+          const VER_M = [
+            null,
+            [16, 10, 1, 16, 0, 0], [28, 16, 1, 28, 0, 0], [44, 26, 1, 44, 0, 0], [64, 18, 2, 32, 0, 0],
+            [86, 24, 2, 43, 0, 0], [108, 16, 4, 27, 0, 0], [124, 18, 4, 31, 0, 0], [154, 22, 2, 38, 2, 39],
+            [182, 22, 3, 36, 2, 37], [216, 26, 4, 43, 1, 44], [254, 30, 1, 50, 4, 51], [290, 22, 6, 36, 2, 37],
+            [334, 22, 8, 37, 1, 38], [365, 24, 4, 40, 5, 41]
+          ];
+          const ALIGN = [
+            null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38],
+            [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66]
+          ];
+          function fmtBits(mask) {
+            const data = mask; // ECC M = 00
+            let rem = data << 10;
+            for (let i = 14; i >= 10; i--) if ((rem >>> i) & 1) rem ^= 0x537 << (i - 10);
+            return ((data << 10) | rem) ^ 0x5412;
+          }
+          function verBits(ver) {
+            let rem = ver << 12;
+            for (let i = 17; i >= 12; i--) if ((rem >>> i) & 1) rem ^= 0x1f25 << (i - 12);
+            return (ver << 12) | rem;
+          }
+          function toUtf8(str) {
+            if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(str));
+            const out = [];
+            for (let i = 0; i < str.length; i++) {
+              const c = str.charCodeAt(i);
+              if (c < 0x80) out.push(c);
+              else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+              else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+            }
+            return out;
+          }
+          function generate(text) {
+            const raw = toUtf8(text);
+            let ver = 0;
+            for (let v = 1; v < VER_M.length; v++) {
+              const cBits = v <= 9 ? 8 : 16;
+              if (4 + cBits + raw.length * 8 <= VER_M[v][0] * 8) { ver = v; break; }
+            }
+            if (!ver) throw new Error('Nội dung vượt quá giới hạn tối đa (~360 byte UTF-8). Hãy rút gọn bớt ký tự.');
+            const [totalDCW, ecLen, g1C, g1CW, g2C, g2CW] = VER_M[ver];
+            const bits = [];
+            const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+            push(0b0100, 4);
+            push(raw.length, ver <= 9 ? 8 : 16);
+            for (const b of raw) push(b, 8);
+            const maxBits = totalDCW * 8;
+            for (let i = 0, t = Math.min(4, maxBits - bits.length); i < t; i++) bits.push(0);
+            while (bits.length % 8 !== 0) bits.push(0);
+            const dCW = [];
+            for (let i = 0; i < bits.length; i += 8) {
+              let b = 0; for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k]; dCW.push(b);
+            }
+            const pads = [0xec, 0x11];
+            for (let pi = 0; dCW.length < totalDCW; pi++) dCW.push(pads[pi & 1]);
 
-        /* ---- TOOL 1: TẠO SỐ ĐẸP HÀNG LOẠT (STK NGÂN HÀNG & SIM) ---- */
-        function mountLuckyNumberTool() {
+            const blocks = [], ecBlocks = [];
+            let off = 0;
+            for (let i = 0; i < g1C; i++) { const blk = dCW.slice(off, off + g1CW); off += g1CW; blocks.push(blk); ecBlocks.push(rsCompute(blk, ecLen)); }
+            for (let i = 0; i < g2C; i++) { const blk = dCW.slice(off, off + g2CW); off += g2CW; blocks.push(blk); ecBlocks.push(rsCompute(blk, ecLen)); }
+            const stream = [];
+            const maxL = Math.max(g1CW, g2CW);
+            for (let i = 0; i < maxL; i++) for (const blk of blocks) if (i < blk.length) stream.push(blk[i]);
+            for (let i = 0; i < ecLen; i++) for (const ec of ecBlocks) stream.push(ec[i]);
+
+            const size = ver * 4 + 17;
+            const mods = Array.from({ length: size }, () => new Uint8Array(size));
+            const isF = Array.from({ length: size }, () => new Uint8Array(size));
+            const setF = (r, c, d) => { if (r >= 0 && r < size && c >= 0 && c < size) { mods[r][c] = d ? 1 : 0; isF[r][c] = 1; } };
+            const finder = (tr, tc) => {
+              for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+                const dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+                setF(tr + dr, tc + dc, dist !== 2 && dist !== 4);
+              }
+            };
+            finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+            for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+            const ac = ALIGN[ver];
+            for (let i = 0; i < ac.length; i++) for (let j = 0; j < ac.length; j++) {
+              if ((i === 0 && j === 0) || (i === 0 && j === ac.length - 1) || (i === ac.length - 1 && j === 0)) continue;
+              for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setF(ac[i] + dr, ac[j] + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+            setF(size - 8, 8, true);
+            for (let i = 0; i <= 8; i++) if (i !== 6) { setF(8, i, false); setF(i, 8, false); }
+            for (let i = 0; i < 8; i++) setF(8, size - 1 - i, false);
+            for (let i = 0; i < 7; i++) setF(size - 1 - i, 8, false);
+            if (ver >= 7) {
+              const vb = verBits(ver);
+              for (let i = 0; i < 18; i++) {
+                const bit = ((vb >>> i) & 1) === 1;
+                const a = Math.floor(i / 3), b = size - 11 + (i % 3);
+                setF(a, b, bit); setF(b, a, bit);
+              }
+            }
+            let bi = 0;
+            const totalB = stream.length * 8;
+            for (let right = size - 1; right >= 1; right -= 2) {
+              if (right === 6) right = 5;
+              for (let vert = 0; vert < size; vert++) {
+                const r = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+                for (let j = 0; j < 2; j++) {
+                  const c = right - j;
+                  if (!isF[r][c]) {
+                    mods[r][c] = bi < totalB ? ((stream[bi >>> 3] >>> (7 - (bi & 7))) & 1) : 0;
+                    bi++;
+                  }
+                }
+              }
+            }
+            const applyFmt = (mat, m) => {
+              const fb = fmtBits(m);
+              for (let i = 0; i <= 5; i++) mat[i][8] = (fb >>> i) & 1;
+              mat[7][8] = (fb >>> 6) & 1; mat[8][8] = (fb >>> 7) & 1; mat[8][7] = (fb >>> 8) & 1;
+              for (let i = 9; i < 15; i++) mat[8][14 - i] = (fb >>> i) & 1;
+              for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (fb >>> i) & 1;
+              for (let i = 8; i < 15; i++) mat[size - 15 + i][8] = (fb >>> i) & 1;
+              mat[size - 8][8] = 1;
+            };
+            const maskOk = (m, r, c) => [
+              (r + c) % 2 === 0, r % 2 === 0, c % 3 === 0, (r + c) % 3 === 0,
+              (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+              ((r * c) % 2 + (r * c) % 3) === 0,
+              (((r * c) % 2 + (r * c) % 3) % 2) === 0,
+              (((r + c) % 2 + (r * c) % 3) % 2) === 0
+            ][m];
+            let best = null, bestSc = Infinity;
+            for (let m = 0; m < 8; m++) {
+              const cand = mods.map((row, r) => {
+                const cp = new Uint8Array(row);
+                for (let c = 0; c < size; c++) if (!isF[r][c] && maskOk(m, r, c)) cp[c] ^= 1;
+                return cp;
+              });
+              applyFmt(cand, m);
+              let sc = 0, dark = 0;
+              for (let r = 0; r < size; r++) {
+                let rh = 1, rv = 1;
+                for (let c = 0; c < size; c++) {
+                  dark += cand[r][c];
+                  if (c > 0) {
+                    if (cand[r][c] === cand[r][c - 1]) { rh++; if (rh === 5) sc += 3; else if (rh > 5) sc++; } else rh = 1;
+                    if (cand[c][r] === cand[c - 1][r]) { rv++; if (rv === 5) sc += 3; else if (rv > 5) sc++; } else rv = 1;
+                  }
+                  if (r < size - 1 && c < size - 1 && cand[r][c] === cand[r][c + 1] && cand[r][c] === cand[r + 1][c] && cand[r][c] === cand[r + 1][c + 1]) sc += 3;
+                }
+              }
+              sc += Math.floor(Math.abs((dark * 100) / (size * size) - 50) / 5) * 10;
+              if (sc < bestSc) { bestSc = sc; best = cand; }
+            }
+            return { size, ver, modules: best };
+          }
+          function renderToCanvas(canvas, qr, opts = {}) {
+            const { fg = '#111315', bg = 'transparent', quiet = 3, pxSize = 512 } = opts;
+            const total = qr.size + quiet * 2;
+            const modPx = Math.max(2, Math.floor(pxSize / total));
+            const outSize = total * modPx;
+            canvas.width = outSize;
+            canvas.height = outSize;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, outSize, outSize);
+            if (bg !== 'transparent') {
+              ctx.fillStyle = bg;
+              ctx.fillRect(0, 0, outSize, outSize);
+            }
+            ctx.fillStyle = fg;
+            for (let r = 0; r < qr.size; r++) {
+              for (let c = 0; c < qr.size; c++) {
+                if (qr.modules[r][c]) {
+                  ctx.fillRect((c + quiet) * modPx, (r + quiet) * modPx, modPx, modPx);
+                }
+              }
+            }
+          }
+          return { generate, renderToCanvas };
+        })();
+
+        /* ---- TOOL 1: TẠO MÃ QR ĐA NĂNG CHUẨN ISO (VĂN BẢN · LINK · WI-FI · DANH THIẾP) ---- */
+        function mountQrStudioTool() {
           toolBody.innerHTML = `
             <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-5">
               <div class="flex items-start gap-3.5">
-                ${buildServiceVisual('lucky', '#E05A3A').replace('w-20 h-20', 'w-14 h-14')}
+                ${buildServiceVisual('qrstudio', '#E05A3A').replace('w-20 h-20', 'w-14 h-14')}
                 <div>
-                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tạo Số Đẹp STK Ngân Hàng &amp; SIM</h2>
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tạo Mã QR Đa Năng Chuẩn ISO</h2>
                   <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
-                    Chọn loại tài khoản, ngày sinh / số yêu thích và phong cách số đẹp để gợi ý nhiều dãy số may mắn hiển thị ngay bên dưới.
+                    Tạo mã QR quét thật 100% từ văn bản, liên kết web, danh thiếp liên hệ vCard hoặc Wi-Fi. Hỗ trợ xuất ảnh PNG <strong>không nền (trong suốt)</strong> hoặc nền trắng — xử lý hoàn toàn trên máy, không thu thập dữ liệu.
                   </p>
                 </div>
               </div>
 
-              <form id="form-lucky-gen" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div class="space-y-1.5">
-                    <label for="lk-kind" class="text-xs font-semibold text-[var(--muted-foreground)]">Loại số muốn tạo</label>
-                    <select id="lk-kind" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
-                      <option value="bank10">Số Tài Khoản Ngân Hàng (10 số)</option>
-                      <option value="bank12">Số Tài Khoản Ngân Hàng (12 số)</option>
-                      <option value="bank8">Số Tài Khoản Siêu Ngắn (8 số)</option>
-                      <option value="sim">SIM Số Đẹp Di Động (10 số)</option>
-                    </select>
+              <!-- 4 Clean Legal QR Modes -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 p-1 rounded-xl editorial-subtle gap-1" role="tablist" aria-label="Loại mã QR">
+                <button type="button" data-qr-tab="text" class="qr-tab-btn py-2 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm">Văn bản</button>
+                <button type="button" data-qr-tab="url" class="qr-tab-btn py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)]">Link / Web</button>
+                <button type="button" data-qr-tab="vcard" class="qr-tab-btn py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)]">Danh thiếp</button>
+                <button type="button" data-qr-tab="wifi" class="qr-tab-btn py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)]">Wi-Fi</button>
+              </div>
+
+              <form id="form-qr-studio" class="space-y-4">
+                <!-- Mode 1: Plain Text -->
+                <div id="qr-pane-text" class="space-y-1.5">
+                  <label for="qrs-text" class="text-xs font-semibold text-[var(--muted-foreground)]">Nội dung văn bản hiển thị khi quét QR</label>
+                  <textarea id="qrs-text" rows="4" maxlength="320" placeholder="Nhập nội dung văn bản, ghi chú hoặc thông tin muốn tạo mã QR..." class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none resize-y">Xin chào! Đây là mã QR văn bản chuẩn ISO được tạo trực tiếp tại nexusaivn.site</textarea>
+                </div>
+
+                <!-- Mode 2: URL / Link -->
+                <div id="qr-pane-url" class="hidden space-y-1.5">
+                  <label for="qrs-url" class="text-xs font-semibold text-[var(--muted-foreground)]">Đường dẫn Website / Facebook / Zalo / Portfolio</label>
+                  <input id="qrs-url" type="url" value="https://nexusaivn.site" placeholder="https://example.com" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#E05A3A] focus:outline-none" />
+                </div>
+
+                <!-- Mode 3: Contact vCard -->
+                <div id="qr-pane-vcard" class="hidden space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                      <label for="qrs-vc-name" class="text-xs font-semibold text-[var(--muted-foreground)]">Họ và tên</label>
+                      <input id="qrs-vc-name" type="text" value="Nguyễn Tuấn Đạt" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                      <label for="qrs-vc-phone" class="text-xs font-semibold text-[var(--muted-foreground)]">Số điện thoại</label>
+                      <input id="qrs-vc-phone" type="tel" value="0987654321" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
                   </div>
-                  <div class="space-y-1.5">
-                    <label for="lk-style" class="text-xs font-semibold text-[var(--muted-foreground)]">Kiểu số đẹp phong thủy</label>
-                    <select id="lk-style" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
-                      <option value="locphat">Lộc Phát (68 · 86 · 6868)</option>
-                      <option value="thantai">Thần Tài &amp; Ông Địa (39 · 79 · 38 · 78)</option>
-                      <option value="tamhoa">Tam Hoa (666 · 888 · 999)</option>
-                      <option value="tuquy">Tứ Quý (6666 · 8888 · 9999)</option>
-                      <option value="tienlen">Số Tiến Lên (1234 · 5678 · 6789)</option>
-                      <option value="ganh">Số Gánh Đảo (ABBA · 6886 · 8998)</option>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                      <label for="qrs-vc-email" class="text-xs font-semibold text-[var(--muted-foreground)]">Email liên hệ</label>
+                      <input id="qrs-vc-email" type="email" value="contact@nexusaivn.site" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                      <label for="qrs-vc-org" class="text-xs font-semibold text-[var(--muted-foreground)]">Công việc / Đơn vị</label>
+                      <input id="qrs-vc-org" type="text" value="NexusAI Studio" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="qrs-vc-addr" class="text-xs font-semibold text-[var(--muted-foreground)]">Địa chỉ làm việc</label>
+                    <input id="qrs-vc-addr" type="text" value="TP. Hồ Chí Minh, Việt Nam" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none" />
+                  </div>
+                </div>
+
+                <!-- Mode 4: Wi-Fi -->
+                <div id="qr-pane-wifi" class="hidden space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                      <label for="qrs-wifi-ssid" class="text-xs font-semibold text-[var(--muted-foreground)]">Tên mạng Wi-Fi (SSID)</label>
+                      <input id="qrs-wifi-ssid" type="text" value="NexusAI_5G" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                      <label for="qrs-wifi-pass" class="text-xs font-semibold text-[var(--muted-foreground)]">Mật khẩu Wi-Fi</label>
+                      <input id="qrs-wifi-pass" type="text" value="Tuandat@2026" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#E05A3A] focus:outline-none" />
+                    </div>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="qrs-wifi-sec" class="text-xs font-semibold text-[var(--muted-foreground)]">Chuẩn bảo mật</label>
+                    <select id="qrs-wifi-sec" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="WPA">WPA / WPA2 / WPA3</option>
+                      <option value="WEP">WEP</option>
+                      <option value="nopass">Không mật khẩu (Mở)</option>
                     </select>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div class="space-y-1.5">
-                    <label for="lk-prefix" class="text-xs font-semibold text-[var(--muted-foreground)]">Đầu số / Số yêu thích</label>
-                    <input id="lk-prefix" type="text" maxlength="4" placeholder="VD: 098, 888..." class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] font-mono-num focus:border-[#E05A3A] focus:outline-none" />
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="lk-qty" class="text-xs font-semibold text-[var(--muted-foreground)]">Số lượng tạo</label>
-                    <select id="lk-qty" class="w-full h-[42px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
-                      <option value="5">5 số đẹp</option>
-                      <option value="10" selected>10 số đẹp</option>
-                      <option value="20">20 số đẹp</option>
+                <!-- Export Style Controls: Background (Transparent / White), Color, Resolution -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <div class="space-y-1">
+                    <label for="qrs-bg" class="text-xs font-semibold text-[var(--muted-foreground)]">Kiểu nền ảnh</label>
+                    <select id="qrs-bg" class="w-full h-[42px] px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="transparent" selected>Không nền (PNG)</option>
+                      <option value="#FFFFFF">Nền trắng chuẩn</option>
                     </select>
                   </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  <span class="block text-xs font-semibold text-[var(--muted-foreground)]">Ngày tháng năm sinh (tùy chọn)</span>
-                  <div class="grid grid-cols-3 gap-2">
-                    <select id="lk-dob-day" aria-label="Ngày sinh" class="w-full h-[42px] px-2 sm:px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
-                      ${Array.from({ length: 31 }, (_, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}"${v === '18' ? ' selected' : ''}>Ngày ${v}</option>`; }).join('')}
+                  <div class="space-y-1">
+                    <label for="qrs-fg" class="text-xs font-semibold text-[var(--muted-foreground)]">Màu mã QR</label>
+                    <select id="qrs-fg" class="w-full h-[42px] px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="#111315" selected>Đen chuẩn</option>
+                      <option value="#1D4ED8">Xanh dương</option>
+                      <option value="#0F766E">Xanh ngọc</option>
+                      <option value="#C2410C">Cam đất</option>
                     </select>
-                    <select id="lk-dob-month" aria-label="Tháng sinh" class="w-full h-[42px] px-2 sm:px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
-                      ${Array.from({ length: 12 }, (_, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}"${v === '08' ? ' selected' : ''}>Tháng ${v}</option>`; }).join('')}
-                    </select>
-                    <select id="lk-dob-year" aria-label="Năm sinh" class="w-full h-[42px] px-2 sm:px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--foreground)] font-mono-num focus:border-[#E05A3A] focus:outline-none">
-                      ${Array.from({ length: 97 }, (_, i) => { const y = 2026 - i; return `<option value="${y}"${y === 2002 ? ' selected' : ''}>${y}</option>`; }).join('')}
+                  </div>
+                  <div class="space-y-1">
+                    <label for="qrs-size" class="text-xs font-semibold text-[var(--muted-foreground)]">Độ nét PNG</label>
+                    <select id="qrs-size" class="w-full h-[42px] px-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] focus:border-[#E05A3A] focus:outline-none">
+                      <option value="512">512 × 512 px</option>
+                      <option value="800" selected>800 × 800 px</option>
+                      <option value="1024">1024 × 1024 px</option>
                     </select>
                   </div>
                 </div>
 
                 <button type="submit" class="btn-magnetic btn-primary-craft w-full py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2">
-                  <span>Tạo danh sách số đẹp ngay</span>
+                  <span>Tạo mã QR ngay</span>
                   <span>&rarr;</span>
                 </button>
               </form>
             </div>
 
-            <div id="lucky-results-wrap" class="space-y-3"></div>
-          `;
-
-          const endings = {
-            locphat: { pool: ['6868', '8686', '6886', '8668', '1688', '2686', '8868'], meaning: 'Lộc Phát — Sinh Tài Tiến Lộc' },
-            thantai: { pool: ['7979', '3979', '3939', '7879', '3879', '6879', '8679'], meaning: 'Thần Tài — Đại Cát Quý Nhân' },
-            tamhoa: { pool: ['888', '999', '666', '777', '555', '333'], meaning: 'Tam Hoa — Vững Bền Thăng Tiến' },
-            tuquy: { pool: ['8888', '9999', '6666', '7777', '5555', '2222'], meaning: 'Tứ Quý — Quyền Uy Đẳng Cấp' },
-            tienlen: { pool: ['6789', '5678', '1234', '2345', '3456', '4567'], meaning: 'Số Tiến — Sự Nghiệp Thăng Hoa' },
-            ganh: { pool: ['6886', '8998', '9669', '7997', '3993', '8668'], meaning: 'Gánh Đảo — Cân Bằng Viên Mãn' }
-          };
-
-          function generateLuckyList() {
-            const kind = document.getElementById('lk-kind').value;
-            const style = document.getElementById('lk-style').value;
-            const customPre = (document.getElementById('lk-prefix').value || '').replace(/\D/g, '');
-            const dobYear = document.getElementById('lk-dob-year').value || '2002';
-            const qty = Math.min(20, Math.max(1, Number(document.getElementById('lk-qty').value) || 10));
-
-            const totalLen = kind === 'bank8' ? 8 : (kind === 'bank12' ? 12 : 10);
-            const simPrefixes = ['098', '097', '096', '088', '086', '090', '091', '038', '039', '079'];
-            const bankPrefixes = ['88', '68', '99', '19', '08', '28', '79'];
-            const dobTail = dobYear.slice(-2);
-            const cfg = endings[style] || endings.locphat;
-            const results = [];
-            const seen = new Set();
-
-            for (let attempt = 0; attempt < qty * 6 && results.length < qty; attempt++) {
-              const tail = cfg.pool[Math.floor(Math.random() * cfg.pool.length)];
-              let head = '';
-              if (kind === 'sim') {
-                head = customPre.length >= 2 && customPre.startsWith('0')
-                  ? customPre.slice(0, 3)
-                  : simPrefixes[Math.floor(Math.random() * simPrefixes.length)];
-              } else {
-                head = customPre || bankPrefixes[Math.floor(Math.random() * bankPrefixes.length)];
-              }
-              const midLen = Math.max(0, totalLen - head.length - tail.length);
-              let mid = '';
-              if (dobTail && midLen >= 2 && Math.random() < 0.65) {
-                mid = dobTail + randDigits(midLen - 2);
-              } else {
-                mid = randDigits(midLen);
-              }
-              const num = (head + mid + tail).slice(0, totalLen);
-              if (seen.has(num)) continue;
-              seen.add(num);
-              const fmt = kind === 'sim'
-                ? `${num.slice(0, 4)} ${num.slice(4, 7)} ${num.slice(7)}`
-                : num.replace(/(\d{4})(?=\d)/g, '$1 ');
-              results.push({ raw: num, fmt, tail, meaning: cfg.meaning });
-            }
-
-            const host = document.getElementById('lucky-results-wrap');
-            host.innerHTML = `
-              <div class="flex items-center justify-between gap-2 px-1">
-                <span class="text-xs font-semibold text-[var(--muted-foreground)]">Danh sách ${results.length} số đẹp vừa gợi ý</span>
-                <button id="btn-copy-all-lucky" type="button" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold text-[#E05A3A] hover:border-[#E05A3A]">
-                  Sao chép tất cả
+            <!-- Live QR Preview + Raw Text Output + PNG Download -->
+            <div class="editorial-surface rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center gap-4">
+              <div id="qrs-preview-frame" class="p-3.5 rounded-2xl border border-[var(--card-border)] shadow-sm transition-colors" style="background-image:linear-gradient(45deg,rgba(148,163,184,0.18) 25%,transparent 25%),linear-gradient(-45deg,rgba(148,163,184,0.18) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(148,163,184,0.18) 75%),linear-gradient(-45deg,transparent 75%,rgba(148,163,184,0.18) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#f8fafc;">
+                <canvas id="tool-qr-studio-canvas" width="240" height="240" class="block w-[220px] h-[220px] sm:w-[240px] sm:h-[240px]" style="image-rendering:pixelated;"></canvas>
+              </div>
+              <div id="qrs-meta-badge" class="text-xs font-medium text-[var(--muted-foreground)]"></div>
+              <div id="qrs-error-box" class="hidden w-full p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/30 text-xs font-semibold text-[#DC2626]"></div>
+              <div class="w-full text-left space-y-1.5">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Nội dung văn bản được mã hóa trong QR</div>
+                <pre id="qrs-encoded-preview" class="w-full p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono-num text-[var(--foreground)] whitespace-pre-wrap break-words max-h-36 overflow-y-auto"></pre>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button id="btn-qrs-download" type="button" class="btn-primary-craft px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+                  <span>Tải ảnh QR (PNG)</span>
+                </button>
+                <button id="btn-qrs-copy" type="button" class="editorial-subtle px-4 py-2.5 rounded-xl text-xs font-semibold hover:border-[#E05A3A]">
+                  Sao chép nội dung text
                 </button>
               </div>
-              <div class="space-y-2.5">
-                ${results.map((r, i) => `
-                  <div class="service-rect-card editorial-surface rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3" style="animation-delay:${i * 35}ms;">
-                    <div>
-                      <div class="text-base sm:text-lg font-bold font-mono-num tracking-wider text-[var(--foreground)]">${r.fmt}</div>
-                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${r.meaning}</div>
-                    </div>
-                    <button type="button" data-copy-lucky="${r.raw}" class="px-3 py-1.5 rounded-lg editorial-subtle text-xs font-semibold hover:border-[#E05A3A]">
-                      Sao chép
-                    </button>
-                  </div>
-                `).join('')}
-              </div>
-            `;
+            </div>
+          `;
 
-            document.getElementById('btn-copy-all-lucky').addEventListener('click', () => {
-              copyText(results.map(r => r.raw).join('\n'), `Đã sao chép toàn bộ ${results.length} số đẹp!`);
+          let qrMode = 'text';
+          let lastQrObj = null;
+          let lastPayload = '';
+
+          const tabBtns = toolBody.querySelectorAll('[data-qr-tab]');
+          const panes = {
+            text: document.getElementById('qr-pane-text'),
+            url: document.getElementById('qr-pane-url'),
+            vcard: document.getElementById('qr-pane-vcard'),
+            wifi: document.getElementById('qr-pane-wifi')
+          };
+
+          function setQrMode(mode) {
+            qrMode = mode;
+            tabBtns.forEach(btn => {
+              const active = btn.dataset.qrTab === mode;
+              btn.className = `qr-tab-btn py-2 rounded-lg text-xs font-semibold ${active ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
             });
-            host.querySelectorAll('[data-copy-lucky]').forEach(btn => {
-              btn.addEventListener('click', () => copyText(btn.dataset.copyLucky, `Đã chép số ${btn.dataset.copyLucky}`));
-            });
+            Object.entries(panes).forEach(([k, el]) => el.classList.toggle('hidden', k !== mode));
+            buildAndRenderQr(false);
           }
 
-          document.getElementById('form-lucky-gen').addEventListener('submit', (e) => {
+          tabBtns.forEach(btn => btn.addEventListener('click', () => { SoundEngine.click(); setQrMode(btn.dataset.qrTab); }));
+
+          function buildPayload() {
+            if (qrMode === 'url') {
+              return (document.getElementById('qrs-url').value || '').trim() || 'https://nexusaivn.site';
+            }
+            if (qrMode === 'vcard') {
+              const name = (document.getElementById('qrs-vc-name').value || '').trim();
+              const phone = (document.getElementById('qrs-vc-phone').value || '').trim();
+              const email = (document.getElementById('qrs-vc-email').value || '').trim();
+              const org = (document.getElementById('qrs-vc-org').value || '').trim();
+              const addr = (document.getElementById('qrs-vc-addr').value || '').trim();
+              const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+              if (name) lines.push(`FN:${name}`);
+              if (org) lines.push(`ORG:${org}`);
+              if (phone) lines.push(`TEL:${phone}`);
+              if (email) lines.push(`EMAIL:${email}`);
+              if (addr) lines.push(`ADR:;;${addr};;;;`);
+              lines.push('END:VCARD');
+              return lines.join('\n');
+            }
+            if (qrMode === 'wifi') {
+              const escWifi = (s) => s.replace(/([\\;,:"])/g, '\\$1');
+              const ssid = escWifi((document.getElementById('qrs-wifi-ssid').value || '').trim() || 'MyWiFi');
+              const pass = escWifi((document.getElementById('qrs-wifi-pass').value || '').trim());
+              const sec = document.getElementById('qrs-wifi-sec').value;
+              return sec === 'nopass' ? `WIFI:T:nopass;S:${ssid};;` : `WIFI:T:${sec};S:${ssid};P:${pass};;`;
+            }
+            return (document.getElementById('qrs-text').value || '').trim() || 'https://nexusaivn.site';
+          }
+
+          function buildAndRenderQr(notify = false) {
+            const payload = buildPayload();
+            const bg = document.getElementById('qrs-bg').value;
+            const fg = document.getElementById('qrs-fg').value;
+            const errBox = document.getElementById('qrs-error-box');
+            const previewCanvas = document.getElementById('tool-qr-studio-canvas');
+            const previewFrame = document.getElementById('qrs-preview-frame');
+            const metaBadge = document.getElementById('qrs-meta-badge');
+            const textPreview = document.getElementById('qrs-encoded-preview');
+
+            textPreview.textContent = payload;
+            if (bg === 'transparent') {
+              previewFrame.style.backgroundImage = 'linear-gradient(45deg,rgba(148,163,184,0.22) 25%,transparent 25%),linear-gradient(-45deg,rgba(148,163,184,0.22) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(148,163,184,0.22) 75%),linear-gradient(-45deg,transparent 75%,rgba(148,163,184,0.22) 75%)';
+              previewFrame.style.backgroundColor = '#f8fafc';
+            } else {
+              previewFrame.style.backgroundImage = 'none';
+              previewFrame.style.backgroundColor = '#ffffff';
+            }
+
+            try {
+              const qr = QRCodeISO.generate(payload);
+              lastQrObj = qr;
+              lastPayload = payload;
+              errBox.classList.add('hidden');
+              QRCodeISO.renderToCanvas(previewCanvas, qr, { fg, bg, quiet: bg === 'transparent' ? 1 : 3, pxSize: 280 });
+              metaBadge.textContent = `QR Version ${qr.ver} (${qr.size}×${qr.size}) · ${bg === 'transparent' ? 'Không nền (trong suốt)' : 'Nền trắng'} · Quét camera chuẩn ISO`;
+              if (notify) showToast('Đã tạo mã QR chuẩn ISO mới!');
+            } catch (e) {
+              lastQrObj = null;
+              errBox.textContent = e.message || 'Không thể tạo mã QR cho nội dung này.';
+              errBox.classList.remove('hidden');
+              metaBadge.textContent = '';
+            }
+          }
+
+          ['qrs-bg', 'qrs-fg'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => buildAndRenderQr(false));
+          });
+
+          document.getElementById('form-qr-studio').addEventListener('submit', (e) => {
             e.preventDefault();
             SoundEngine.synergy();
-            generateLuckyList();
+            buildAndRenderQr(true);
           });
-          generateLuckyList();
+
+          document.getElementById('btn-qrs-download').addEventListener('click', () => {
+            if (!lastQrObj) { SoundEngine.bugHit(); return; }
+            const bg = document.getElementById('qrs-bg').value;
+            const fg = document.getElementById('qrs-fg').value;
+            const pxSize = Number(document.getElementById('qrs-size').value) || 800;
+            const offCanvas = document.createElement('canvas');
+            QRCodeISO.renderToCanvas(offCanvas, lastQrObj, { fg, bg, quiet: bg === 'transparent' ? 1 : 4, pxSize });
+            const a = document.createElement('a');
+            a.download = `qr-${qrMode}-${bg === 'transparent' ? 'khong-nen' : 'nen-trang'}.png`;
+            a.href = offCanvas.toDataURL('image/png');
+            a.click();
+            SoundEngine.synergy();
+            showToast(bg === 'transparent' ? 'Đã tải ảnh QR nền trong suốt (PNG)!' : 'Đã tải ảnh QR nền trắng (PNG)!');
+          });
+
+          document.getElementById('btn-qrs-copy').addEventListener('click', () => {
+            copyText(lastPayload || buildPayload(), 'Đã sao chép nội dung văn bản QR!');
+          });
+
+          buildAndRenderQr(false);
         }
 
         /* ---- TOOL 2: TRA CỨU 6 SỐ ĐẦU & GIẢI MÃ CẤU TRÚC CCCD (100% HỢP PHÁP) ---- */
@@ -4232,7 +4545,7 @@
           toolWorkspace.classList.add('page-view-enter');
           if (toolBadge) toolBadge.textContent = item.catLabel;
 
-          if (toolId === 'tool-lucky-number') mountLuckyNumberTool();
+          if (toolId === 'tool-qr-studio') mountQrStudioTool();
           else if (toolId === 'tool-cccd-lookup') mountCccdLookupTool();
           else if (toolId === 'tool-vietqr') mountVietQrTool();
           else if (toolId === 'tool-keygen') mountKeygenTool();
