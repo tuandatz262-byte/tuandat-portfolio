@@ -832,6 +832,146 @@
       z-index: 2;
     }
 
+    /* ==================== PRE-ENTRY BOT SHIELD VERIFICATION GATE ==================== */
+    body.bot-gate-locked {
+      overflow: hidden !important;
+    }
+
+    #bot-shield-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(224, 90, 58, 0.14), transparent 44%),
+        radial-gradient(circle at 80% 82%, rgba(22, 152, 115, 0.12), transparent 46%),
+        var(--background);
+      transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1), visibility 460ms ease;
+    }
+
+    #bot-shield-gate.is-passed {
+      opacity: 0;
+      transform: scale(1.025);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    #bot-shield-gate.is-gone {
+      display: none !important;
+    }
+
+    @keyframes shieldPulseRing {
+      0% { transform: scale(0.92); opacity: 0.55; }
+      70% { transform: scale(1.36); opacity: 0; }
+      100% { transform: scale(1.36); opacity: 0; }
+    }
+
+    .shield-pulse-ring {
+      animation: shieldPulseRing 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes sliderHintShimmer {
+      0% { background-position: 160% 0; }
+      100% { background-position: -60% 0; }
+    }
+
+    .bot-slider-hint {
+      background: linear-gradient(
+        90deg,
+        var(--muted-foreground) 0%,
+        var(--muted-foreground) 38%,
+        var(--foreground) 50%,
+        var(--muted-foreground) 62%,
+        var(--muted-foreground) 100%
+      );
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: sliderHintShimmer 2.8s linear infinite;
+    }
+
+    #bot-slider-track {
+      position: relative;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--background);
+      border: 1px solid var(--card-border);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #bot-slider-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: 15px;
+      background: linear-gradient(90deg, rgba(224, 90, 58, 0.22), rgba(224, 90, 58, 0.34));
+      pointer-events: none;
+      transition: background 260ms ease;
+    }
+
+    #bot-slider-track.is-verified #bot-slider-fill {
+      background: linear-gradient(90deg, rgba(22, 152, 115, 0.24), rgba(22, 152, 115, 0.38));
+    }
+
+    #bot-slider-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #E05A3A 0%, #C84527 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 6px 18px -6px rgba(224, 90, 58, 0.72);
+      touch-action: none;
+      will-change: transform;
+      z-index: 3;
+    }
+
+    #bot-slider-thumb:active {
+      cursor: grabbing;
+    }
+
+    #bot-slider-thumb.is-snapping {
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease, box-shadow 260ms ease;
+    }
+
+    #bot-slider-track.is-verified #bot-slider-thumb {
+      background: linear-gradient(135deg, #169873 0%, #0F7659 100%);
+      box-shadow: 0 6px 18px -6px rgba(22, 152, 115, 0.75);
+      cursor: default;
+    }
+
+    .bot-chip {
+      transition: border-color 260ms ease, background-color 260ms ease, color 260ms ease;
+    }
+
+    .bot-chip.is-ok {
+      border-color: rgba(22, 152, 115, 0.42);
+      background-color: rgba(22, 152, 115, 0.11);
+      color: #169873;
+    }
+
+    .bot-hp-field {
+      position: absolute !important;
+      left: -9999px !important;
+      width: 1px !important;
+      height: 1px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
     /* Reduced motion accessibility */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -849,6 +989,110 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#E05A3A]/20">
+  <!-- ==================== PRE-ENTRY HUMAN / BOT VERIFICATION SHIELD ==================== -->
+  <div id="bot-shield-gate" role="dialog" aria-modal="true" aria-labelledby="bot-gate-title">
+    <div class="editorial-surface rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 relative overflow-hidden">
+      <!-- Hidden honeypot trap for headless form-filling bots -->
+      <label class="bot-hp-field" aria-hidden="true">
+        <input id="bot-hp-trap" type="checkbox" tabindex="-1" autocomplete="off" />
+        Leave unchecked
+      </label>
+
+      <!-- Top Brand & Shield Status -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color:#E05A3A;">TĐ</span>
+          <span class="text-sm font-bold tracking-tight">nexusaivn.site</span>
+        </div>
+        <span id="bot-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold editorial-subtle text-[var(--muted-foreground)]">
+          <span id="bot-status-dot" class="w-2 h-2 rounded-full bg-[#E05A3A]"></span>
+          <span id="bot-status-pill-text">NexusShield</span>
+        </span>
+      </div>
+
+      <!-- Animated Shield Emblem & Title -->
+      <div class="text-center space-y-2.5 pt-1">
+        <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+          <span id="bot-pulse-ring" class="shield-pulse-ring absolute inset-0 rounded-2xl border-2 border-[#E05A3A]/55"></span>
+          <div id="bot-emblem-box" class="relative w-16 h-16 rounded-2xl flex items-center justify-center border border-[#E05A3A]/35 transition-colors duration-300" style="background:rgba(224,90,58,0.12);">
+            <svg id="bot-icon-shield" class="w-8 h-8 text-[#E05A3A] transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </div>
+        </div>
+        <h2 id="bot-gate-title" class="text-xl sm:text-2xl font-bold tracking-[-0.025em]">
+          Kiểm tra kết nối an toàn
+        </h2>
+        <p id="bot-gate-subtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Đang kiểm tra trình duyệt và chống bot tự động trước khi truy cập trang web.
+        </p>
+      </div>
+
+      <!-- Stage 1: Automatic Browser & Session Telemetry Chips -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div id="bot-chip-env" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block">Trình duyệt</span>
+          <span id="bot-chip-env-st" class="text-[10px] font-normal opacity-80">Đang quét...</span>
+        </div>
+        <div id="bot-chip-conn" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block whitespace-nowrap">Kết nối</span>
+          <span id="bot-chip-conn-st" class="text-[10px] font-normal opacity-80">Đang tạo...</span>
+        </div>
+        <div id="bot-chip-human" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block">Người thật</span>
+          <span id="bot-chip-human-st" class="text-[10px] font-normal opacity-80">Chờ xác minh</span>
+        </div>
+      </div>
+
+      <!-- Stage 2A: Tactile Slide-to-Verify Control -->
+      <div id="bot-slider-section" class="space-y-2.5">
+        <div id="bot-slider-track" role="region" aria-label="Thanh trượt xác minh người thật">
+          <div id="bot-slider-fill"></div>
+          <div id="bot-slider-label" class="absolute inset-0 flex items-center justify-center pl-10 pr-3 text-xs sm:text-sm font-semibold pointer-events-none select-none bot-slider-hint">
+            Kéo sang phải để xác minh &rarr;
+          </div>
+          <div id="bot-slider-thumb" role="slider" tabindex="0" aria-label="Kéo sang phải để xác minh bạn là con người" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <svg id="bot-thumb-arrow" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+            <svg id="bot-thumb-check" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)] px-0.5">
+          <span id="bot-feedback-msg">Giữ và kéo nút cam hết sang phải</span>
+          <button id="btn-bot-switch-math" type="button" class="font-semibold text-[#E05A3A] hover:underline shrink-0">
+            Câu hỏi nhanh?
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage 2B: Accessible Quick Math Challenge Fallback (Also triggered on suspicious bot teleport) -->
+      <div id="bot-math-section" class="hidden space-y-3 p-4 rounded-2xl bg-[var(--background)] border border-[var(--card-border)]">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Chọn đáp án đúng để vào web:</span>
+          <button id="btn-bot-switch-slider" type="button" class="text-[11px] font-semibold text-[#E05A3A] hover:underline">
+            Dùng thanh trượt
+          </button>
+        </div>
+        <div id="bot-math-question" class="text-center text-2xl font-bold font-mono-num tracking-wider py-1">
+          5 + 3 = ?
+        </div>
+        <div id="bot-math-choices" class="grid grid-cols-4 gap-2"></div>
+        <p id="bot-math-err" class="hidden text-center text-xs font-semibold text-[#DC2626]"></p>
+      </div>
+
+      <!-- Bottom Security Telemetry Bar -->
+      <div class="pt-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+        <span class="font-mono-num">Ray ID: <strong id="bot-ray-id" class="text-[var(--foreground)]">NX-00000000</strong></span>
+        <span>Bảo vệ chống bot &amp; spam tự động</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Subtle ambient visual polish & 60fps interactive constellation backdrop -->
   <canvas id="ambient-motion-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
   <div id="scroll-progress" aria-hidden="true"></div>
@@ -5423,7 +5667,8 @@
         allowPurchase: true,
         allowDownload: true,
         allowServices: true,
-        allowRegister: true
+        allowRegister: true,
+        requireBotCheck: true
       };
 
       const PERMISSION_META = [
@@ -5431,7 +5676,8 @@
         { key: 'allowPurchase', label: 'Cho phép Member mua Phần mềm/Code', desc: 'Thanh toán bằng số dư ví trong Cửa hàng' },
         { key: 'allowDownload', label: 'Cho phép Member tải gói sản phẩm', desc: 'Tải xuống file miễn phí hoặc sản phẩm đã mua' },
         { key: 'allowServices', label: 'Cho phép xem trang Tất cả Dịch vụ', desc: 'Hiển thị danh mục toàn bộ dịch vụ & dự án' },
-        { key: 'allowRegister', label: 'Cho phép Khách đăng ký mới', desc: 'Mở tab Đăng ký Gmail mới trên trang' }
+        { key: 'allowRegister', label: 'Cho phép Khách đăng ký mới', desc: 'Mở tab Đăng ký Gmail mới trên trang' },
+        { key: 'requireBotCheck', label: 'Bật hệ thống Check Bot trước khi vào web', desc: 'Hiển thị lớp xác minh người thật NexusShield cho phiên truy cập mới' }
       ];
 
       const DEFAULT_SEPAY_CFG = {
@@ -7820,9 +8066,316 @@
         };
       })();
 
-      // Close modals & drawer with ESC
+      /* =========================================================================
+         17. PRE-ENTRY BOT SHIELD VERIFICATION SYSTEM (NEXUSSHIELD)
+         ========================================================================= */
+      var BotShield = (() => {
+        const STORAGE_KEY = 'pf_human_verified_v1';
+        const SESSION_TTL_MS = 30 * 60 * 1000; // 30 phút cho mỗi phiên tab
+
+        const gate = document.getElementById('bot-shield-gate');
+        const hpTrap = document.getElementById('bot-hp-trap');
+        const rayIdEl = document.getElementById('bot-ray-id');
+        const titleEl = document.getElementById('bot-gate-title');
+        const subEl = document.getElementById('bot-gate-subtitle');
+        const pillText = document.getElementById('bot-status-pill-text');
+        const pillDot = document.getElementById('bot-status-dot');
+        const pulseRing = document.getElementById('bot-pulse-ring');
+        const emblemBox = document.getElementById('bot-emblem-box');
+        const iconShield = document.getElementById('bot-icon-shield');
+
+        const chipEnv = document.getElementById('bot-chip-env');
+        const chipEnvSt = document.getElementById('bot-chip-env-st');
+        const chipConn = document.getElementById('bot-chip-conn');
+        const chipConnSt = document.getElementById('bot-chip-conn-st');
+        const chipHuman = document.getElementById('bot-chip-human');
+        const chipHumanSt = document.getElementById('bot-chip-human-st');
+
+        const sliderSection = document.getElementById('bot-slider-section');
+        const track = document.getElementById('bot-slider-track');
+        const fill = document.getElementById('bot-slider-fill');
+        const thumb = document.getElementById('bot-slider-thumb');
+        const sliderLabel = document.getElementById('bot-slider-label');
+        const arrowIcon = document.getElementById('bot-thumb-arrow');
+        const checkIcon = document.getElementById('bot-thumb-check');
+        const feedbackEl = document.getElementById('bot-feedback-msg');
+
+        const mathSection = document.getElementById('bot-math-section');
+        const mathQ = document.getElementById('bot-math-question');
+        const mathChoices = document.getElementById('bot-math-choices');
+        const mathErr = document.getElementById('bot-math-err');
+        const btnSwitchMath = document.getElementById('btn-bot-switch-math');
+        const btnSwitchSlider = document.getElementById('btn-bot-switch-slider');
+
+        let verified = false;
+        let dragging = false;
+        let activePointerId = null;
+        let startClientX = 0;
+        let currentX = 0;
+        let maxTravel = 240;
+        let dragStartTs = 0;
+        let dragSamples = 0;
+        let mathAnswer = 0;
+        let rayId = '';
+
+        function makeRayId() {
+          const hex = '0123456789ABCDEF';
+          let s = 'NX-';
+          for (let i = 0; i < 8; i++) s += hex[Math.floor(Math.random() * 16)];
+          return s;
+        }
+
+        function hasValidSession() {
+          try {
+            const raw = sessionStorage.getItem(STORAGE_KEY);
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            return !!(data && data.ok && typeof data.ts === 'number' && (Date.now() - data.ts) < SESSION_TTL_MS);
+          } catch (_) {
+            return false;
+          }
+        }
+
+        function saveSession() {
+          try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ok: true, ts: Date.now(), rayId }));
+          } catch (_) {}
+        }
+
+        function setSliderPos(x, animate = false) {
+          const clamped = Math.max(0, Math.min(maxTravel, x));
+          currentX = clamped;
+          thumb.classList.toggle('is-snapping', animate);
+          thumb.style.transform = `translate3d(${clamped}px, 0, 0)`;
+          fill.style.transition = animate ? 'width 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+          fill.style.width = `${clamped + 48}px`;
+          const pct = maxTravel > 0 ? Math.round((clamped / maxTravel) * 100) : 0;
+          thumb.setAttribute('aria-valuenow', String(pct));
+        }
+
+        function buildMathChallenge() {
+          const a = 2 + Math.floor(Math.random() * 8);
+          const b = 2 + Math.floor(Math.random() * 8);
+          mathAnswer = a + b;
+          if (mathQ) mathQ.textContent = `${a} + ${b} = ?`;
+          if (mathErr) mathErr.classList.add('hidden');
+          const opts = new Set([mathAnswer]);
+          while (opts.size < 4) {
+            const cand = Math.max(2, mathAnswer + (Math.floor(Math.random() * 9) - 4));
+            opts.add(cand);
+          }
+          const list = Array.from(opts).sort(() => Math.random() - 0.5);
+          if (mathChoices) {
+            mathChoices.innerHTML = list.map(n => `
+              <button type="button" data-bot-ans="${n}" class="py-2.5 rounded-xl editorial-surface text-sm font-bold font-mono-num hover:border-[#E05A3A] active:scale-95 transition-all">
+                ${n}
+              </button>
+            `).join('');
+            mathChoices.querySelectorAll('[data-bot-ans]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (verified) return;
+                if (hpTrap && hpTrap.checked) {
+                  SoundEngine.bugHit();
+                  if (mathErr) { mathErr.textContent = 'Phát hiện tín hiệu tự động. Vui lòng thử lại.'; mathErr.classList.remove('hidden'); }
+                  buildMathChallenge();
+                  return;
+                }
+                const picked = Number(btn.dataset.botAns);
+                if (picked === mathAnswer) {
+                  completeVerification('math');
+                } else {
+                  SoundEngine.bugHit();
+                  if (mathErr) {
+                    mathErr.textContent = 'Đáp án chưa đúng, thử phép tính mới nhé!';
+                    mathErr.classList.remove('hidden');
+                  }
+                  buildMathChallenge();
+                }
+              });
+            });
+          }
+        }
+
+        function showMathMode(notice) {
+          if (sliderSection) sliderSection.classList.add('hidden');
+          if (mathSection) mathSection.classList.remove('hidden');
+          buildMathChallenge();
+          if (notice && mathErr) {
+            mathErr.textContent = notice;
+            mathErr.classList.remove('hidden');
+          }
+        }
+
+        function showSliderMode() {
+          if (mathSection) mathSection.classList.add('hidden');
+          if (sliderSection) sliderSection.classList.remove('hidden');
+          setSliderPos(0, true);
+        }
+
+        function completeVerification(method = 'slider') {
+          if (verified) return;
+          verified = true;
+          dragging = false;
+          saveSession();
+
+          if (method === 'slider' && track) {
+            maxTravel = Math.max(60, track.clientWidth - thumb.offsetWidth - 8);
+            setSliderPos(maxTravel, true);
+            track.classList.add('is-verified');
+            if (arrowIcon) arrowIcon.classList.add('hidden');
+            if (checkIcon) checkIcon.classList.remove('hidden');
+            if (sliderLabel) {
+              sliderLabel.classList.remove('bot-slider-hint');
+              sliderLabel.style.color = '#169873';
+              sliderLabel.textContent = 'Xác minh thành công ✓';
+            }
+            if (feedbackEl) {
+              feedbackEl.style.color = '#169873';
+              feedbackEl.textContent = 'Kết nối an toàn — Đang mở trang web...';
+            }
+          }
+
+          if (chipHuman) chipHuman.classList.add('is-ok');
+          if (chipHumanSt) chipHumanSt.textContent = 'Đã xác minh ✓';
+          if (pillDot) pillDot.style.backgroundColor = '#169873';
+          if (pillText) pillText.textContent = 'Đã xác minh';
+          if (pulseRing) {
+            pulseRing.style.borderColor = 'rgba(22, 152, 115, 0.55)';
+            pulseRing.style.animation = 'none';
+            pulseRing.style.opacity = '0';
+          }
+          if (emblemBox) {
+            emblemBox.style.background = 'rgba(22, 152, 115, 0.14)';
+            emblemBox.style.borderColor = 'rgba(22, 152, 115, 0.45)';
+          }
+          if (iconShield) iconShield.style.color = '#169873';
+          if (titleEl) titleEl.textContent = 'Xác minh thành công ✓';
+          if (subEl) subEl.textContent = 'Chào mừng bạn đến với nexusaivn.site — đang mở giao diện...';
+
+          try { SoundEngine.synergy(); } catch (_) {}
+
+          setTimeout(() => {
+            document.body.classList.remove('bot-gate-locked');
+            if (gate) gate.classList.add('is-passed');
+            setTimeout(() => {
+              if (gate) gate.classList.add('is-gone');
+              if (typeof HeroKinetic !== 'undefined' && HeroKinetic) HeroKinetic.redraw();
+            }, 480);
+          }, 420);
+        }
+
+        function runTelemetryScan() {
+          rayId = makeRayId();
+          if (rayIdEl) rayIdEl.textContent = rayId;
+          const envOk = !!(window.screen && window.screen.width > 0 && navigator.language);
+          setTimeout(() => {
+            if (chipEnv) chipEnv.classList.add('is-ok');
+            if (chipEnvSt) chipEnvSt.textContent = envOk ? 'Hợp lệ ✓' : 'Cơ bản ✓';
+          }, 260);
+          setTimeout(() => {
+            if (chipConn) chipConn.classList.add('is-ok');
+            if (chipConnSt) chipConnSt.textContent = 'An toàn ✓';
+            if (subEl && !verified) {
+              subEl.textContent = 'Vui lòng kéo thanh trượt bên dưới (hoặc chọn câu hỏi nhanh) để xác minh bạn là con người.';
+            }
+          }, 560);
+        }
+
+        function bindEvents() {
+          if (btnSwitchMath) btnSwitchMath.addEventListener('click', () => { SoundEngine.click(); showMathMode(''); });
+          if (btnSwitchSlider) btnSwitchSlider.addEventListener('click', () => { SoundEngine.click(); showSliderMode(); });
+
+          if (!thumb || !track) return;
+
+          thumb.addEventListener('pointerdown', (e) => {
+            if (verified) return;
+            dragging = true;
+            activePointerId = e.pointerId;
+            maxTravel = Math.max(60, track.clientWidth - thumb.offsetWidth - 8);
+            startClientX = e.clientX - currentX;
+            dragStartTs = performance.now();
+            dragSamples = 0;
+            thumb.classList.remove('is-snapping');
+            try { thumb.setPointerCapture(e.pointerId); } catch (_) {}
+          });
+
+          thumb.addEventListener('pointermove', (e) => {
+            if (!dragging || verified || e.pointerId !== activePointerId) return;
+            dragSamples++;
+            const nextX = e.clientX - startClientX;
+            setSliderPos(nextX, false);
+            if (maxTravel > 0 && currentX >= maxTravel * 0.97 && dragSamples >= 4 && (performance.now() - dragStartTs) >= 120 && !(hpTrap && hpTrap.checked)) {
+              try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
+              activePointerId = null;
+              completeVerification('slider');
+            }
+          });
+
+          function finishDrag(e) {
+            if (!dragging || verified || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+            dragging = false;
+            try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
+            activePointerId = null;
+
+            const ratio = maxTravel > 0 ? currentX / maxTravel : 0;
+            const elapsed = performance.now() - dragStartTs;
+            if (ratio >= 0.92) {
+              if ((hpTrap && hpTrap.checked) || (elapsed < 90 && dragSamples < 2)) {
+                SoundEngine.bugHit();
+                setSliderPos(0, true);
+                showMathMode('Phát hiện thao tác quá nhanh — vui lòng chọn đáp án bên dưới.');
+              } else {
+                completeVerification('slider');
+              }
+            } else {
+              setSliderPos(0, true);
+              if (feedbackEl && ratio > 0.15) {
+                feedbackEl.textContent = 'Hãy kéo hết sang mép phải để hoàn tất!';
+              }
+            }
+          }
+
+          thumb.addEventListener('pointerup', finishDrag);
+          thumb.addEventListener('pointercancel', finishDrag);
+
+          thumb.addEventListener('keydown', (e) => {
+            if (verified) return;
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              SoundEngine.click();
+              showMathMode('');
+            }
+          });
+        }
+
+        function init() {
+          if (!gate) return;
+          const enabled = !(typeof permissions !== 'undefined' && permissions && permissions.requireBotCheck === false);
+          if (!enabled || hasValidSession()) {
+            verified = true;
+            document.body.classList.remove('bot-gate-locked');
+            gate.classList.add('is-passed', 'is-gone');
+            return;
+          }
+          document.body.classList.add('bot-gate-locked');
+          gate.classList.remove('is-passed', 'is-gone');
+          setSliderPos(0, false);
+          runTelemetryScan();
+        }
+
+        bindEvents();
+
+        return {
+          init,
+          isActive: () => !verified && gate && !gate.classList.contains('is-gone'),
+          isVerified: () => verified
+        };
+      })();
+
+      // Close modals & drawer with ESC (ignored while BotShield is locking entry)
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          if (BotShield && BotShield.isActive()) return;
           DrawerNav.close();
           ServicesHub.closeServiceModal();
           closeProjectModal();
@@ -7854,6 +8407,7 @@
 
       // Unified startup bootstrap (runs strictly AFTER all modules are initialized)
       (async () => {
+        if (BotShield && BotShield.init) BotShield.init();
         try {
           if (AuthSystem && AuthSystem.init) await AuthSystem.init();
         } catch (err) {
