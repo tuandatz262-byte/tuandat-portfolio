@@ -3095,7 +3095,7 @@
       /* =========================================================================
          5. HERO KINETIC IDENTITY CANVAS (60fps Spring Orbital Sculpture)
          ========================================================================= */
-      const HeroKinetic = (() => {
+      var HeroKinetic = (() => {
         const canvas = document.getElementById('hero-canvas');
         const wrap = document.getElementById('hero-canvas-wrap');
         const coordsEl = document.getElementById('hero-coords');
@@ -3421,7 +3421,7 @@
         `;
       }
 
-      const DrawerNav = (() => {
+      var DrawerNav = (() => {
         const btnToggle = document.getElementById('btn-drawer-menu');
         const btnClose = document.getElementById('btn-close-drawer');
         const backdrop = document.getElementById('nav-drawer-backdrop');
@@ -3432,7 +3432,7 @@
           if (isOpen) return;
           isOpen = true;
           SoundEngine.click();
-          if (typeof AuthSystem !== 'undefined') AuthSystem.closeUserPopover();
+          if (typeof AuthSystem !== 'undefined' && AuthSystem) AuthSystem.closeUserPopover();
           backdrop.classList.add('is-open');
           drawer.classList.add('is-open');
           if (btnToggle) btnToggle.setAttribute('aria-expanded', 'true');
@@ -3476,7 +3476,7 @@
         return { open, close, toggle, isOpen: () => isOpen };
       })();
 
-      const ServicesHub = (() => {
+      var ServicesHub = (() => {
         const viewHome = document.getElementById('view-home');
         const viewServices = document.getElementById('view-services');
         const listView = document.getElementById('services-list-view');
@@ -4396,10 +4396,6 @@
           else if (activePage === 'services') openHomePage((window.location.hash || '#about').slice(1));
         });
 
-        if (window.location.hash === '#dich-vu') {
-          openServicesPage(false);
-        }
-
         return {
           openServicesPage,
           openHomePage,
@@ -4966,9 +4962,12 @@
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
       }
 
-      let products = loadJSON('pf_products_v1', null) || DEFAULT_PRODUCTS.map(p => ({ ...p, features: [...p.features] }));
-      let permissions = { ...DEFAULT_PERMISSIONS, ...(loadJSON('pf_perms_v1', {}) || {}) };
-      let sepayCfg = { ...DEFAULT_SEPAY_CFG, ...(loadJSON('pf_sepay_cfg_v1', {}) || {}) };
+      const rawProducts = loadJSON('pf_products_v1', null);
+      var products = (Array.isArray(rawProducts) && rawProducts.length) ? rawProducts : DEFAULT_PRODUCTS.map(p => ({ ...p, features: [...p.features] }));
+      const rawPerms = loadJSON('pf_perms_v1', null);
+      var permissions = { ...DEFAULT_PERMISSIONS, ...(rawPerms && typeof rawPerms === 'object' ? rawPerms : {}) };
+      const rawSepay = loadJSON('pf_sepay_cfg_v1', null);
+      var sepayCfg = { ...DEFAULT_SEPAY_CFG, ...(rawSepay && typeof rawSepay === 'object' ? rawSepay : {}) };
 
       // Pre-seed realistic 7-day baseline history so executive charts look rich right away
       const nowMs = Date.now();
@@ -4985,9 +4984,12 @@
         { id: 'ORD-503', gmail: 'member@gmail.com', productId: 'portfolio-game-src', productTitle: 'Portfolio + Skill Arena 60fps Source Code', category: 'code', price: 199000, license: 'TD-PORT-7732-PRO', createdAt: new Date(nowMs - dayMs * 1).toISOString() }
       ];
 
-      let deposits = loadJSON('pf_deposits_v1', null) || DEFAULT_DEPOSITS;
-      let orders = loadJSON('pf_orders_v1', null) || DEFAULT_ORDERS;
-      let auditLogs = loadJSON('pf_audit_v1', null) || [
+      const rawDeposits = loadJSON('pf_deposits_v1', null);
+      var deposits = Array.isArray(rawDeposits) ? rawDeposits : DEFAULT_DEPOSITS;
+      const rawOrders = loadJSON('pf_orders_v1', null);
+      var orders = Array.isArray(rawOrders) ? rawOrders : DEFAULT_ORDERS;
+      const rawAudit = loadJSON('pf_audit_v1', null);
+      var auditLogs = Array.isArray(rawAudit) ? rawAudit : [
         { ts: new Date(nowMs - 3600000).toISOString(), actor: 'admin@gmail.com', action: 'Khởi tạo hệ thống Admin Control Center, SePay & Cron 1s' }
       ];
 
@@ -5063,7 +5065,7 @@
       /* =========================================================================
          12. FULL RBAC AUTHENTICATION SYSTEM (ADMIN + MEMBER + GMAIL + LEGAL TOS)
          ========================================================================= */
-      const AuthSystem = (() => {
+      var AuthSystem = (() => {
         const ACCOUNTS_KEY = 'portfolio_accounts_v1';
         const SESSION_KEY = 'portfolio_session_v1';
         const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
@@ -5812,9 +5814,8 @@
         if (btnNavWallet) btnNavWallet.addEventListener('click', () => SePayCronEngine.openDepositModal());
         if (btnMobileDeposit) btnMobileDeposit.addEventListener('click', () => { DrawerNav.close(); SePayCronEngine.openDepositModal(); });
 
-        seedDefaultAccounts();
-
         return {
+          init: seedDefaultAccounts,
           openModal, closeModal, closeUserPopover,
           getUser: () => currentUser,
           isAdmin,
@@ -5829,7 +5830,7 @@
       /* =========================================================================
          13. SEPAY AUTO-BANKING & REALTIME CRON 1S ENGINE (1000ms WORKER)
          ========================================================================= */
-      const SePayCronEngine = (() => {
+      var SePayCronEngine = (() => {
         const depositModal = document.getElementById('deposit-modal');
         const stepSelect = document.getElementById('deposit-step-select');
         const stepPay = document.getElementById('deposit-step-pay');
@@ -6240,7 +6241,7 @@
       /* =========================================================================
          14. DIGITAL STORE UI (BUY SOFTWARE/CODE + REAL FILE DOWNLOAD + PERMS)
          ========================================================================= */
-      const StoreUI = (() => {
+      var StoreUI = (() => {
         const grid = document.getElementById('store-grid');
         let activeFilter = 'all';
 
@@ -6499,7 +6500,7 @@
       /* =========================================================================
          15. ADMIN ANALYTICS — 4 DEDICATED HIGH-DPI INTERACTIVE CANVAS CHARTS
          ========================================================================= */
-      const AdminCharts = (() => {
+      var AdminCharts = (() => {
         function setupCanvas(id) {
           const c = document.getElementById(id);
           if (!c || !c.parentElement) return null;
@@ -6819,7 +6820,7 @@
       /* =========================================================================
          16. ADMIN CONTROL CENTER (7 DEDICATED SECTIONS — STRICTLY RANK === 'ADMIN')
          ========================================================================= */
-      const AdminPanel = (() => {
+      var AdminPanel = (() => {
         const modal = document.getElementById('admin-modal');
         let currentTab = 'overview';
 
@@ -7338,9 +7339,9 @@
       // Live Theme Change Synchronization (Host Antigravity themechange + class observer)
       function syncTheme() {
         PALETTE = getCanvasPalette();
-        HeroKinetic.redraw();
-        StoreUI.render();
-        AdminPanel.refreshIfOpen();
+        if (HeroKinetic) HeroKinetic.redraw();
+        if (StoreUI) StoreUI.render();
+        if (AdminPanel) AdminPanel.refreshIfOpen();
       }
 
       window.addEventListener('themechange', syncTheme);
@@ -7348,11 +7349,23 @@
       themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 
       // Redraw charts cleanly on resize
-      window.addEventListener('resize', () => { AdminPanel.refreshIfOpen(); });
+      window.addEventListener('resize', () => { if (AdminPanel) AdminPanel.refreshIfOpen(); });
 
       // Set current year cleanly
       const fy = document.getElementById('footer-year');
       if (fy) fy.textContent = String(new Date().getFullYear());
+
+      // Unified startup bootstrap (runs strictly AFTER all modules are initialized)
+      (async () => {
+        try {
+          if (AuthSystem && AuthSystem.init) await AuthSystem.init();
+        } catch (err) {
+          console.error('AuthSystem init fallback:', err);
+        }
+        if (window.location.hash === '#dich-vu' && ServicesHub) {
+          ServicesHub.openServicesPage(false);
+        }
+      })();
     })();
   </script>
   <script>
