@@ -103,60 +103,60 @@
     }
 
     .aurora-orb-coral {
-      width: min(62vw, 680px);
-      height: min(62vw, 680px);
+      width: min(64vw, 720px);
+      height: min(64vw, 720px);
       top: -16%;
       left: -12%;
-      background: radial-gradient(circle, rgba(255, 91, 55, 0.22) 0%, rgba(255, 91, 55, 0.06) 48%, transparent 72%);
-      animation: auroraDriftA 22s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(255, 91, 55, 0.28) 0%, rgba(255, 91, 55, 0.08) 48%, transparent 72%);
+      animation: auroraDriftA 11s ease-in-out infinite alternate;
     }
 
     .aurora-orb-emerald {
-      width: min(56vw, 620px);
-      height: min(56vw, 620px);
-      top: 14%;
+      width: min(58vw, 660px);
+      height: min(58vw, 660px);
+      top: 12%;
       right: -14%;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(20, 184, 166, 0.05) 52%, transparent 74%);
-      animation: auroraDriftB 26s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(20, 184, 166, 0.07) 52%, transparent 74%);
+      animation: auroraDriftB 13s ease-in-out infinite alternate;
     }
 
     .aurora-orb-amber {
-      width: min(52vw, 560px);
-      height: min(52vw, 560px);
-      bottom: -18%;
-      left: 26%;
-      background: radial-gradient(circle, rgba(245, 158, 11, 0.14) 0%, rgba(56, 189, 248, 0.06) 52%, transparent 74%);
-      animation: auroraDriftC 30s ease-in-out infinite alternate;
+      width: min(54vw, 600px);
+      height: min(54vw, 600px);
+      bottom: -16%;
+      left: 22%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(56, 189, 248, 0.08) 52%, transparent 74%);
+      animation: auroraDriftC 15s ease-in-out infinite alternate;
     }
 
     html.light .aurora-orb-coral {
-      background: radial-gradient(circle, rgba(244, 92, 56, 0.15) 0%, rgba(244, 92, 56, 0.035) 48%, transparent 72%);
+      background: radial-gradient(circle, rgba(244, 92, 56, 0.18) 0%, rgba(244, 92, 56, 0.045) 48%, transparent 72%);
     }
 
     html.light .aurora-orb-emerald {
-      background: radial-gradient(circle, rgba(13, 148, 104, 0.13) 0%, rgba(20, 184, 166, 0.035) 52%, transparent 74%);
+      background: radial-gradient(circle, rgba(13, 148, 104, 0.16) 0%, rgba(20, 184, 166, 0.045) 52%, transparent 74%);
     }
 
     html.light .aurora-orb-amber {
-      background: radial-gradient(circle, rgba(217, 119, 6, 0.11) 0%, rgba(2, 132, 199, 0.04) 52%, transparent 74%);
+      background: radial-gradient(circle, rgba(217, 119, 6, 0.14) 0%, rgba(2, 132, 199, 0.05) 52%, transparent 74%);
     }
 
     @keyframes auroraDriftA {
-      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.92; }
-      50% { transform: translate3d(52px, 34px, 0) scale(1.08); opacity: 1; }
-      100% { transform: translate3d(18px, 64px, 0) scale(0.96); opacity: 0.85; }
+      0% { transform: translate3d(-20px, -10px, 0) scale(0.94); opacity: 0.82; }
+      50% { transform: translate3d(120px, 68px, 0) scale(1.16); opacity: 1; }
+      100% { transform: translate3d(42px, 132px, 0) scale(0.98); opacity: 0.86; }
     }
 
     @keyframes auroraDriftB {
-      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.85; }
-      50% { transform: translate3d(-48px, 44px, 0) scale(1.1); opacity: 1; }
-      100% { transform: translate3d(-24px, -28px, 0) scale(0.95); opacity: 0.88; }
+      0% { transform: translate3d(18px, -14px, 0) scale(0.92); opacity: 0.78; }
+      50% { transform: translate3d(-128px, 84px, 0) scale(1.18); opacity: 1; }
+      100% { transform: translate3d(-56px, -64px, 0) scale(0.96); opacity: 0.85; }
     }
 
     @keyframes auroraDriftC {
-      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.8; }
-      50% { transform: translate3d(42px, -38px, 0) scale(1.09); opacity: 0.96; }
-      100% { transform: translate3d(-36px, -16px, 0) scale(0.98); opacity: 0.82; }
+      0% { transform: translate3d(-24px, 16px, 0) scale(0.94); opacity: 0.78; }
+      50% { transform: translate3d(118px, -88px, 0) scale(1.15); opacity: 1; }
+      100% { transform: translate3d(-96px, -36px, 0) scale(0.98); opacity: 0.84; }
     }
 
     /* Subtle analog film/paper grain for tactile surface depth */
@@ -313,29 +313,60 @@
       }
     }
 
-    /* Smooth scroll choreography (crisp GPU opacity + rise, zero blurry flash) */
+    /* Dramatic crisp 60fps scroll choreography (zero blurry flash) */
     .reveal {
       opacity: 0;
-      transform: translateY(18px);
+      transform: translate3d(0, 38px, 0) scale(0.965);
       transition:
-        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 680ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
       will-change: opacity, transform;
     }
 
     .reveal.is-visible {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Post-BotShield staggered hero entrance */
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    .hero-fade-in {
+      animation: heroFadeUp 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* Flowing luminous accent beam along top card bars */
+    @keyframes beamFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .accent-beam {
+      background-size: 200% 100% !important;
+      animation: beamFlow 3.4s linear infinite;
+    }
+
+    /* Periodic subtle light glint across primary CTA */
+    @keyframes autoSheenGlint {
+      0%, 72% { transform: translateX(-170%) skewX(-18deg); }
+      100% { transform: translateX(350%) skewX(-18deg); }
+    }
+
+    .btn-auto-sheen::after {
+      animation: autoSheenGlint 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
     }
 
     /* Live breathing dot indicator */
     @keyframes livePulseDot {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); transform: scale(1); }
-      60% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); transform: scale(1.08); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); transform: scale(1); }
+      60% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); transform: scale(1.12); }
     }
 
     .live-pulse-emerald {
-      animation: livePulseDot 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation: livePulseDot 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     /* Tactile magnetic interactive button */
@@ -800,14 +831,14 @@
       100% { transform: translate(-50%, -50%) scale(2.9); opacity: 0; }
     }
 
-    /* Gentle organic float on Hero Kinetic Core card */
+    /* Lively organic levitation on Hero Kinetic Core card */
     @keyframes heroFloat {
       0%, 100% { transform: translate3d(0, 0px, 0); }
-      50% { transform: translate3d(0, -8px, 0); }
+      50% { transform: translate3d(0, -11px, 0); }
     }
 
     .hero-float-card {
-      animation: heroFloat 6.2s ease-in-out infinite;
+      animation: heroFloat 4.6s ease-in-out infinite;
       will-change: transform;
     }
 
@@ -836,7 +867,7 @@
       align-items: center;
       gap: 0.9rem;
       width: max-content;
-      animation: marqueeScroll 34s linear infinite;
+      animation: marqueeScroll 24s linear infinite;
       will-change: transform;
     }
 
@@ -872,24 +903,23 @@
       transform: translateY(-2px);
     }
 
-    /* Staggered Store Card entrance + 3D tilt + pointer specular sheen */
-    @keyframes storeCardIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px) scale(0.975);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
+    /* Staggered Store Card scroll entrance + 3D tilt + pointer specular sheen */
     .store-card {
       position: relative;
       overflow: hidden;
       transform-style: preserve-3d;
-      animation: storeCardIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 320ms ease;
+      transition:
+        opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 240ms ease,
+        box-shadow 320ms ease;
+    }
+
+    .store-card.is-visible {
+      transition:
+        transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 240ms ease,
+        box-shadow 300ms ease;
     }
 
     .store-card::before {
@@ -1373,21 +1403,25 @@
       cursor: pointer;
     }
 
-    /* Reduced motion accessibility */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-      .reveal { opacity: 1; transform: none; filter: none; }
-      .line-inner { transform: none; opacity: 1; }
-      .hero-float-card { animation: none; }
-      .marquee-track { animation: none; }
-      .aurora-orb { animation: none; }
-      #ambient-motion-canvas { display: none; }
+    /* Optional user-controlled motion toggle (disabled only when user turns off FX in menu) */
+    html.motion-off *,
+    html.motion-off *::before,
+    html.motion-off *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
+    html.motion-off .reveal { opacity: 1; transform: none; }
+    html.motion-off .line-inner,
+    html.motion-off .hero-fade-in { transform: none; opacity: 1; animation: none; }
+    html.motion-off .hero-float-card,
+    html.motion-off .marquee-track,
+    html.motion-off .aurora-orb,
+    html.motion-off .accent-beam { animation: none; }
+    html.motion-off .btn-auto-sheen::after { display: none; }
+    html.motion-off #ambient-motion-canvas,
+    html.motion-off #cursor-halo { display: none; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#FF5B37]/25">
@@ -1855,6 +1889,13 @@
           <svg class="w-3.5 h-3.5 text-[#169873]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
           <span>Âm thanh</span>
         </button>
+        <button id="btn-drawer-motion" type="button" aria-pressed="true" class="col-span-2 drawer-box-item rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-[#FF5B37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+            <span>Hiệu ứng chuyển động</span>
+          </span>
+          <span id="drawer-motion-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#169873]/15 text-[#169873] border border-[#169873]/30">Đang bật</span>
+        </button>
       </div>
     </div>
 
@@ -1895,15 +1936,15 @@
             <span class="line-mask"><span class="line-inner delay-2 text-[#FF5B37]" data-bind="heroLine3">giàu cảm xúc tương tác.</span></span>
           </h1>
 
-          <p class="text-base sm:text-[1.06rem] leading-relaxed text-[var(--muted-foreground)] max-w-xl" data-bind="bio">
+          <p class="hero-fade-in text-base sm:text-[1.06rem] leading-relaxed text-[var(--muted-foreground)] max-w-xl" style="animation-delay:220ms;" data-bind="bio">
             Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, hệ thống tự động hóa và thiết kế trải nghiệm tinh gọn. Khám phá toàn bộ hệ sinh thái dự án, dịch vụ và kho công cụ thực chiến ngay bên dưới.
           </p>
 
-          <div class="flex flex-wrap items-center gap-3 pt-1">
+          <div class="hero-fade-in flex flex-wrap items-center gap-3 pt-1" style="animation-delay:310ms;">
             <button
               id="cta-open-services"
               type="button"
-              class="btn-magnetic btn-primary-craft inline-flex items-center gap-2.5 px-5 py-3 rounded-xl text-sm font-semibold"
+              class="btn-magnetic btn-primary-craft btn-auto-sheen inline-flex items-center gap-2.5 px-5 py-3 rounded-xl text-sm font-semibold"
             >
               <span>Khám phá Tất cả Dịch vụ</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1925,19 +1966,19 @@
           </div>
 
           <!-- Sculpted Frosted Glass KPI Proof Tiles (Animated Count-Up) -->
-          <div class="grid grid-cols-3 gap-2.5 sm:gap-4 pt-3 max-w-xl">
+          <div class="hero-fade-in grid grid-cols-3 gap-2.5 sm:gap-4 pt-3 max-w-xl" style="animation-delay:400ms;">
             <div class="stat-tile editorial-surface wash-coral rounded-2xl p-3 sm:p-4">
-              <div class="w-6 h-0.5 rounded-full bg-[#FF5B37] mb-2"></div>
+              <div class="w-8 h-0.5 rounded-full accent-beam mb-2" style="background:linear-gradient(90deg,#FF5B37,#FFB088,#FF5B37);"></div>
               <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat1Val" data-count-target>4+</div>
               <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat1Label">Năm kinh nghiệm</div>
             </div>
             <div class="stat-tile editorial-surface wash-emerald rounded-2xl p-3 sm:p-4">
-              <div class="w-6 h-0.5 rounded-full bg-[#10B981] mb-2"></div>
+              <div class="w-8 h-0.5 rounded-full accent-beam mb-2" style="background:linear-gradient(90deg,#10B981,#6EE7B7,#10B981);"></div>
               <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat2Val" data-count-target>28+</div>
               <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat2Label">Sản phẩm ra mắt</div>
             </div>
             <div class="stat-tile editorial-surface wash-amber rounded-2xl p-3 sm:p-4">
-              <div class="w-6 h-0.5 rounded-full bg-[#F59E0B] mb-2"></div>
+              <div class="w-8 h-0.5 rounded-full accent-beam mb-2" style="background:linear-gradient(90deg,#F59E0B,#FDE68A,#F59E0B);"></div>
               <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat3Val" data-count-target>60fps</div>
               <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat3Label">Chuẩn mượt mà</div>
             </div>
@@ -2025,7 +2066,7 @@
           type="button"
           class="reveal bento-card editorial-surface wash-coral lg:col-span-5 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group cursor-pointer"
         >
-          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#FF5B37,rgba(255,91,55,0.12));"></div>
+          <div class="w-full h-1 rounded-full accent-beam opacity-95" style="background:linear-gradient(90deg,#FF5B37,#FFB088,rgba(255,91,55,0.22),#FF5B37);"></div>
           <div class="flex items-start justify-between gap-4">
             <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(255,91,55,0.14);border:1px solid rgba(255,91,55,0.28);">
               <svg class="w-6 h-6 text-[#FF5B37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2058,9 +2099,9 @@
           id="bento-open-store"
           href="#store"
           class="reveal bento-card editorial-surface wash-emerald lg:col-span-4 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group"
-          style="transition-delay:70ms;"
+          style="transition-delay:110ms;"
         >
-          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#10B981,rgba(16,185,129,0.12));"></div>
+          <div class="w-full h-1 rounded-full accent-beam opacity-95" style="background:linear-gradient(90deg,#10B981,#6EE7B7,rgba(16,185,129,0.22),#10B981);"></div>
           <div class="flex items-start justify-between gap-4">
             <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.28);">
               <svg class="w-6 h-6 text-[#10B981]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2091,9 +2132,9 @@
           id="bento-security-info"
           type="button"
           class="reveal bento-card editorial-surface wash-amber lg:col-span-3 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group cursor-pointer"
-          style="transition-delay:140ms;"
+          style="transition-delay:220ms;"
         >
-          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#F59E0B,rgba(245,158,11,0.12));"></div>
+          <div class="w-full h-1 rounded-full accent-beam opacity-95" style="background:linear-gradient(90deg,#F59E0B,#FDE68A,rgba(245,158,11,0.22),#F59E0B);"></div>
           <div class="flex items-start justify-between gap-3">
             <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.28);">
               <svg class="w-6 h-6 text-[#F59E0B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2212,7 +2253,7 @@
           </div>
 
           <div class="space-y-3 pt-1">
-            <div class="editorial-surface wash-coral rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+            <div class="reveal editorial-surface wash-coral rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
               <div class="flex items-center gap-2 mb-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#FF5B37]" style="background:rgba(255,91,55,0.14);">01</span>
                 <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#FF5B37] font-semibold">Motion With Intent</span>
@@ -2220,7 +2261,7 @@
               <h3 class="text-sm font-bold">Chuyển động phục vụ ngữ cảnh</h3>
               <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">Sử dụng vật lý lò xo và easing tự nhiên để dẫn dắt ánh nhìn, giúp thao tác liền mạch thay vì phô trương.</p>
             </div>
-            <div class="editorial-surface wash-emerald rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+            <div class="reveal editorial-surface wash-emerald rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5" style="transition-delay:110ms;">
               <div class="flex items-center gap-2 mb-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#10B981]" style="background:rgba(16,185,129,0.14);">02</span>
                 <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#10B981] font-semibold">60fps Performance</span>
@@ -2228,7 +2269,7 @@
               <h3 class="text-sm font-bold">Hiệu năng là nền tảng của thẩm mỹ</h3>
               <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">Ưu tiên GPU compositing, tối ưu bundle và giữ tốc độ phản hồi dưới 16ms trên cả desktop lẫn di động.</p>
             </div>
-            <div class="editorial-surface wash-amber rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+            <div class="reveal editorial-surface wash-amber rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5" style="transition-delay:220ms;">
               <div class="flex items-center gap-2 mb-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#F59E0B]" style="background:rgba(245,158,11,0.14);">03</span>
                 <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#F59E0B] font-semibold">Tactile Detail</span>
@@ -2240,7 +2281,7 @@
         </div>
 
         <!-- Right Interactive Timeline Column -->
-        <div class="lg:col-span-7 reveal">
+        <div class="lg:col-span-7">
           <div class="relative pl-7 sm:pl-9 space-y-5" id="timeline-container">
             <!-- Luminous Multi-Stop Gradient Vertical Spine -->
             <div class="absolute left-2.5 top-2 bottom-2 w-[2.5px] bg-[var(--card-border)] rounded-full overflow-hidden">
@@ -2248,7 +2289,7 @@
             </div>
 
             <!-- Milestone 1 -->
-            <div class="relative">
+            <div class="relative reveal">
               <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#FF5B37;box-shadow:0 0 12px rgba(255,91,55,0.85);"></span>
               <article class="accordion-item editorial-surface wash-coral rounded-2xl p-5 cursor-pointer" data-open="true">
                 <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
@@ -2274,7 +2315,7 @@
             </div>
 
             <!-- Milestone 2 -->
-            <div class="relative">
+            <div class="relative reveal" style="transition-delay:110ms;">
               <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#10B981;box-shadow:0 0 12px rgba(16,185,129,0.85);"></span>
               <article class="accordion-item editorial-surface wash-emerald rounded-2xl p-5 cursor-pointer" data-open="false">
                 <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
@@ -2300,7 +2341,7 @@
             </div>
 
             <!-- Milestone 3 -->
-            <div class="relative">
+            <div class="relative reveal" style="transition-delay:220ms;">
               <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#F59E0B;box-shadow:0 0 12px rgba(245,158,11,0.85);"></span>
               <article class="accordion-item editorial-surface wash-amber rounded-2xl p-5 cursor-pointer" data-open="false">
                 <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
@@ -3575,8 +3616,8 @@
   </div>
 
   <!-- Global Toast -->
-  <div id="global-toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
-    <div class="editorial-surface px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+  <div id="global-toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-[opacity,transform] duration-300">
+    <div class="editorial-surface px-4 py-2.5 rounded-xl text-xs font-semibold text-[var(--foreground)] flex items-center gap-2">
       <span class="w-2 h-2 rounded-full" style="background-color:#169873;"></span>
       <span id="global-toast-text">Đã lưu thay đổi</span>
     </div>
@@ -4084,7 +4125,7 @@
           const minDim = Math.min(w, h);
 
           if (time >= nextAutoPulse) {
-            nextAutoPulse = time + 3.4;
+            nextAutoPulse = time + 2.1;
             spawnPulse(cx + pointer.sx * 0.12, cy + pointer.sy * 0.12, Math.random() > 0.45 ? PALETTE.coral : PALETTE.emerald);
           }
 
@@ -4309,7 +4350,15 @@
         }
 
         requestAnimationFrame(frame);
-        return { redraw: resize, pulse: () => spawnPulse(w * 0.5, h * 0.48, PALETTE.coral) };
+        return {
+          redraw: resize,
+          pulse: () => spawnPulse(w * 0.5, h * 0.48, PALETTE.coral),
+          burst: () => {
+            spawnPulse(w * 0.5, h * 0.48, PALETTE.coral);
+            setTimeout(() => spawnPulse(w * 0.5, h * 0.48, PALETTE.emerald), 160);
+            setTimeout(() => spawnPulse(w * 0.5, h * 0.48, PALETTE.amber), 320);
+          }
+        };
       })();
 
       /* =========================================================================
@@ -4475,6 +4524,35 @@
           btnDrawerSound.addEventListener('click', () => {
             const soundBtn = document.getElementById('btn-sound');
             if (soundBtn) soundBtn.click();
+          });
+        }
+        const btnDrawerMotion = document.getElementById('btn-drawer-motion');
+        const motionBadge = document.getElementById('drawer-motion-badge');
+        function applyMotionPreference(isOff, announce) {
+          document.documentElement.classList.toggle('motion-off', !!isOff);
+          try { localStorage.setItem('pf_motion_v1', isOff ? 'off' : 'on'); } catch (_) {}
+          if (btnDrawerMotion) btnDrawerMotion.setAttribute('aria-pressed', isOff ? 'false' : 'true');
+          if (motionBadge) {
+            motionBadge.textContent = isOff ? 'Đang tắt' : 'Đang bật';
+            motionBadge.className = isOff
+              ? 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--card-border)]'
+              : 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#169873]/15 text-[#169873] border border-[#169873]/30';
+          }
+          if (announce) {
+            SoundEngine.click();
+            if (!isOff && typeof replayEntranceMotion === 'function') {
+              replayEntranceMotion();
+            }
+            showToast(isOff ? 'Đã tắt hiệu ứng chuyển động' : 'Đã bật hiệu ứng chuyển động 60fps');
+          }
+        }
+        let savedMotionOff = false;
+        try { savedMotionOff = localStorage.getItem('pf_motion_v1') === 'off'; } catch (_) {}
+        applyMotionPreference(savedMotionOff, false);
+        if (btnDrawerMotion) {
+          btnDrawerMotion.addEventListener('click', () => {
+            const nextOff = !document.documentElement.classList.contains('motion-off');
+            applyMotionPreference(nextOff, true);
           });
         }
 
@@ -5948,19 +6026,19 @@
 
       const projectsGrid = document.getElementById('projects-grid');
 
-      function renderProjects(filter = 'all') {
+      function renderProjects(filter = 'all', isFilterSwitch = false) {
         const list = filter === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === filter);
         projectsGrid.innerHTML = list.map((p, idx) => {
           const washClass = p.visualType === 'waveform' ? 'wash-coral' : (p.visualType === 'tokens' ? 'wash-emerald' : 'wash-sky');
           const accentHex = p.visualType === 'waveform' ? '#FF5B37' : (p.visualType === 'tokens' ? '#10B981' : '#38BDF8');
           return `
           <article
-            class="tilt-card editorial-surface ${washClass} rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer reveal is-visible group"
+            class="tilt-card editorial-surface ${washClass} rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer reveal group"
             data-project-id="${p.id}"
             tabindex="0"
             role="button"
             aria-label="Xem chi tiết dự án ${p.title}"
-            style="transition-delay:${idx * 65}ms;"
+            style="transition-delay:${idx * 115}ms;"
           >
             <div class="space-y-4">
               <div class="proj-art-frame w-full h-40 rounded-2xl bg-[var(--background)]/85 border border-[var(--card-border)] overflow-hidden flex items-center justify-center text-[var(--foreground)]">
@@ -5990,8 +6068,13 @@
         `;
         }).join('');
 
-        // Attach 3D tilt + click modal handlers
+        // Attach 3D tilt + scroll reveal + click modal handlers
         projectsGrid.querySelectorAll('.tilt-card').forEach(card => {
+          if (isFilterSwitch) {
+            requestAnimationFrame(() => card.classList.add('is-visible'));
+          } else if (typeof registerReveal === 'function') {
+            registerReveal(card);
+          }
           card.addEventListener('pointermove', (e) => {
             if (window.matchMedia('(hover: none)').matches) return;
             const r = card.getBoundingClientRect();
@@ -6014,7 +6097,7 @@
         });
       }
 
-      renderProjects('all');
+      renderProjects('all', false);
 
       document.querySelectorAll('.proj-filter').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -6023,7 +6106,7 @@
             b.className = 'proj-filter px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap';
           });
           btn.className = 'proj-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--card-border)] text-[var(--foreground)] whitespace-nowrap';
-          renderProjects(btn.dataset.filter);
+          renderProjects(btn.dataset.filter, true);
         });
       });
 
@@ -6077,8 +6160,11 @@
         });
       });
 
-      // Smooth Scroll Reveal Observer + Scroll Fallback (guarantees 0 hidden sections)
-      const revealEls = Array.from(document.querySelectorAll('.reveal'));
+      // Motion FX preference helper (never silently nuked by OS battery-saver)
+      var isMotionOff = () => document.documentElement.classList.contains('motion-off');
+
+      // Viewport-Accurate Scroll Reveal Observer + Dynamic Card Registration
+      const revealEls = [];
       const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -6086,17 +6172,35 @@
             revealObserver.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.01, rootMargin: '140px 0px 80px 0px' });
+      }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
 
-      revealEls.forEach(el => revealObserver.observe(el));
+      var registerReveal = (el) => {
+        if (!el || revealEls.includes(el)) return;
+        revealEls.push(el);
+        const vh = window.innerHeight || 800;
+        const r = el.getBoundingClientRect();
+        if (r.top <= vh * 0.90 && r.bottom >= -60) {
+          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-visible')));
+        } else {
+          revealObserver.observe(el);
+        }
+      };
+
+      document.querySelectorAll('.reveal').forEach(el => registerReveal(el));
 
       function revealVisibleElements() {
         const vh = window.innerHeight || 800;
-        for (let i = 0; i < revealEls.length; i++) {
+        for (let i = revealEls.length - 1; i >= 0; i--) {
           const el = revealEls[i];
+          if (!el.isConnected) {
+            revealObserver.unobserve(el);
+            revealEls.splice(i, 1);
+            continue;
+          }
           if (el.classList.contains('is-visible')) continue;
           const r = el.getBoundingClientRect();
-          if (r.top <= vh + 120 && r.bottom >= -120) {
+          // Reveal ONLY once element enters viewport (top <= 90% vh) or has been jumped past above
+          if (r.top <= vh * 0.90) {
             el.classList.add('is-visible');
             revealObserver.unobserve(el);
           }
@@ -6111,7 +6215,6 @@
       const timelineProgress = document.getElementById('timeline-progress');
       const navLinks = document.querySelectorAll('.nav-link');
       const sections = ['about', 'store', 'projects', 'journey', 'contact'].map(id => document.getElementById(id)).filter(Boolean);
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       function onScroll() {
         revealVisibleElements();
@@ -6120,9 +6223,9 @@
         if (scrollProgress) scrollProgress.style.transform = `scaleX(${Math.min(1, scrollTop / maxScroll)})`;
         if (siteHeader) siteHeader.classList.toggle('is-scrolled', scrollTop > 20);
 
-        if (heroParallaxWrap && !reducedMotion && window.innerWidth >= 1024 && scrollTop < 820) {
-          heroParallaxWrap.style.transform = `translate3d(0, ${(scrollTop * 0.045).toFixed(1)}px, 0)`;
-        } else if (heroParallaxWrap && (window.innerWidth < 1024 || reducedMotion)) {
+        if (heroParallaxWrap && !isMotionOff() && window.innerWidth >= 1024 && scrollTop < 880) {
+          heroParallaxWrap.style.transform = `translate3d(0, ${(scrollTop * 0.06).toFixed(1)}px, 0)`;
+        } else if (heroParallaxWrap && (window.innerWidth < 1024 || isMotionOff())) {
           heroParallaxWrap.style.transform = '';
         }
 
@@ -6143,7 +6246,7 @@
 
         if (timelineContainer && timelineProgress) {
           const r = timelineContainer.getBoundingClientRect();
-          const pct = Math.min(1, Math.max(0.18, (window.innerHeight * 0.65 - r.top) / Math.max(1, r.height)));
+          const pct = Math.min(1, Math.max(0.16, (window.innerHeight * 0.68 - r.top) / Math.max(1, r.height)));
           timelineProgress.style.transform = `scaleY(${pct.toFixed(3)})`;
         }
       }
@@ -6151,18 +6254,19 @@
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', revealVisibleElements, { passive: true });
       onScroll();
-      setTimeout(revealVisibleElements, 180);
 
-      // Animated KPI Stat Count-Up on Hero load
-      if (!reducedMotion) {
+      // Animated KPI Stat Count-Up (replayable cleanly after BotShield unlock)
+      var runKpiCountUp = () => {
+        if (isMotionOff()) return;
         document.querySelectorAll('[data-count-target]').forEach((el, idx) => {
-          const raw = (el.textContent || '').trim();
+          if (!el.dataset.rawVal) el.dataset.rawVal = (el.textContent || '').trim();
+          const raw = el.dataset.rawVal;
           const match = raw.match(/^(\d+)(.*)$/);
           if (!match) return;
           const target = parseInt(match[1], 10);
           const suffix = match[2] || '';
-          const duration = 950 + idx * 140;
-          const startTs = performance.now() + 180 + idx * 90;
+          const duration = 1050 + idx * 150;
+          const startTs = performance.now() + 140 + idx * 95;
           function stepCount(now) {
             if (now < startTs) { requestAnimationFrame(stepCount); return; }
             const t = Math.min(1, (now - startTs) / duration);
@@ -6175,11 +6279,32 @@
           el.textContent = `0${suffix}`;
           requestAnimationFrame(stepCount);
         });
-      }
+      };
+
+      runKpiCountUp();
+
+      // Replay full cinematic Hero + Orbital + Ambient entrance right after BotShield unlocks
+      var replayEntranceMotion = () => {
+        if (isMotionOff()) return;
+        document.querySelectorAll('.line-inner, .hero-fade-in').forEach(el => {
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+        runKpiCountUp();
+        if (typeof HeroKinetic !== 'undefined' && HeroKinetic) {
+          HeroKinetic.redraw();
+          if (HeroKinetic.burst) HeroKinetic.burst();
+        }
+        if (typeof AmbientFX !== 'undefined' && AmbientFX && AmbientFX.celebrate) {
+          AmbientFX.celebrate();
+        }
+        revealVisibleElements();
+      };
 
       // Tactile Click Ripple Burst on Primary, Emerald & Magnetic Buttons
       document.addEventListener('pointerdown', (e) => {
-        if (reducedMotion) return;
+        if (isMotionOff()) return;
         const btn = e.target.closest('.btn-primary-craft, .btn-emerald-craft');
         if (!btn || btn.disabled) return;
         const r = btn.getBoundingClientRect();
@@ -6202,8 +6327,9 @@
       let haloCurrX = haloTargetX;
       let haloCurrY = haloTargetY;
 
-      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion) {
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         window.addEventListener('pointermove', (e) => {
+          if (isMotionOff()) return;
           haloTargetX = e.clientX;
           haloTargetY = e.clientY;
           if (cursorHalo && !haloVisible) {
@@ -6213,9 +6339,9 @@
         }, { passive: true });
 
         (function animateHalo() {
-          haloCurrX += (haloTargetX - haloCurrX) * 0.11;
-          haloCurrY += (haloTargetY - haloCurrY) * 0.11;
-          if (cursorHalo && haloVisible) {
+          haloCurrX += (haloTargetX - haloCurrX) * 0.12;
+          haloCurrY += (haloTargetY - haloCurrY) * 0.12;
+          if (cursorHalo && haloVisible && !isMotionOff()) {
             cursorHalo.style.transform = `translate3d(${(haloCurrX - 220).toFixed(1)}px, ${(haloCurrY - 220).toFixed(1)}px, 0)`;
           }
           requestAnimationFrame(animateHalo);
@@ -6223,9 +6349,10 @@
 
         document.querySelectorAll('.btn-magnetic').forEach(btn => {
           btn.addEventListener('pointermove', (e) => {
+            if (isMotionOff()) return;
             const r = btn.getBoundingClientRect();
-            const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
-            const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+            const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+            const dy = (e.clientY - (r.top + r.height / 2)) * 0.20;
             btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
           });
           btn.addEventListener('pointerleave', () => {
@@ -6235,14 +6362,15 @@
 
         document.querySelectorAll('.bento-card').forEach(card => {
           card.addEventListener('pointermove', (e) => {
+            if (isMotionOff()) return;
             const r = card.getBoundingClientRect();
             const px = (e.clientX - r.left) / r.width;
             const py = (e.clientY - r.top) / r.height;
             card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
             card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-            const rotY = (px - 0.5) * 6.5;
-            const rotX = (0.5 - py) * 5.5;
-            card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+            const rotY = (px - 0.5) * 7.5;
+            const rotX = (0.5 - py) * 6.5;
+            card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-5px)`;
           }, { passive: true });
           card.addEventListener('pointerleave', () => {
             card.style.transform = '';
@@ -6250,53 +6378,75 @@
         });
       }
 
-      // 60fps Luminous Ember Constellation & Interactive Click Micro-Spark Field
-      (() => {
+      // 60fps Luminous Ember Constellation + Shooting Comets + Touch/Click Micro-Sparks
+      var AmbientFX = (() => {
         const canvas = document.getElementById('ambient-motion-canvas');
-        if (!canvas || reducedMotion) return;
+        if (!canvas) return { celebrate: () => {} };
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) return { celebrate: () => {} };
 
         let w = 0, h = 0, dpr = 1;
         let nodes = [];
         let sparks = [];
         let rings = [];
+        let comets = [];
         let pointer = { x: -9999, y: -9999, active: false };
         let lastScrollY = window.scrollY || 0;
+        let nextCometAt = performance.now() + 900;
         const accents = ['#FF5B37', '#10B981', '#F59E0B', '#38BDF8'];
 
         function buildNodes() {
-          const count = w < 640 ? 24 : w < 1100 ? 38 : 52;
+          const count = w < 640 ? 28 : w < 1100 ? 44 : 58;
           nodes = Array.from({ length: count }, (_, i) => ({
             x: Math.random() * w,
             y: Math.random() * h,
-            vx: (Math.random() - 0.5) * 0.38,
-            vy: (Math.random() - 0.5) * 0.38,
-            r: 1.3 + Math.random() * 1.8,
-            color: i % 2 === 0 ? accents[i % accents.length] : null,
-            phase: Math.random() * Math.PI * 2
+            vx: (Math.random() - 0.5) * 0.82,
+            vy: (Math.random() - 0.5) * 0.82,
+            r: 1.5 + Math.random() * 2.1,
+            color: i % 3 !== 2 ? accents[i % accents.length] : null,
+            phase: Math.random() * Math.PI * 2,
+            sway: 0.35 + Math.random() * 0.45
           }));
         }
 
-        function spawnClickBurst(x, y) {
+        function spawnComet() {
+          const fromLeft = Math.random() > 0.35;
+          const col = accents[Math.floor(Math.random() * accents.length)];
+          const speed = 5.5 + Math.random() * 3.8;
+          const ang = fromLeft ? (0.32 + Math.random() * 0.36) : (Math.PI - 0.32 - Math.random() * 0.36);
+          comets.push({
+            x: fromLeft ? -40 : w + 40,
+            y: Math.random() * h * 0.65,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            len: 76 + Math.random() * 64,
+            alpha: 0.92,
+            color: col
+          });
+          if (comets.length > 4) comets.shift();
+        }
+
+        function spawnClickBurst(x, y, power = 1) {
           const ringCol = accents[Math.floor(Math.random() * accents.length)];
-          rings.push({ x, y, r: 6, maxR: 58, alpha: 0.52, color: ringCol });
-          if (rings.length > 5) rings.shift();
-          for (let i = 0; i < 10; i++) {
-            const ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
-            const spd = 1.4 + Math.random() * 2.4;
+          rings.push({ x, y, r: 8, maxR: 68 * power, alpha: 0.65, color: ringCol });
+          rings.push({ x, y, r: 2, maxR: 42 * power, alpha: 0.48, color: accents[(Math.floor(Math.random() * 3) + 1) % accents.length] });
+          if (rings.length > 8) rings.splice(0, rings.length - 8);
+          const count = Math.round(14 * power);
+          for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.32;
+            const spd = (1.8 + Math.random() * 3.2) * power;
             sparks.push({
               x,
               y,
               vx: Math.cos(ang) * spd,
               vy: Math.sin(ang) * spd,
-              r: 1.4 + Math.random() * 1.6,
-              alpha: 0.85,
-              decay: 0.022 + Math.random() * 0.014,
+              r: 1.6 + Math.random() * 1.9,
+              alpha: 0.95,
+              decay: 0.019 + Math.random() * 0.013,
               color: accents[i % accents.length]
             });
           }
-          if (sparks.length > 64) sparks.splice(0, sparks.length - 64);
+          if (sparks.length > 96) sparks.splice(0, sparks.length - 96);
         }
 
         function resizeAmbient() {
@@ -6318,48 +6468,54 @@
         }, { passive: true });
         window.addEventListener('pointerleave', () => { pointer.active = false; });
         window.addEventListener('pointerdown', (e) => {
+          if (isMotionOff()) return;
           if (e.target && e.target.closest('input, textarea, select, #bot-shield-gate')) return;
-          spawnClickBurst(e.clientX, e.clientY);
+          spawnClickBurst(e.clientX, e.clientY, 1);
         }, { passive: true });
 
         function tickAmbient(ts) {
           requestAnimationFrame(tickAmbient);
-          if (document.hidden) return;
+          if (document.hidden || isMotionOff()) return;
           ctx.clearRect(0, 0, w, h);
 
+          if (ts >= nextCometAt) {
+            spawnComet();
+            nextCometAt = ts + 1700 + Math.random() * 1400;
+          }
+
           const currScroll = window.scrollY || 0;
-          const scrollDelta = (currScroll - lastScrollY) * 0.2;
+          const scrollDelta = Math.max(-26, Math.min(26, (currScroll - lastScrollY) * 0.28));
           lastScrollY = currScroll;
 
           const isLight = document.documentElement.classList.contains('light');
           const baseRgb = isLight ? '15, 23, 42' : '244, 247, 252';
-          const linkDist = w < 640 ? 102 : 134;
+          const linkDist = w < 640 ? 112 : 146;
+          const spanX = w + 32;
+          const spanY = h + 32;
 
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            n.x += n.vx;
-            n.y += n.vy - scrollDelta;
+            n.x += n.vx + Math.cos(ts * 0.0009 + n.phase) * 0.16 * n.sway;
+            n.y += n.vy - scrollDelta + Math.sin(ts * 0.0008 + n.phase) * 0.14 * n.sway;
 
             if (pointer.active) {
               const dx = pointer.x - n.x;
               const dy = pointer.y - n.y;
               const d2 = dx * dx + dy * dy;
-              if (d2 < 28000 && d2 > 400) {
+              if (d2 < 34000 && d2 > 400) {
                 const dist = Math.sqrt(d2);
-                const pull = (1 - dist / 168) * 0.05;
-                n.x += (dx / dist) * pull * 5;
-                n.y += (dy / dist) * pull * 5;
+                const pull = (1 - dist / 184) * 0.065;
+                n.x += (dx / dist) * pull * 5.8;
+                n.y += (dy / dist) * pull * 5.8;
               }
             }
 
-            if (n.x < -14) n.x = w + 14;
-            else if (n.x > w + 14) n.x = -14;
-            if (n.y < -14) n.y = h + 14;
-            else if (n.y > h + 14) n.y = -14;
+            if (n.x < -16 || n.x > w + 16) n.x = ((((n.x + 16) % spanX) + spanX) % spanX) - 16;
+            if (n.y < -16 || n.y > h + 16) n.y = ((((n.y + 16) % spanY) + spanY) % spanY) - 16;
           }
 
-          // Connect nearby nodes with crisp luminous filaments
-          ctx.lineWidth = 0.8;
+          // Connect nearby nodes with crisp luminous constellation filaments
+          ctx.lineWidth = 0.85;
           for (let i = 0; i < nodes.length; i++) {
             const a = nodes[i];
             for (let j = i + 1; j < nodes.length; j++) {
@@ -6368,7 +6524,7 @@
               const dy = a.y - b.y;
               const dist = Math.hypot(dx, dy);
               if (dist < linkDist) {
-                const alpha = (1 - dist / linkDist) * (isLight ? 0.095 : 0.13);
+                const alpha = (1 - dist / linkDist) * (isLight ? 0.12 : 0.16);
                 ctx.strokeStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
@@ -6379,8 +6535,8 @@
 
             if (pointer.active) {
               const pDist = Math.hypot(a.x - pointer.x, a.y - pointer.y);
-              if (pDist < 162) {
-                const alpha = (1 - pDist / 162) * (isLight ? 0.22 : 0.28);
+              if (pDist < 178) {
+                const alpha = (1 - pDist / 178) * (isLight ? 0.28 : 0.36);
                 ctx.strokeStyle = `rgba(255, 91, 55, ${alpha.toFixed(3)})`;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
@@ -6393,32 +6549,65 @@
           // Render softly breathing luminous ember particles
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            const pulse = 0.68 + 0.32 * Math.sin(ts * 0.002 + n.phase);
+            const pulse = 0.65 + 0.35 * Math.sin(ts * 0.0026 + n.phase);
             if (n.color) {
               ctx.beginPath();
-              ctx.arc(n.x, n.y, n.r * 3.1, 0, Math.PI * 2);
-              ctx.globalAlpha = (isLight ? 0.09 : 0.14) * pulse;
+              ctx.arc(n.x, n.y, n.r * 3.8, 0, Math.PI * 2);
+              ctx.globalAlpha = (isLight ? 0.12 : 0.19) * pulse;
               ctx.fillStyle = n.color;
               ctx.fill();
 
               ctx.beginPath();
               ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-              ctx.globalAlpha = (isLight ? 0.38 : 0.54) * pulse;
+              ctx.globalAlpha = (isLight ? 0.48 : 0.68) * pulse;
               ctx.fillStyle = n.color;
               ctx.fill();
             } else {
               ctx.beginPath();
               ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-              ctx.globalAlpha = (isLight ? 0.18 : 0.26) * pulse;
+              ctx.globalAlpha = (isLight ? 0.22 : 0.34) * pulse;
               ctx.fillStyle = `rgb(${baseRgb})`;
               ctx.fill();
             }
           }
 
-          // Render interactive click shockwave rings
+          // Render graceful diagonal shooting luminous comets
+          for (let i = comets.length - 1; i >= 0; i--) {
+            const c = comets[i];
+            c.x += c.vx;
+            c.y += c.vy;
+            c.alpha -= 0.0075;
+            if (c.alpha <= 0 || c.x < -180 || c.x > w + 180 || c.y > h + 180) {
+              comets.splice(i, 1);
+              continue;
+            }
+            const mag = Math.hypot(c.vx, c.vy) || 1;
+            const tx = c.x - (c.vx / mag) * c.len;
+            const ty = c.y - (c.vy / mag) * c.len;
+            const g = ctx.createLinearGradient(c.x, c.y, tx, ty);
+            g.addColorStop(0, c.color);
+            g.addColorStop(1, 'transparent');
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, c.alpha * (isLight ? 0.55 : 0.78));
+            ctx.strokeStyle = g;
+            ctx.lineWidth = 2.1;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 2.4, 0, Math.PI * 2);
+            ctx.fillStyle = isLight ? c.color : '#FFFFFF';
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Render interactive click & touch shockwave rings
           for (let i = rings.length - 1; i >= 0; i--) {
             const rg = rings[i];
-            rg.r += 2.2;
+            rg.r += 2.5;
             rg.alpha -= 0.022;
             if (rg.alpha <= 0 || rg.r >= rg.maxR) {
               rings.splice(i, 1);
@@ -6426,13 +6615,13 @@
             }
             ctx.beginPath();
             ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-            ctx.globalAlpha = Math.max(0, rg.alpha * (isLight ? 0.65 : 0.85));
+            ctx.globalAlpha = Math.max(0, rg.alpha * (isLight ? 0.72 : 0.92));
             ctx.strokeStyle = rg.color;
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 1.6;
             ctx.stroke();
           }
 
-          // Render interactive click micro-sparks
+          // Render interactive click & touch micro-sparks
           for (let i = sparks.length - 1; i >= 0; i--) {
             const sp = sparks[i];
             sp.x += sp.vx;
@@ -6446,7 +6635,7 @@
             }
             ctx.beginPath();
             ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-            ctx.globalAlpha = Math.max(0, sp.alpha * (isLight ? 0.72 : 0.92));
+            ctx.globalAlpha = Math.max(0, sp.alpha * (isLight ? 0.78 : 0.95));
             ctx.fillStyle = sp.color;
             ctx.fill();
           }
@@ -6454,6 +6643,12 @@
         }
 
         requestAnimationFrame(tickAmbient);
+        return {
+          celebrate: () => {
+            spawnClickBurst(w * 0.5, h * 0.42, 1.5);
+            spawnComet();
+          }
+        };
       })();
 
       /* =========================================================================
@@ -8019,9 +8214,9 @@
             }
 
             return `
-              <article class="store-card editorial-surface ${washClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}" style="animation-delay:${idx * 65}ms;">
+              <article class="store-card reveal editorial-surface ${washClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}" style="transition-delay:${idx * 95}ms;">
                 <div class="space-y-3.5">
-                  <div class="w-12 h-1 rounded-full" style="background:${catColor};"></div>
+                  <div class="w-16 h-1 rounded-full accent-beam" style="background:linear-gradient(90deg,${catColor},rgba(255,255,255,0.65),${catColor});"></div>
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2">
                       <span class="px-2.5 py-0.5 rounded-lg font-semibold text-white" style="background-color:${catColor};">${catLabel}</span>
@@ -8064,23 +8259,25 @@
           grid.querySelectorAll('[data-buy-prod]').forEach(btn => {
             btn.addEventListener('click', () => handleProductAction(btn.dataset.buyProd));
           });
-          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            grid.querySelectorAll('.store-card').forEach(card => {
+          grid.querySelectorAll('.store-card').forEach(card => {
+            if (typeof registerReveal === 'function') registerReveal(card);
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
               card.addEventListener('pointermove', (e) => {
+                if (typeof isMotionOff === 'function' && isMotionOff()) return;
                 const r = card.getBoundingClientRect();
                 const px = (e.clientX - r.left) / r.width;
                 const py = (e.clientY - r.top) / r.height;
                 card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
                 card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-                const rotY = (px - 0.5) * 5.5;
-                const rotX = (0.5 - py) * 4.5;
-                card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+                const rotY = (px - 0.5) * 6.5;
+                const rotX = (0.5 - py) * 5.5;
+                card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-5px)`;
               }, { passive: true });
               card.addEventListener('pointerleave', () => {
                 card.style.transform = '';
               });
-            });
-          }
+            }
+          });
         }
 
         document.querySelectorAll('.store-filter').forEach(btn => {
@@ -9635,6 +9832,7 @@
           setTimeout(() => {
             document.body.classList.remove('bot-gate-locked');
             if (gate) gate.classList.add('is-passed');
+            if (typeof replayEntranceMotion === 'function') replayEntranceMotion();
             setTimeout(() => {
               if (gate) gate.classList.add('is-gone');
               if (typeof HeroKinetic !== 'undefined' && HeroKinetic) HeroKinetic.redraw();
@@ -9856,7 +10054,9 @@
       });
 
       // Live Theme Change Synchronization (Host Antigravity themechange + class observer)
+      let lastThemeSig = `${document.documentElement.classList.contains('light') ? 'light' : 'dark'}|${document.documentElement.getAttribute('style') || ''}`;
       function syncTheme() {
+        lastThemeSig = `${document.documentElement.classList.contains('light') ? 'light' : 'dark'}|${document.documentElement.getAttribute('style') || ''}`;
         PALETTE = getCanvasPalette();
         if (HeroKinetic) HeroKinetic.redraw();
         if (StoreUI) StoreUI.render();
@@ -9864,7 +10064,10 @@
       }
 
       window.addEventListener('themechange', syncTheme);
-      const themeObserver = new MutationObserver(syncTheme);
+      const themeObserver = new MutationObserver(() => {
+        const nextSig = `${document.documentElement.classList.contains('light') ? 'light' : 'dark'}|${document.documentElement.getAttribute('style') || ''}`;
+        if (nextSig !== lastThemeSig) syncTheme();
+      });
       themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 
       // Redraw charts cleanly on resize
