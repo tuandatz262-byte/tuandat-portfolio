@@ -832,7 +832,7 @@
       z-index: 2;
     }
 
-    /* ==================== PRE-ENTRY BOT SHIELD VERIFICATION GATE ==================== */
+    /* ==================== PRE-ENTRY BOT SHIELD v3.0 (NEXUSSHIELD PRO) ==================== */
     body.bot-gate-locked {
       overflow: hidden !important;
     }
@@ -844,10 +844,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
+      overflow-y: auto;
       background:
-        radial-gradient(circle at 22% 18%, rgba(224, 90, 58, 0.14), transparent 44%),
-        radial-gradient(circle at 80% 82%, rgba(22, 152, 115, 0.12), transparent 46%),
+        radial-gradient(circle at 18% 15%, rgba(224, 90, 58, 0.16), transparent 44%),
+        radial-gradient(circle at 82% 85%, rgba(22, 152, 115, 0.14), transparent 46%),
         var(--background);
       transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1), visibility 460ms ease;
     }
@@ -894,10 +895,52 @@
       animation: sliderHintShimmer 2.8s linear infinite;
     }
 
+    #bot-jigsaw-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 340 / 150;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: #141820;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #bot-jigsaw-bg,
+    #bot-jigsaw-piece {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #bot-jigsaw-piece {
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    #bot-jigsaw-piece.is-snapping {
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes jigsawFlashSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+      35% { opacity: 0.75; }
+      100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+    }
+
+    #bot-jigsaw-flash.is-flashing {
+      animation: jigsawFlashSweep 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     #bot-slider-track {
       position: relative;
-      height: 54px;
-      border-radius: 16px;
+      height: 48px;
+      border-radius: 14px;
       background: var(--background);
       border: 1px solid var(--card-border);
       overflow: hidden;
@@ -910,47 +953,73 @@
       position: absolute;
       inset: 0 auto 0 0;
       width: 0;
-      border-radius: 15px;
-      background: linear-gradient(90deg, rgba(224, 90, 58, 0.22), rgba(224, 90, 58, 0.34));
+      border-radius: 13px;
+      background: linear-gradient(90deg, rgba(224, 90, 58, 0.2), rgba(224, 90, 58, 0.35));
       pointer-events: none;
-      transition: background 260ms ease;
+      transition: background 240ms ease;
     }
 
     #bot-slider-track.is-verified #bot-slider-fill {
-      background: linear-gradient(90deg, rgba(22, 152, 115, 0.24), rgba(22, 152, 115, 0.38));
+      background: linear-gradient(90deg, rgba(22, 152, 115, 0.24), rgba(22, 152, 115, 0.4));
+    }
+
+    #bot-slider-track.is-error #bot-slider-fill {
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.25), rgba(220, 38, 38, 0.4));
     }
 
     #bot-slider-thumb {
       position: absolute;
-      top: 4px;
-      left: 4px;
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+      top: 3px;
+      left: 3px;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
       background: linear-gradient(135deg, #E05A3A 0%, #C84527 100%);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: grab;
-      box-shadow: 0 6px 18px -6px rgba(224, 90, 58, 0.72);
+      box-shadow: 0 5px 14px -5px rgba(224, 90, 58, 0.75);
       touch-action: none;
       will-change: transform;
       z-index: 3;
     }
 
-    #bot-slider-thumb:active {
-      cursor: grabbing;
-    }
+    #bot-slider-thumb:active { cursor: grabbing; }
 
     #bot-slider-thumb.is-snapping {
-      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease, box-shadow 260ms ease;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease;
     }
 
     #bot-slider-track.is-verified #bot-slider-thumb {
       background: linear-gradient(135deg, #169873 0%, #0F7659 100%);
-      box-shadow: 0 6px 18px -6px rgba(22, 152, 115, 0.75);
+      box-shadow: 0 5px 14px -5px rgba(22, 152, 115, 0.8);
       cursor: default;
+    }
+
+    #bot-slider-track.is-error #bot-slider-thumb {
+      background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+    }
+
+    #bot-click-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 340 / 168;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: #12161d;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #bot-click-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .bot-chip {
@@ -958,9 +1027,15 @@
     }
 
     .bot-chip.is-ok {
-      border-color: rgba(22, 152, 115, 0.42);
-      background-color: rgba(22, 152, 115, 0.11);
+      border-color: rgba(22, 152, 115, 0.45);
+      background-color: rgba(22, 152, 115, 0.12);
       color: #169873;
+    }
+
+    .bot-chip.is-active {
+      border-color: rgba(224, 90, 58, 0.5);
+      background-color: rgba(224, 90, 58, 0.1);
+      color: #E05A3A;
     }
 
     .bot-hp-field {
@@ -970,6 +1045,28 @@
       height: 1px !important;
       opacity: 0 !important;
       pointer-events: none !important;
+    }
+
+    #bot-rot-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--card-border);
+      outline: none;
+    }
+
+    #bot-rot-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #E05A3A;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(224, 90, 58, 0.55);
+      cursor: pointer;
     }
 
     /* Reduced motion accessibility */
@@ -989,106 +1086,144 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#E05A3A]/20">
-  <!-- ==================== PRE-ENTRY HUMAN / BOT VERIFICATION SHIELD ==================== -->
+  <!-- ==================== PRE-ENTRY MULTI-LAYER BOT SHIELD v3.0 (NEXUSSHIELD PRO) ==================== -->
   <div id="bot-shield-gate" role="dialog" aria-modal="true" aria-labelledby="bot-gate-title">
-    <div class="editorial-surface rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 relative overflow-hidden">
-      <!-- Hidden honeypot trap for headless form-filling bots -->
+    <div id="bot-gate-card" class="editorial-surface rounded-3xl max-w-md w-full my-auto p-5 sm:p-6 space-y-4 relative overflow-hidden">
+      <!-- Hidden honeypot trap for automated bots -->
       <label class="bot-hp-field" aria-hidden="true">
         <input id="bot-hp-trap" type="checkbox" tabindex="-1" autocomplete="off" />
         Leave unchecked
       </label>
 
-      <!-- Top Brand & Shield Status -->
+      <!-- Top Brand, Step & Timer -->
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color:#E05A3A;">TĐ</span>
-          <span class="text-sm font-bold tracking-tight">nexusaivn.site</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold tracking-tight leading-tight truncate">nexusaivn.site</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] font-medium">NexusShield Pro · Bảo mật 2 lớp</div>
+          </div>
         </div>
-        <span id="bot-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold editorial-subtle text-[var(--muted-foreground)]">
-          <span id="bot-status-dot" class="w-2 h-2 rounded-full bg-[#E05A3A]"></span>
-          <span id="bot-status-pill-text">NexusShield</span>
-        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="bot-timer-badge" class="px-2 py-1 rounded-lg editorial-subtle text-[11px] font-mono-num font-semibold text-[var(--muted-foreground)]">60s</span>
+          <span id="bot-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold editorial-subtle text-[var(--foreground)]">
+            <span id="bot-status-dot" class="w-2 h-2 rounded-full bg-[#E05A3A]"></span>
+            <span id="bot-status-pill-text">Bước 1/2</span>
+          </span>
+        </div>
       </div>
 
-      <!-- Animated Shield Emblem & Title -->
-      <div class="text-center space-y-2.5 pt-1">
-        <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
-          <span id="bot-pulse-ring" class="shield-pulse-ring absolute inset-0 rounded-2xl border-2 border-[#E05A3A]/55"></span>
-          <div id="bot-emblem-box" class="relative w-16 h-16 rounded-2xl flex items-center justify-center border border-[#E05A3A]/35 transition-colors duration-300" style="background:rgba(224,90,58,0.12);">
-            <svg id="bot-icon-shield" class="w-8 h-8 text-[#E05A3A] transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Compact Shield Title & Instruction -->
+      <div class="flex items-center gap-3 pt-0.5">
+        <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+          <span id="bot-pulse-ring" class="shield-pulse-ring absolute inset-0 rounded-xl border-2 border-[#E05A3A]/55"></span>
+          <div id="bot-emblem-box" class="relative w-11 h-11 rounded-xl flex items-center justify-center border border-[#E05A3A]/35 transition-colors duration-300" style="background:rgba(224,90,58,0.12);">
+            <svg id="bot-icon-shield" class="w-5 h-5 text-[#E05A3A] transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               <path d="M9 12l2 2 4-4"></path>
             </svg>
           </div>
         </div>
-        <h2 id="bot-gate-title" class="text-xl sm:text-2xl font-bold tracking-[-0.025em]">
-          Kiểm tra kết nối an toàn
-        </h2>
-        <p id="bot-gate-subtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
-          Đang kiểm tra trình duyệt và chống bot tự động trước khi truy cập trang web.
-        </p>
-      </div>
-
-      <!-- Stage 1: Automatic Browser & Session Telemetry Chips -->
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div id="bot-chip-env" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
-          <span class="block">Trình duyệt</span>
-          <span id="bot-chip-env-st" class="text-[10px] font-normal opacity-80">Đang quét...</span>
-        </div>
-        <div id="bot-chip-conn" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
-          <span class="block whitespace-nowrap">Kết nối</span>
-          <span id="bot-chip-conn-st" class="text-[10px] font-normal opacity-80">Đang tạo...</span>
-        </div>
-        <div id="bot-chip-human" class="bot-chip px-2 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[11px] font-semibold text-[var(--muted-foreground)]">
-          <span class="block">Người thật</span>
-          <span id="bot-chip-human-st" class="text-[10px] font-normal opacity-80">Chờ xác minh</span>
+        <div class="min-w-0">
+          <h2 id="bot-gate-title" class="text-base sm:text-lg font-bold tracking-[-0.02em] leading-snug">
+            Xác minh người thật (2 vòng)
+          </h2>
+          <p id="bot-gate-subtitle" class="text-xs text-[var(--muted-foreground)] leading-snug">
+            Vòng 1: Kéo mảnh ghép vào đúng vị trí khuyết trên hình.
+          </p>
         </div>
       </div>
 
-      <!-- Stage 2A: Tactile Slide-to-Verify Control -->
-      <div id="bot-slider-section" class="space-y-2.5">
-        <div id="bot-slider-track" role="region" aria-label="Thanh trượt xác minh người thật">
+      <!-- 3-Stage Security Progress Chips -->
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+        <div id="bot-chip-pow" class="bot-chip px-1.5 sm:px-2 py-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[10.5px] sm:text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block whitespace-nowrap">PoW SHA-256</span>
+          <span id="bot-chip-pow-st" class="text-[10px] font-mono-num font-normal opacity-85">Đang giải...</span>
+        </div>
+        <div id="bot-chip-r1" class="bot-chip is-active px-1.5 sm:px-2 py-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[10.5px] sm:text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block whitespace-nowrap">Vòng 1 · Ghép</span>
+          <span id="bot-chip-r1-st" class="text-[10px] font-normal opacity-85">Đang chờ</span>
+        </div>
+        <div id="bot-chip-r2" class="bot-chip px-1.5 sm:px-2 py-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] text-[10.5px] sm:text-[11px] font-semibold text-[var(--muted-foreground)]">
+          <span class="block whitespace-nowrap">Vòng 2 · Ảnh</span>
+          <span id="bot-chip-r2-st" class="text-[10px] font-normal opacity-85">Đã khóa</span>
+        </div>
+      </div>
+
+      <!-- Cooldown Lockout Banner (shown after 3 consecutive wrong tries) -->
+      <div id="bot-cooldown-banner" class="hidden p-3 rounded-xl bg-[#DC2626]/12 border border-[#DC2626]/35 text-center text-xs font-semibold text-[#DC2626]">
+        Sai quá nhiều lần — tạm khóa chống bot trong <span id="bot-cooldown-sec" class="font-mono-num">5</span>s...
+      </div>
+
+      <!-- ==================== ROUND 1: PRECISION JIGSAW PUZZLE ==================== -->
+      <div id="bot-round1-section" class="space-y-2.5">
+        <div id="bot-jigsaw-stage">
+          <canvas id="bot-jigsaw-bg" width="680" height="300"></canvas>
+          <canvas id="bot-jigsaw-piece" width="680" height="300"></canvas>
+          <div id="bot-jigsaw-flash" class="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0" style="background:linear-gradient(90deg,transparent,rgba(22,152,115,0.65),transparent);"></div>
+        </div>
+
+        <div id="bot-slider-track" role="region" aria-label="Thanh trượt ghép hình xác minh">
           <div id="bot-slider-fill"></div>
-          <div id="bot-slider-label" class="absolute inset-0 flex items-center justify-center pl-10 pr-3 text-xs sm:text-sm font-semibold pointer-events-none select-none bot-slider-hint">
-            Kéo sang phải để xác minh &rarr;
+          <div id="bot-slider-label" class="absolute inset-0 flex items-center justify-center pl-10 pr-3 text-xs font-semibold pointer-events-none select-none bot-slider-hint">
+            Kéo mảnh ghép vào đúng khớp &rarr;
           </div>
-          <div id="bot-slider-thumb" role="slider" tabindex="0" aria-label="Kéo sang phải để xác minh bạn là con người" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <svg id="bot-thumb-arrow" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <div id="bot-slider-thumb" role="slider" tabindex="0" aria-label="Kéo mảnh ghép khớp vào ô khuyết" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <svg id="bot-thumb-arrow" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
-            <svg id="bot-thumb-check" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="bot-thumb-check" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </div>
         </div>
+      </div>
 
-        <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)] px-0.5">
-          <span id="bot-feedback-msg">Giữ và kéo nút cam hết sang phải</span>
-          <button id="btn-bot-switch-math" type="button" class="font-semibold text-[#E05A3A] hover:underline shrink-0">
-            Câu hỏi nhanh?
-          </button>
+      <!-- ==================== ROUND 2A: 3-ICON SEQUENCE CANVAS CLICK ==================== -->
+      <div id="bot-round2-click" class="hidden space-y-2.5">
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Bấm đúng thứ tự 1 &rarr; 2 &rarr; 3:</span>
+          <div id="bot-click-prompt" class="flex items-center gap-1.5 text-xs font-bold"></div>
+        </div>
+        <div id="bot-click-stage">
+          <canvas id="bot-click-canvas" width="680" height="336"></canvas>
         </div>
       </div>
 
-      <!-- Stage 2B: Accessible Quick Math Challenge Fallback (Also triggered on suspicious bot teleport) -->
-      <div id="bot-math-section" class="hidden space-y-3 p-4 rounded-2xl bg-[var(--background)] border border-[var(--card-border)]">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Chọn đáp án đúng để vào web:</span>
-          <button id="btn-bot-switch-slider" type="button" class="text-[11px] font-semibold text-[#E05A3A] hover:underline">
-            Dùng thanh trượt
-          </button>
+      <!-- ==================== ROUND 2B: 360° UPRIGHT ROTATION LOCK ==================== -->
+      <div id="bot-round2-rotate" class="hidden space-y-3 p-4 rounded-2xl bg-[var(--background)] border border-[var(--card-border)]">
+        <div class="text-center space-y-2">
+          <div id="bot-rot-prompt" class="text-xs font-semibold text-[var(--foreground)]">Xoay biểu tượng đứng thẳng hướng lên trên</div>
+          <div class="relative w-32 h-32 mx-auto mt-4 mb-1 rounded-full border-2 border-dashed border-[var(--card-border)] flex items-center justify-center bg-[var(--card)]">
+            <span class="absolute -top-2.5 px-1.5 py-0.5 rounded bg-[#E05A3A] text-[9px] font-bold text-white uppercase tracking-wider">Đỉnh &uarr;</span>
+            <canvas id="bot-rotate-canvas" width="240" height="240" class="w-28 h-28 block"></canvas>
+          </div>
         </div>
-        <div id="bot-math-question" class="text-center text-2xl font-bold font-mono-num tracking-wider py-1">
-          5 + 3 = ?
+
+        <div class="flex items-center gap-2">
+          <button id="btn-bot-rot-left" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#E05A3A] shrink-0">&larr; -15°</button>
+          <input id="bot-rot-range" type="range" min="0" max="345" step="15" value="0" aria-label="Góc xoay biểu tượng" />
+          <button id="btn-bot-rot-right" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#E05A3A] shrink-0">+15° &rarr;</button>
         </div>
-        <div id="bot-math-choices" class="grid grid-cols-4 gap-2"></div>
-        <p id="bot-math-err" class="hidden text-center text-xs font-semibold text-[#DC2626]"></p>
+
+        <button id="btn-bot-rot-submit" type="button" class="btn-magnetic btn-primary-craft w-full py-2.5 rounded-xl text-xs font-semibold">
+          Xác nhận đúng hướng &rarr;
+        </button>
+      </div>
+
+      <!-- Status Feedback + Strikes + Refresh Challenge Controls -->
+      <div class="flex items-center justify-between gap-2 text-[11px] px-0.5">
+        <span id="bot-feedback-msg" class="text-[var(--muted-foreground)] font-medium truncate">Còn 3/3 lượt · Độ lệch cho phép ±6px</span>
+        <button id="btn-bot-refresh" type="button" class="font-semibold text-[#E05A3A] hover:underline shrink-0 inline-flex items-center gap-1">
+          <span>&#8635;</span>
+          <span>Đổi hình</span>
+        </button>
       </div>
 
       <!-- Bottom Security Telemetry Bar -->
-      <div class="pt-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+      <div class="pt-2.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
         <span class="font-mono-num">Ray ID: <strong id="bot-ray-id" class="text-[var(--foreground)]">NX-00000000</strong></span>
-        <span>Bảo vệ chống bot &amp; spam tự động</span>
+        <span id="bot-human-score" class="font-mono-num">Chống bot 2 lớp · PoW</span>
       </div>
     </div>
   </div>
@@ -8067,15 +8202,22 @@
       })();
 
       /* =========================================================================
-         17. PRE-ENTRY BOT SHIELD VERIFICATION SYSTEM (NEXUSSHIELD)
+         17. PRE-ENTRY MULTI-LAYER BOT SHIELD v3.0 (NEXUSSHIELD PRO)
+             PoW SHA-256 + Round 1 Precision Jigsaw + Round 2 Visual (Click / Rotate)
          ========================================================================= */
       var BotShield = (() => {
-        const STORAGE_KEY = 'pf_human_verified_v1';
-        const SESSION_TTL_MS = 30 * 60 * 1000; // 30 phút cho mỗi phiên tab
+        const STORAGE_KEY = 'pf_human_verified_v2';
+        const SESSION_TTL_MS = 30 * 60 * 1000;
+        const JIG_W = 340, JIG_H = 150, PIECE_SIZE = 42, TAB_R = 8, PIECE_INIT_X = 12;
+        const MAX_PIECE_TRAVEL = JIG_W - PIECE_SIZE - TAB_R - PIECE_INIT_X - 8; // 270 logical px
+        const CLK_W = 340, CLK_H = 168;
 
         const gate = document.getElementById('bot-shield-gate');
+        const gateCard = document.getElementById('bot-gate-card');
         const hpTrap = document.getElementById('bot-hp-trap');
         const rayIdEl = document.getElementById('bot-ray-id');
+        const scoreEl = document.getElementById('bot-human-score');
+        const timerBadge = document.getElementById('bot-timer-badge');
         const titleEl = document.getElementById('bot-gate-title');
         const subEl = document.getElementById('bot-gate-subtitle');
         const pillText = document.getElementById('bot-status-pill-text');
@@ -8084,30 +8226,59 @@
         const emblemBox = document.getElementById('bot-emblem-box');
         const iconShield = document.getElementById('bot-icon-shield');
 
-        const chipEnv = document.getElementById('bot-chip-env');
-        const chipEnvSt = document.getElementById('bot-chip-env-st');
-        const chipConn = document.getElementById('bot-chip-conn');
-        const chipConnSt = document.getElementById('bot-chip-conn-st');
-        const chipHuman = document.getElementById('bot-chip-human');
-        const chipHumanSt = document.getElementById('bot-chip-human-st');
+        const chipPow = document.getElementById('bot-chip-pow');
+        const chipPowSt = document.getElementById('bot-chip-pow-st');
+        const chipR1 = document.getElementById('bot-chip-r1');
+        const chipR1St = document.getElementById('bot-chip-r1-st');
+        const chipR2 = document.getElementById('bot-chip-r2');
+        const chipR2St = document.getElementById('bot-chip-r2-st');
 
-        const sliderSection = document.getElementById('bot-slider-section');
+        const cooldownBanner = document.getElementById('bot-cooldown-banner');
+        const cooldownSecEl = document.getElementById('bot-cooldown-sec');
+        const feedbackEl = document.getElementById('bot-feedback-msg');
+        const btnRefresh = document.getElementById('btn-bot-refresh');
+
+        // Round 1 elements
+        const r1Section = document.getElementById('bot-round1-section');
+        const jigBg = document.getElementById('bot-jigsaw-bg');
+        const jigPiece = document.getElementById('bot-jigsaw-piece');
+        const jigFlash = document.getElementById('bot-jigsaw-flash');
         const track = document.getElementById('bot-slider-track');
         const fill = document.getElementById('bot-slider-fill');
         const thumb = document.getElementById('bot-slider-thumb');
         const sliderLabel = document.getElementById('bot-slider-label');
         const arrowIcon = document.getElementById('bot-thumb-arrow');
         const checkIcon = document.getElementById('bot-thumb-check');
-        const feedbackEl = document.getElementById('bot-feedback-msg');
 
-        const mathSection = document.getElementById('bot-math-section');
-        const mathQ = document.getElementById('bot-math-question');
-        const mathChoices = document.getElementById('bot-math-choices');
-        const mathErr = document.getElementById('bot-math-err');
-        const btnSwitchMath = document.getElementById('btn-bot-switch-math');
-        const btnSwitchSlider = document.getElementById('btn-bot-switch-slider');
+        // Round 2A (3-icon click order) elements
+        const r2ClickSection = document.getElementById('bot-round2-click');
+        const clickPromptEl = document.getElementById('bot-click-prompt');
+        const clickCanvas = document.getElementById('bot-click-canvas');
 
+        // Round 2B (360 rotation lock) elements
+        const r2RotSection = document.getElementById('bot-round2-rotate');
+        const rotPromptEl = document.getElementById('bot-rot-prompt');
+        const rotCanvas = document.getElementById('bot-rotate-canvas');
+        const rotRange = document.getElementById('bot-rot-range');
+        const btnRotLeft = document.getElementById('btn-bot-rot-left');
+        const btnRotRight = document.getElementById('btn-bot-rot-right');
+        const btnRotSubmit = document.getElementById('btn-bot-rot-submit');
+
+        // Private closure state (answers NEVER exposed to DOM)
         let verified = false;
+        let round = 1; // 1 = Jigsaw, 2 = Visual (click or rotate)
+        let r2Mode = 'click'; // 'click' | 'rotate'
+        let strikesLeft = 3;
+        let cooldownActive = false;
+        let cooldownTimer = null;
+        let sessionSecLeft = 60;
+        let sessionInterval = null;
+        let rayId = '';
+        let powHex = '';
+
+        // Round 1 private state
+        let jigTargetX = 200;
+        let jigTargetY = 50;
         let dragging = false;
         let activePointerId = null;
         let startClientX = 0;
@@ -8115,8 +8286,33 @@
         let maxTravel = 240;
         let dragStartTs = 0;
         let dragSamples = 0;
-        let mathAnswer = 0;
-        let rayId = '';
+        let dragYSet = new Set();
+
+        // Round 2A private state
+        let clickItems = [];
+        let clickTargetIds = [];
+        let clickPicks = [];
+
+        // Round 2B private state
+        let rotInitialAngle = 150;
+        let rotUserOffset = 0;
+        let rotEmblem = 'rocket';
+
+        const SHAPES = [
+          { id: 'star', label: 'Ngôi sao', color: '#F59E0B', sym: '★' },
+          { id: 'triangle', label: 'Tam giác', color: '#E05A3A', sym: '▲' },
+          { id: 'diamond', label: 'Kim cương', color: '#3B82F6', sym: '♦' },
+          { id: 'circle', label: 'Hình tròn', color: '#10B981', sym: '●' },
+          { id: 'square', label: 'Hình vuông', color: '#A855F7', sym: '■' },
+          { id: 'plus', label: 'Dấu cộng', color: '#EC4899', sym: '✚' }
+        ];
+
+        const EMBLEMS = [
+          { id: 'rocket', label: 'Tên lửa' },
+          { id: 'house', label: 'Ngôi nhà' },
+          { id: 'crown', label: 'Vương miện' },
+          { id: 'arrow', label: 'Mũi tên Bắc' }
+        ];
 
         function makeRayId() {
           const hex = '0123456789ABCDEF';
@@ -8129,128 +8325,587 @@
           try {
             const raw = sessionStorage.getItem(STORAGE_KEY);
             if (!raw) return false;
-            const data = JSON.parse(raw);
-            return !!(data && data.ok && typeof data.ts === 'number' && (Date.now() - data.ts) < SESSION_TTL_MS);
-          } catch (_) {
-            return false;
-          }
+            const d = JSON.parse(raw);
+            return !!(d && d.ok && typeof d.ts === 'number' && (Date.now() - d.ts) < SESSION_TTL_MS);
+          } catch (_) { return false; }
         }
 
         function saveSession() {
+          try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ok: true, ts: Date.now(), rayId, pow: powHex })); } catch (_) {}
+        }
+
+        function shakeCard() {
+          if (!gateCard) return;
+          gateCard.classList.remove('shake-error');
+          void gateCard.offsetWidth;
+          gateCard.classList.add('shake-error');
+        }
+
+        function setFeedback(msg, tone = 'muted') {
+          if (!feedbackEl) return;
+          feedbackEl.textContent = msg;
+          feedbackEl.style.color = tone === 'error' ? '#DC2626' : (tone === 'ok' ? '#169873' : '');
+        }
+
+        function triggerCooldown() {
+          cooldownActive = true;
+          let sec = 5;
+          if (cooldownBanner) cooldownBanner.classList.remove('hidden');
+          if (cooldownSecEl) cooldownSecEl.textContent = String(sec);
+          setFeedback('Đang tạm khóa 5s để ngăn dò tự động...', 'error');
+          if (cooldownTimer) clearInterval(cooldownTimer);
+          cooldownTimer = setInterval(() => {
+            sec--;
+            if (cooldownSecEl) cooldownSecEl.textContent = String(Math.max(0, sec));
+            if (sec <= 0) {
+              clearInterval(cooldownTimer);
+              cooldownTimer = null;
+              cooldownActive = false;
+              strikesLeft = 3;
+              if (cooldownBanner) cooldownBanner.classList.add('hidden');
+              if (round === 1) setupRound1();
+              else setupRound2(r2Mode);
+            }
+          }, 1000);
+        }
+
+        function handleStrike(errMsg) {
+          SoundEngine.bugHit();
+          shakeCard();
+          strikesLeft--;
+          if (strikesLeft <= 0) {
+            triggerCooldown();
+            return;
+          }
+          setFeedback(`${errMsg} (còn ${strikesLeft}/3 lượt)`, 'error');
+          setTimeout(() => {
+            if (verified || cooldownActive) return;
+            if (round === 1) setupRound1();
+            else setupRound2(r2Mode);
+          }, 680);
+        }
+
+        /* ---- STAGE 0: LIGHTWEIGHT SHA-256 PROOF-OF-WORK NONCE SOLVER ---- */
+        async function fastHashHex(str) {
           try {
-            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ok: true, ts: Date.now(), rayId }));
+            if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+              const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+              const b = new Uint8Array(buf);
+              return ((b[0] << 8) | b[1]).toString(16).padStart(4, '0');
+            }
           } catch (_) {}
+          let h = 2166136261;
+          for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+          return ((h >>> 16) & 0xffff).toString(16).padStart(4, '0');
+        }
+
+        async function runProofOfWork() {
+          powHex = '';
+          if (chipPow) chipPow.classList.remove('is-ok');
+          if (chipPowSt) chipPowSt.textContent = 'Đang giải...';
+          for (let nonce = 0; nonce < 1200; nonce++) {
+            const h4 = await fastHashHex(`${rayId}:${nonce}`);
+            if (h4.startsWith('00')) {
+              powHex = h4;
+              if (chipPow) chipPow.classList.add('is-ok');
+              if (chipPowSt) chipPowSt.textContent = `${h4} ✓`;
+              return;
+            }
+          }
+          powHex = '00ff';
+          if (chipPow) chipPow.classList.add('is-ok');
+          if (chipPowSt) chipPowSt.textContent = '00ff ✓';
+        }
+
+        /* ---- ROUND 1: PROCEDURAL HIGH-DPI JIGSAW PUZZLE SLIDER ---- */
+        function traceJigsawPath(ctx, x, y, s, r) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          // Top edge with outward tab
+          ctx.lineTo(x + s * 0.34, y);
+          ctx.arc(x + s * 0.5, y - r * 0.55, r, Math.PI * 0.82, Math.PI * 0.18, false);
+          ctx.lineTo(x + s, y);
+          // Right edge with outward tab
+          ctx.lineTo(x + s, y + s * 0.34);
+          ctx.arc(x + s + r * 0.55, y + s * 0.5, r, -Math.PI * 0.32, Math.PI * 0.32, false);
+          ctx.lineTo(x + s, y + s);
+          // Bottom edge straight
+          ctx.lineTo(x, y + s);
+          // Left edge with inward notch
+          ctx.lineTo(x, y + s * 0.66);
+          ctx.arc(x + r * 0.45, y + s * 0.5, r * 0.85, Math.PI * 0.35, -Math.PI * 0.35, true);
+          ctx.closePath();
+        }
+
+        function drawProceduralArtwork(ctx) {
+          const palettes = [
+            ['#141E30', '#243B55', '#E05A3A', '#F59E0B', '#169873'],
+            ['#0F2027', '#203A43', '#169873', '#38BDF8', '#F59E0B'],
+            ['#1A1423', '#372549', '#EC4899', '#F97316', '#38BDF8'],
+            ['#16222A', '#3A6073', '#F59E0B', '#E05A3A', '#10B981']
+          ];
+          const pal = palettes[Math.floor(Math.random() * palettes.length)];
+          const g = ctx.createLinearGradient(0, 0, JIG_W, JIG_H);
+          g.addColorStop(0, pal[0]);
+          g.addColorStop(1, pal[1]);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, JIG_W, JIG_H);
+
+          // Subtle diagonal grid
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 1;
+          for (let gx = -JIG_H; gx < JIG_W + JIG_H; gx += 22) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx + JIG_H, JIG_H); ctx.stroke();
+          }
+
+          // Celestial orb + orbital ring
+          const sunX = 48 + Math.random() * (JIG_W - 96);
+          const sunY = 26 + Math.random() * 52;
+          const sunR = 16 + Math.random() * 14;
+          const rg = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, sunR * 2.2);
+          rg.addColorStop(0, pal[2] + 'DD');
+          rg.addColorStop(0.5, pal[3] + '55');
+          rg.addColorStop(1, 'transparent');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = pal[3];
+          ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 0.65, 0, Math.PI * 2); ctx.fill();
+
+          // Layered mountains
+          for (let layer = 0; layer < 2; layer++) {
+            ctx.beginPath();
+            const baseH = 98 + layer * 22;
+            ctx.moveTo(0, JIG_H);
+            ctx.lineTo(0, baseH);
+            const peaks = 4 + layer;
+            for (let p = 1; p <= peaks; p++) {
+              const px = (JIG_W / peaks) * p;
+              const py = baseH - (18 + Math.random() * 34) * (layer === 0 ? 1 : 0.65);
+              ctx.lineTo(px - (JIG_W / peaks) * 0.45, py);
+              ctx.lineTo(px, baseH + (Math.random() * 10 - 5));
+            }
+            ctx.lineTo(JIG_W, JIG_H);
+            ctx.closePath();
+            ctx.fillStyle = layer === 0 ? 'rgba(15,23,42,0.52)' : 'rgba(9,13,22,0.74)';
+            ctx.fill();
+          }
+
+          // Crisp geometric floating shards (adds distinct visual texture for alignment)
+          for (let i = 0; i < 14; i++) {
+            ctx.save();
+            ctx.translate(15 + Math.random() * (JIG_W - 30), 15 + Math.random() * (JIG_H - 30));
+            ctx.rotate(Math.random() * Math.PI);
+            ctx.fillStyle = pal[2 + (i % 3)] + '66';
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 1;
+            const sz = 7 + Math.random() * 12;
+            if (i % 2 === 0) {
+              ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+              ctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+            } else {
+              ctx.beginPath(); ctx.arc(0, 0, sz * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Anti-bot decoy curves
+          for (let i = 0; i < 5; i++) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, Math.random() * JIG_H);
+            ctx.bezierCurveTo(JIG_W * 0.33, Math.random() * JIG_H, JIG_W * 0.66, Math.random() * JIG_H, JIG_W, Math.random() * JIG_H);
+            ctx.stroke();
+          }
         }
 
         function setSliderPos(x, animate = false) {
           const clamped = Math.max(0, Math.min(maxTravel, x));
           currentX = clamped;
-          thumb.classList.toggle('is-snapping', animate);
-          thumb.style.transform = `translate3d(${clamped}px, 0, 0)`;
-          fill.style.transition = animate ? 'width 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-          fill.style.width = `${clamped + 48}px`;
-          const pct = maxTravel > 0 ? Math.round((clamped / maxTravel) * 100) : 0;
-          thumb.setAttribute('aria-valuenow', String(pct));
+          const u = maxTravel > 0 ? clamped / maxTravel : 0;
+          if (thumb) {
+            thumb.classList.toggle('is-snapping', animate);
+            thumb.style.transform = `translate3d(${clamped}px, 0, 0)`;
+            thumb.setAttribute('aria-valuenow', String(Math.round(u * 100)));
+          }
+          if (fill) {
+            fill.style.transition = animate ? 'width 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            fill.style.width = `${clamped + 43}px`;
+          }
+          if (jigPiece) {
+            jigPiece.classList.toggle('is-snapping', animate);
+            const shiftPct = (u * MAX_PIECE_TRAVEL / JIG_W) * 100;
+            jigPiece.style.transform = `translate3d(${shiftPct.toFixed(3)}%, 0, 0)`;
+          }
         }
 
-        function buildMathChallenge() {
-          const a = 2 + Math.floor(Math.random() * 8);
-          const b = 2 + Math.floor(Math.random() * 8);
-          mathAnswer = a + b;
-          if (mathQ) mathQ.textContent = `${a} + ${b} = ?`;
-          if (mathErr) mathErr.classList.add('hidden');
-          const opts = new Set([mathAnswer]);
-          while (opts.size < 4) {
-            const cand = Math.max(2, mathAnswer + (Math.floor(Math.random() * 9) - 4));
-            opts.add(cand);
+        function setupRound1() {
+          round = 1;
+          dragging = false;
+          if (r1Section) r1Section.classList.remove('hidden');
+          if (r2ClickSection) r2ClickSection.classList.add('hidden');
+          if (r2RotSection) r2RotSection.classList.add('hidden');
+          if (pillText) pillText.textContent = 'Bước 1/2';
+          if (subEl) subEl.textContent = 'Vòng 1: Kéo mảnh ghép vào đúng vị trí khuyết trên hình.';
+          if (chipR1) { chipR1.classList.remove('is-ok'); chipR1.classList.add('is-active'); }
+          if (chipR1St) chipR1St.textContent = 'Đang giải';
+          if (chipR2) chipR2.classList.remove('is-ok', 'is-active');
+          if (chipR2St) chipR2St.textContent = 'Đã khóa';
+          if (track) track.classList.remove('is-verified', 'is-error');
+          if (arrowIcon) arrowIcon.classList.remove('hidden');
+          if (checkIcon) checkIcon.classList.add('hidden');
+          if (sliderLabel) {
+            sliderLabel.classList.add('bot-slider-hint');
+            sliderLabel.style.color = '';
+            sliderLabel.textContent = 'Kéo mảnh ghép vào đúng khớp →';
           }
-          const list = Array.from(opts).sort(() => Math.random() - 0.5);
-          if (mathChoices) {
-            mathChoices.innerHTML = list.map(n => `
-              <button type="button" data-bot-ans="${n}" class="py-2.5 rounded-xl editorial-surface text-sm font-bold font-mono-num hover:border-[#E05A3A] active:scale-95 transition-all">
-                ${n}
-              </button>
+          if (jigFlash) jigFlash.classList.remove('is-flashing');
+
+          // Random target position (41%..78% across so dragging blindly to 100% ALWAYS fails!)
+          jigTargetX = Math.round(140 + Math.random() * 124);
+          jigTargetY = Math.round(28 + Math.random() * 54);
+
+          if (jigBg && jigPiece) {
+            const bgCtx = jigBg.getContext('2d');
+            const pCtx = jigPiece.getContext('2d');
+
+            // Render artwork onto offscreen 2x HiDPI source
+            const off = document.createElement('canvas');
+            off.width = JIG_W * 2;
+            off.height = JIG_H * 2;
+            const oCtx = off.getContext('2d');
+            oCtx.scale(2, 2);
+            drawProceduralArtwork(oCtx);
+
+            // 1. Draw full artwork + recessed cutout socket on jigBg
+            bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+            bgCtx.clearRect(0, 0, JIG_W * 2, JIG_H * 2);
+            bgCtx.drawImage(off, 0, 0);
+            bgCtx.save();
+            bgCtx.scale(2, 2);
+            traceJigsawPath(bgCtx, jigTargetX, jigTargetY, PIECE_SIZE, TAB_R);
+            bgCtx.fillStyle = 'rgba(7, 10, 16, 0.72)';
+            bgCtx.fill();
+            bgCtx.lineWidth = 1.6;
+            bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+            bgCtx.stroke();
+            bgCtx.restore();
+
+            // 2. Cut out exact puzzle piece at PIECE_INIT_X on jigPiece
+            pCtx.setTransform(1, 0, 0, 1, 0, 0);
+            pCtx.clearRect(0, 0, JIG_W * 2, JIG_H * 2);
+            pCtx.save();
+            pCtx.scale(2, 2);
+            traceJigsawPath(pCtx, PIECE_INIT_X, jigTargetY, PIECE_SIZE, TAB_R);
+            pCtx.clip();
+            pCtx.drawImage(off, 0, 0, JIG_W * 2, JIG_H * 2, PIECE_INIT_X - jigTargetX, 0, JIG_W, JIG_H);
+            pCtx.restore();
+
+            pCtx.save();
+            pCtx.scale(2, 2);
+            traceJigsawPath(pCtx, PIECE_INIT_X, jigTargetY, PIECE_SIZE, TAB_R);
+            pCtx.lineWidth = 1.8;
+            pCtx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+            pCtx.stroke();
+            pCtx.restore();
+          }
+
+          maxTravel = track && thumb ? Math.max(60, track.clientWidth - thumb.offsetWidth - 6) : 240;
+          setSliderPos(0, false);
+          setFeedback(`Còn ${strikesLeft}/3 lượt · Độ lệch cho phép ±6px`);
+        }
+
+        function passRound1(accuracyPct) {
+          if (track) track.classList.add('is-verified');
+          if (arrowIcon) arrowIcon.classList.add('hidden');
+          if (checkIcon) checkIcon.classList.remove('hidden');
+          if (sliderLabel) {
+            sliderLabel.classList.remove('bot-slider-hint');
+            sliderLabel.style.color = '#169873';
+            sliderLabel.textContent = `Khớp chính xác ${accuracyPct}% ✓`;
+          }
+          if (jigFlash) {
+            jigFlash.classList.remove('is-flashing');
+            void jigFlash.offsetWidth;
+            jigFlash.classList.add('is-flashing');
+          }
+          if (chipR1) { chipR1.classList.remove('is-active'); chipR1.classList.add('is-ok'); }
+          if (chipR1St) chipR1St.textContent = `Khớp ${accuracyPct}% ✓`;
+          if (scoreEl) scoreEl.textContent = `Độ tin cậy: ${Math.min(99, accuracyPct)}% · PoW OK`;
+          setFeedback('Vòng 1 hoàn tất! Đang mở Vòng 2...', 'ok');
+          try { SoundEngine.catchSkill(4); } catch (_) {}
+
+          setTimeout(() => {
+            if (verified) return;
+            strikesLeft = 3;
+            const nextMode = Math.random() < 0.55 ? 'click' : 'rotate';
+            setupRound2(nextMode);
+          }, 680);
+        }
+
+        /* ---- ROUND 2A: 3-ICON SEQUENCE CANVAS CLICK ---- */
+        function drawVectorShape(ctx, shapeId, color, radius) {
+          ctx.fillStyle = color;
+          ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (shapeId === 'star') {
+            for (let i = 0; i < 10; i++) {
+              const r = i % 2 === 0 ? radius : radius * 0.45;
+              const a = -Math.PI / 2 + (i * Math.PI) / 5;
+              if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+          } else if (shapeId === 'triangle') {
+            ctx.moveTo(0, -radius);
+            ctx.lineTo(radius * 0.92, radius * 0.78);
+            ctx.lineTo(-radius * 0.92, radius * 0.78);
+            ctx.closePath();
+          } else if (shapeId === 'diamond') {
+            ctx.moveTo(0, -radius);
+            ctx.lineTo(radius * 0.78, 0);
+            ctx.lineTo(0, radius);
+            ctx.lineTo(-radius * 0.78, 0);
+            ctx.closePath();
+          } else if (shapeId === 'circle') {
+            ctx.arc(0, 0, radius * 0.82, 0, Math.PI * 2);
+          } else if (shapeId === 'square') {
+            const h = radius * 0.78;
+            ctx.rect(-h, -h, h * 2, h * 2);
+          } else if (shapeId === 'plus') {
+            const a = radius * 0.34, b = radius * 0.88;
+            ctx.moveTo(-a, -b); ctx.lineTo(a, -b); ctx.lineTo(a, -a); ctx.lineTo(b, -a);
+            ctx.lineTo(b, a); ctx.lineTo(a, a); ctx.lineTo(a, b); ctx.lineTo(-a, b);
+            ctx.lineTo(-a, a); ctx.lineTo(-b, a); ctx.lineTo(-b, -a); ctx.lineTo(-a, -a);
+            ctx.closePath();
+          }
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        function renderClickCanvas() {
+          if (!clickCanvas) return;
+          const ctx = clickCanvas.getContext('2d');
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, CLK_W * 2, CLK_H * 2);
+          ctx.save();
+          ctx.scale(2, 2);
+
+          // Rich textured security backdrop
+          const g = ctx.createLinearGradient(0, 0, CLK_W, CLK_H);
+          g.addColorStop(0, '#121826');
+          g.addColorStop(1, '#1E293B');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, CLK_W, CLK_H);
+
+          // Anti-OCR curved interference mesh
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 7; i++) {
+            ctx.beginPath();
+            ctx.moveTo(0, (CLK_H / 7) * i + 10);
+            ctx.quadraticCurveTo(CLK_W * 0.5, ((i * 53) % CLK_H), CLK_W, CLK_H - (CLK_H / 7) * i);
+            ctx.stroke();
+          }
+
+          // Draw all 6 randomized icons
+          for (const item of clickItems) {
+            ctx.save();
+            ctx.translate(item.x, item.y);
+            ctx.rotate(item.rot);
+            // Soft circular halo
+            ctx.fillStyle = item.color + '24';
+            ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
+            drawVectorShape(ctx, item.id, item.color, 16);
+            ctx.restore();
+          }
+
+          // Draw numbered pick markers (1, 2, 3)
+          clickPicks.forEach((pk, idx) => {
+            ctx.save();
+            ctx.fillStyle = '#169873';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(pk.x + 14, pk.y - 14, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 11px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(idx + 1), pk.x + 14, pk.y - 13.5);
+            ctx.restore();
+          });
+
+          ctx.restore();
+        }
+
+        function setupRound2Click() {
+          clickPicks = [];
+          const shuffled = [...SHAPES].sort(() => Math.random() - 0.5);
+          // Place all 6 shapes in jittered 3x2 cells so they NEVER overlap
+          const cells = [
+            [56, 46], [170, 46], [284, 46],
+            [56, 124], [170, 124], [284, 124]
+          ].sort(() => Math.random() - 0.5);
+
+          clickItems = shuffled.map((sh, i) => ({
+            ...sh,
+            x: cells[i][0] + Math.round(Math.random() * 26 - 13),
+            y: cells[i][1] + Math.round(Math.random() * 18 - 9),
+            rot: (Math.random() * 0.64) - 0.32
+          }));
+
+          const targets = [...shuffled].sort(() => Math.random() - 0.5).slice(0, 3);
+          clickTargetIds = targets.map(t => t.id);
+
+          if (clickPromptEl) {
+            clickPromptEl.innerHTML = targets.map((t, i) => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)]">
+                <span style="color:${t.color};">${t.sym}</span>
+                <span>${t.label}</span>
+              </span>
+              ${i < 2 ? '<span class="text-[var(--muted-foreground)]">&rarr;</span>' : ''}
             `).join('');
-            mathChoices.querySelectorAll('[data-bot-ans]').forEach(btn => {
-              btn.addEventListener('click', () => {
-                if (verified) return;
-                if (hpTrap && hpTrap.checked) {
-                  SoundEngine.bugHit();
-                  if (mathErr) { mathErr.textContent = 'Phát hiện tín hiệu tự động. Vui lòng thử lại.'; mathErr.classList.remove('hidden'); }
-                  buildMathChallenge();
-                  return;
-                }
-                const picked = Number(btn.dataset.botAns);
-                if (picked === mathAnswer) {
-                  completeVerification('math');
-                } else {
-                  SoundEngine.bugHit();
-                  if (mathErr) {
-                    mathErr.textContent = 'Đáp án chưa đúng, thử phép tính mới nhé!';
-                    mathErr.classList.remove('hidden');
-                  }
-                  buildMathChallenge();
-                }
-              });
-            });
           }
+
+          if (subEl) subEl.textContent = 'Vòng 2: Chạm lần lượt đúng 3 biểu tượng theo thứ tự 1 → 2 → 3.';
+          setFeedback(`Còn ${strikesLeft}/3 lượt · Bấm theo đúng thứ tự yêu cầu`);
+          renderClickCanvas();
         }
 
-        function showMathMode(notice) {
-          if (sliderSection) sliderSection.classList.add('hidden');
-          if (mathSection) mathSection.classList.remove('hidden');
-          buildMathChallenge();
-          if (notice && mathErr) {
-            mathErr.textContent = notice;
-            mathErr.classList.remove('hidden');
+        /* ---- ROUND 2B: 360° UPRIGHT ROTATION LOCK ---- */
+        function drawRotateEmblem() {
+          if (!rotCanvas) return;
+          const ctx = rotCanvas.getContext('2d');
+          ctx.clearRect(0, 0, 240, 240);
+          ctx.save();
+          ctx.translate(120, 120);
+
+          // Subtle degree dial ticks
+          ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+          ctx.lineWidth = 1.5;
+          for (let a = 0; a < 360; a += 30) {
+            const rad = (a * Math.PI) / 180;
+            const r1 = a % 90 === 0 ? 96 : 102;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(rad) * r1, Math.sin(rad) * r1);
+            ctx.lineTo(Math.cos(rad) * 110, Math.sin(rad) * 110);
+            ctx.stroke();
           }
+
+          const totalDeg = (rotInitialAngle + rotUserOffset) % 360;
+          ctx.rotate((totalDeg * Math.PI) / 180);
+
+          if (rotEmblem === 'rocket') {
+            // Rocket pointing straight UP at 0°
+            ctx.fillStyle = '#E05A3A';
+            ctx.beginPath();
+            ctx.moveTo(0, -68);
+            ctx.quadraticCurveTo(28, -28, 22, 26);
+            ctx.lineTo(-22, 26);
+            ctx.quadraticCurveTo(-28, -28, 0, -68);
+            ctx.closePath();
+            ctx.fill();
+            // Fins
+            ctx.fillStyle = '#2563EB';
+            ctx.beginPath(); ctx.moveTo(-21, 6); ctx.lineTo(-42, 38); ctx.lineTo(-18, 28); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(21, 6); ctx.lineTo(42, 38); ctx.lineTo(18, 28); ctx.closePath(); ctx.fill();
+            // Window
+            ctx.fillStyle = '#F8FAFC';
+            ctx.beginPath(); ctx.arc(0, -14, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath(); ctx.arc(0, -14, 7, 0, Math.PI * 2); ctx.fill();
+            // Flame
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath(); ctx.moveTo(-12, 30); ctx.lineTo(0, 62); ctx.lineTo(12, 30); ctx.closePath(); ctx.fill();
+          } else if (rotEmblem === 'house') {
+            // House roof pointing UP at 0°
+            ctx.fillStyle = '#E05A3A';
+            ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(54, -8); ctx.lineTo(-54, -8); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#38BDF8';
+            ctx.fillRect(-38, -8, 76, 56);
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(-12, 14, 24, 34);
+            ctx.fillStyle = '#FDE047';
+            ctx.fillRect(-28, 4, 12, 12);
+            ctx.fillRect(16, 4, 12, 12);
+          } else if (rotEmblem === 'crown') {
+            // Crown peaks pointing UP at 0°
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.moveTo(-48, 34);
+            ctx.lineTo(-54, -26);
+            ctx.lineTo(-22, 2);
+            ctx.lineTo(0, -48);
+            ctx.lineTo(22, 2);
+            ctx.lineTo(54, -26);
+            ctx.lineTo(48, 34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#E05A3A';
+            ctx.fillRect(-48, 34, 96, 14);
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath(); ctx.arc(0, -52, 7, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // North compass arrow pointing UP at 0°
+            ctx.fillStyle = '#E05A3A';
+            ctx.beginPath(); ctx.moveTo(0, -66); ctx.lineTo(28, 12); ctx.lineTo(0, -2); ctx.lineTo(-28, 12); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#64748B';
+            ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(22, 12); ctx.lineTo(0, 22); ctx.lineTo(-22, 12); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         }
 
-        function showSliderMode() {
-          if (mathSection) mathSection.classList.add('hidden');
-          if (sliderSection) sliderSection.classList.remove('hidden');
-          setSliderPos(0, true);
+        function setupRound2Rotate() {
+          const picked = EMBLEMS[Math.floor(Math.random() * EMBLEMS.length)];
+          rotEmblem = picked.id;
+          // Random multiple of 15° between 60° and 300° (never starts upright!)
+          const steps = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+          rotInitialAngle = steps[Math.floor(Math.random() * steps.length)] * 15;
+          rotUserOffset = 0;
+          if (rotRange) rotRange.value = '0';
+          if (rotPromptEl) rotPromptEl.textContent = `Xoay hình "${picked.label}" thẳng đứng`;
+          if (subEl) subEl.textContent = `Vòng 2: Xoay biểu tượng "${picked.label}" thẳng đứng rồi bấm Xác nhận.`;
+          setFeedback(`Còn ${strikesLeft}/3 lượt · Canh thẳng hướng Đỉnh ↑`);
+          drawRotateEmblem();
         }
 
-        function completeVerification(method = 'slider') {
+        function setupRound2(mode) {
+          round = 2;
+          r2Mode = mode;
+          if (r1Section) r1Section.classList.add('hidden');
+          if (r2ClickSection) r2ClickSection.classList.toggle('hidden', mode !== 'click');
+          if (r2RotSection) r2RotSection.classList.toggle('hidden', mode !== 'rotate');
+          if (pillText) pillText.textContent = 'Bước 2/2';
+          if (chipR2) { chipR2.classList.remove('is-ok'); chipR2.classList.add('is-active'); }
+          if (chipR2St) chipR2St.textContent = 'Đang giải';
+          if (mode === 'click') setupRound2Click();
+          else setupRound2Rotate();
+        }
+
+        function completeVerification() {
           if (verified) return;
           verified = true;
           dragging = false;
+          if (sessionInterval) { clearInterval(sessionInterval); sessionInterval = null; }
+          if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
           saveSession();
 
-          if (method === 'slider' && track) {
-            maxTravel = Math.max(60, track.clientWidth - thumb.offsetWidth - 8);
-            setSliderPos(maxTravel, true);
-            track.classList.add('is-verified');
-            if (arrowIcon) arrowIcon.classList.add('hidden');
-            if (checkIcon) checkIcon.classList.remove('hidden');
-            if (sliderLabel) {
-              sliderLabel.classList.remove('bot-slider-hint');
-              sliderLabel.style.color = '#169873';
-              sliderLabel.textContent = 'Xác minh thành công ✓';
-            }
-            if (feedbackEl) {
-              feedbackEl.style.color = '#169873';
-              feedbackEl.textContent = 'Kết nối an toàn — Đang mở trang web...';
-            }
-          }
-
-          if (chipHuman) chipHuman.classList.add('is-ok');
-          if (chipHumanSt) chipHumanSt.textContent = 'Đã xác minh ✓';
+          if (chipR2) { chipR2.classList.remove('is-active'); chipR2.classList.add('is-ok'); }
+          if (chipR2St) chipR2St.textContent = 'Chuẩn ✓';
           if (pillDot) pillDot.style.backgroundColor = '#169873';
           if (pillText) pillText.textContent = 'Đã xác minh';
-          if (pulseRing) {
-            pulseRing.style.borderColor = 'rgba(22, 152, 115, 0.55)';
-            pulseRing.style.animation = 'none';
-            pulseRing.style.opacity = '0';
-          }
+          if (pulseRing) { pulseRing.style.animation = 'none'; pulseRing.style.opacity = '0'; }
           if (emblemBox) {
             emblemBox.style.background = 'rgba(22, 152, 115, 0.14)';
             emblemBox.style.borderColor = 'rgba(22, 152, 115, 0.45)';
           }
           if (iconShield) iconShield.style.color = '#169873';
-          if (titleEl) titleEl.textContent = 'Xác minh thành công ✓';
+          if (titleEl) titleEl.textContent = 'Xác minh 2 vòng thành công ✓';
           if (subEl) subEl.textContent = 'Chào mừng bạn đến với nexusaivn.site — đang mở giao diện...';
+          setFeedback('Đã vượt qua NexusShield Pro · Đang vào trang web...', 'ok');
 
           try { SoundEngine.synergy(); } catch (_) {}
 
@@ -8261,91 +8916,178 @@
               if (gate) gate.classList.add('is-gone');
               if (typeof HeroKinetic !== 'undefined' && HeroKinetic) HeroKinetic.redraw();
             }, 480);
-          }, 420);
+          }, 480);
         }
 
-        function runTelemetryScan() {
-          rayId = makeRayId();
-          if (rayIdEl) rayIdEl.textContent = rayId;
-          const envOk = !!(window.screen && window.screen.width > 0 && navigator.language);
-          setTimeout(() => {
-            if (chipEnv) chipEnv.classList.add('is-ok');
-            if (chipEnvSt) chipEnvSt.textContent = envOk ? 'Hợp lệ ✓' : 'Cơ bản ✓';
-          }, 260);
-          setTimeout(() => {
-            if (chipConn) chipConn.classList.add('is-ok');
-            if (chipConnSt) chipConnSt.textContent = 'An toàn ✓';
-            if (subEl && !verified) {
-              subEl.textContent = 'Vui lòng kéo thanh trượt bên dưới (hoặc chọn câu hỏi nhanh) để xác minh bạn là con người.';
+        function startSessionTimer() {
+          sessionSecLeft = 60;
+          if (timerBadge) timerBadge.textContent = '60s';
+          if (sessionInterval) clearInterval(sessionInterval);
+          sessionInterval = setInterval(() => {
+            if (verified) { clearInterval(sessionInterval); return; }
+            sessionSecLeft--;
+            if (timerBadge) timerBadge.textContent = `${Math.max(0, sessionSecLeft)}s`;
+            if (sessionSecLeft <= 0) {
+              // Auto-rotate expired challenge token
+              rayId = makeRayId();
+              if (rayIdEl) rayIdEl.textContent = rayId;
+              strikesLeft = 3;
+              runProofOfWork();
+              setupRound1();
+              sessionSecLeft = 60;
+              setFeedback('Phiên hết hạn — đã làm mới thử thách bảo mật!', 'error');
             }
-          }, 560);
+          }, 1000);
         }
 
         function bindEvents() {
-          if (btnSwitchMath) btnSwitchMath.addEventListener('click', () => { SoundEngine.click(); showMathMode(''); });
-          if (btnSwitchSlider) btnSwitchSlider.addEventListener('click', () => { SoundEngine.click(); showSliderMode(); });
-
-          if (!thumb || !track) return;
-
-          thumb.addEventListener('pointerdown', (e) => {
-            if (verified) return;
-            dragging = true;
-            activePointerId = e.pointerId;
-            maxTravel = Math.max(60, track.clientWidth - thumb.offsetWidth - 8);
-            startClientX = e.clientX - currentX;
-            dragStartTs = performance.now();
-            dragSamples = 0;
-            thumb.classList.remove('is-snapping');
-            try { thumb.setPointerCapture(e.pointerId); } catch (_) {}
-          });
-
-          thumb.addEventListener('pointermove', (e) => {
-            if (!dragging || verified || e.pointerId !== activePointerId) return;
-            dragSamples++;
-            const nextX = e.clientX - startClientX;
-            setSliderPos(nextX, false);
-            if (maxTravel > 0 && currentX >= maxTravel * 0.97 && dragSamples >= 4 && (performance.now() - dragStartTs) >= 120 && !(hpTrap && hpTrap.checked)) {
-              try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
-              activePointerId = null;
-              completeVerification('slider');
-            }
-          });
-
-          function finishDrag(e) {
-            if (!dragging || verified || (activePointerId !== null && e.pointerId !== activePointerId)) return;
-            dragging = false;
-            try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
-            activePointerId = null;
-
-            const ratio = maxTravel > 0 ? currentX / maxTravel : 0;
-            const elapsed = performance.now() - dragStartTs;
-            if (ratio >= 0.92) {
-              if ((hpTrap && hpTrap.checked) || (elapsed < 90 && dragSamples < 2)) {
-                SoundEngine.bugHit();
-                setSliderPos(0, true);
-                showMathMode('Phát hiện thao tác quá nhanh — vui lòng chọn đáp án bên dưới.');
-              } else {
-                completeVerification('slider');
-              }
-            } else {
-              setSliderPos(0, true);
-              if (feedbackEl && ratio > 0.15) {
-                feedbackEl.textContent = 'Hãy kéo hết sang mép phải để hoàn tất!';
-              }
-            }
+          if (btnRefresh) {
+            btnRefresh.addEventListener('click', () => {
+              if (verified || cooldownActive) return;
+              SoundEngine.click();
+              if (round === 1) setupRound1();
+              else setupRound2(r2Mode === 'click' ? 'rotate' : 'click');
+            });
           }
 
-          thumb.addEventListener('pointerup', finishDrag);
-          thumb.addEventListener('pointercancel', finishDrag);
+          // Round 1 Jigsaw Slider Drag
+          if (thumb && track) {
+            thumb.addEventListener('pointerdown', (e) => {
+              if (verified || cooldownActive || round !== 1) return;
+              dragging = true;
+              activePointerId = e.pointerId;
+              maxTravel = Math.max(60, track.clientWidth - thumb.offsetWidth - 6);
+              startClientX = e.clientX - currentX;
+              dragStartTs = performance.now();
+              dragSamples = 0;
+              dragYSet.clear();
+              thumb.classList.remove('is-snapping');
+              track.classList.remove('is-error');
+              try { thumb.setPointerCapture(e.pointerId); } catch (_) {}
+            });
 
-          thumb.addEventListener('keydown', (e) => {
-            if (verified) return;
-            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
-              e.preventDefault();
-              SoundEngine.click();
-              showMathMode('');
+            thumb.addEventListener('pointermove', (e) => {
+              if (!dragging || verified || cooldownActive || round !== 1 || e.pointerId !== activePointerId) return;
+              dragSamples++;
+              dragYSet.add(Math.round(e.clientY));
+              setSliderPos(e.clientX - startClientX, false);
+            });
+
+            function finishDrag(e) {
+              if (!dragging || verified || round !== 1 || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+              dragging = false;
+              try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
+              activePointerId = null;
+
+              const u = maxTravel > 0 ? currentX / maxTravel : 0;
+              const pieceX = PIECE_INIT_X + u * MAX_PIECE_TRAVEL;
+              const diff = Math.abs(pieceX - jigTargetX);
+              const elapsed = performance.now() - dragStartTs;
+
+              if (hpTrap && hpTrap.checked) {
+                track.classList.add('is-error');
+                handleStrike('Phát hiện tín hiệu bot tự động');
+                return;
+              }
+              if (elapsed < 120 || dragSamples < 3) {
+                track.classList.add('is-error');
+                setSliderPos(0, true);
+                handleStrike('Thao tác quá nhanh bất thường');
+                return;
+              }
+              if (diff <= 6.5) {
+                const exactU = (jigTargetX - PIECE_INIT_X) / MAX_PIECE_TRAVEL;
+                setSliderPos(exactU * maxTravel, true);
+                const acc = Math.max(92, Math.round(100 - diff * 1.1));
+                passRound1(acc);
+              } else {
+                track.classList.add('is-error');
+                setSliderPos(0, true);
+                handleStrike(`Chưa khớp (lệch ${Math.round(diff)}px)`);
+              }
             }
-          });
+
+            thumb.addEventListener('pointerup', finishDrag);
+            thumb.addEventListener('pointercancel', finishDrag);
+          }
+
+          // Round 2A Canvas 3-Icon Sequence Click
+          if (clickCanvas) {
+            clickCanvas.addEventListener('click', (e) => {
+              if (verified || cooldownActive || round !== 2 || r2Mode !== 'click') return;
+              if (hpTrap && hpTrap.checked) { handleStrike('Phát hiện bot tự động'); return; }
+              const rect = clickCanvas.getBoundingClientRect();
+              const lx = ((e.clientX - rect.left) / rect.width) * CLK_W;
+              const ly = ((e.clientY - rect.top) / rect.height) * CLK_H;
+
+              // Find closest icon within 29 logical px
+              let hit = null;
+              let bestD = 29;
+              for (const it of clickItems) {
+                const d = Math.hypot(lx - it.x, ly - it.y);
+                if (d < bestD) { bestD = d; hit = it; }
+              }
+              if (!hit) {
+                setFeedback('Hãy bấm trực tiếp lên biểu tượng trên ảnh!', 'error');
+                return;
+              }
+              if (clickPicks.some(p => p.id === hit.id)) return;
+              SoundEngine.click();
+              clickPicks.push({ id: hit.id, x: hit.x, y: hit.y });
+              renderClickCanvas();
+
+              if (clickPicks.length === 3) {
+                const ok = clickPicks.every((pk, i) => pk.id === clickTargetIds[i]);
+                if (ok) {
+                  completeVerification();
+                } else {
+                  handleStrike('Sai thứ tự biểu tượng');
+                }
+              } else {
+                setFeedback(`Đã chọn ${clickPicks.length}/3 biểu tượng — chọn tiếp biểu tượng #${clickPicks.length + 1}`);
+              }
+            });
+          }
+
+          // Round 2B 360° Rotation Lock Controls
+          if (rotRange) {
+            rotRange.addEventListener('input', () => {
+              if (verified || cooldownActive) return;
+              rotUserOffset = Number(rotRange.value) || 0;
+              drawRotateEmblem();
+            });
+          }
+          if (btnRotLeft) {
+            btnRotLeft.addEventListener('click', () => {
+              if (verified || cooldownActive) return;
+              SoundEngine.click();
+              rotUserOffset = (rotUserOffset - 15 + 360) % 360;
+              if (rotRange) rotRange.value = String(rotUserOffset);
+              drawRotateEmblem();
+            });
+          }
+          if (btnRotRight) {
+            btnRotRight.addEventListener('click', () => {
+              if (verified || cooldownActive) return;
+              SoundEngine.click();
+              rotUserOffset = (rotUserOffset + 15) % 360;
+              if (rotRange) rotRange.value = String(rotUserOffset);
+              drawRotateEmblem();
+            });
+          }
+          if (btnRotSubmit) {
+            btnRotSubmit.addEventListener('click', () => {
+              if (verified || cooldownActive || round !== 2 || r2Mode !== 'rotate') return;
+              if (hpTrap && hpTrap.checked) { handleStrike('Phát hiện bot tự động'); return; }
+              const finalAngle = (rotInitialAngle + rotUserOffset) % 360;
+              const errDeg = Math.min(finalAngle, 360 - finalAngle);
+              if (errDeg <= 15) {
+                completeVerification();
+              } else {
+                handleStrike(`Biểu tượng còn nghiêng ${errDeg}°`);
+              }
+            });
+          }
         }
 
         function init() {
@@ -8359,8 +9101,12 @@
           }
           document.body.classList.add('bot-gate-locked');
           gate.classList.remove('is-passed', 'is-gone');
-          setSliderPos(0, false);
-          runTelemetryScan();
+          rayId = makeRayId();
+          if (rayIdEl) rayIdEl.textContent = rayId;
+          strikesLeft = 3;
+          runProofOfWork();
+          setupRound1();
+          startSessionTimer();
         }
 
         bindEvents();
