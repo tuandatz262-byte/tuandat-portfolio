@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tuấn Đạt — Creative Engineer · Hệ sinh thái Dịch vụ &amp; Dự án</title>
   <meta name="description" content="Trang giới thiệu bản thân của Tuấn Đạt — Creative Frontend &amp; Product Engineer, hệ sinh thái dịch vụ, dự án phần mềm và tiện ích tự động hóa 60fps." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E05A3A'/%3E%3Ctext x='16' y='21' font-family='system-ui,sans-serif' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3ET%C4%90%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF6B47'/%3E%3Cstop offset='1' stop-color='%23D94221'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Ctext x='16' y='21' font-family='system-ui,sans-serif' font-size='13' font-weight='800' fill='white' text-anchor='middle'%3ET%C4%90%3C/text%3E%3C/svg%3E" />
+  <!-- STANDALONE_FONTS_START -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- STANDALONE_FONTS_END -->
   <script>
     (function () {
       try {
@@ -23,34 +28,44 @@
     :root,
     html.dark {
       color-scheme: dark;
-      --background: #111315;
-      --content: #15181b;
-      --card: #181c20;
-      --sidebar: #14171a;
-      --card-border: rgba(255, 255, 255, 0.10);
-      --border: rgba(255, 255, 255, 0.16);
-      --foreground: #f2f4f7;
-      --muted-foreground: #9aa3af;
-      --primary: #e05a3a;
-      --primary-foreground: #ffffff;
+      --background: #070B12;
+      --content: #0D131F;
+      --card: #101827;
+      --sidebar: #0B101B;
+      --card-border: rgba(255, 255, 255, 0.095);
+      --border: rgba(255, 255, 255, 0.18);
+      --foreground: #F4F7FC;
+      --muted-foreground: #94A3B8;
+      --primary: #FF5B37;
+      --primary-foreground: #FFFFFF;
+      --glass-surface: rgba(16, 24, 39, 0.78);
+      --glass-subtle: rgba(14, 21, 34, 0.72);
+      --glass-nav: rgba(7, 11, 18, 0.80);
+      --glass-rail: rgba(16, 24, 39, 0.72);
+      --glass-chip: rgba(16, 24, 39, 0.78);
     }
     html.light {
       color-scheme: light;
-      --background: #f7f6f2;
-      --content: #ffffff;
-      --card: #ffffff;
-      --sidebar: #f2f0ea;
-      --card-border: rgba(23, 25, 28, 0.10);
-      --border: rgba(23, 25, 28, 0.18);
-      --foreground: #17191c;
-      --muted-foreground: #5c6470;
-      --primary: #e05a3a;
-      --primary-foreground: #ffffff;
+      --background: #FAF7F2;
+      --content: #FFFFFF;
+      --card: #FFFFFF;
+      --sidebar: #F4EFE6;
+      --card-border: rgba(15, 23, 42, 0.09);
+      --border: rgba(15, 23, 42, 0.17);
+      --foreground: #0F172A;
+      --muted-foreground: #526074;
+      --primary: #E04A2B;
+      --primary-foreground: #FFFFFF;
+      --glass-surface: rgba(255, 255, 255, 0.86);
+      --glass-subtle: rgba(255, 255, 255, 0.80);
+      --glass-nav: rgba(250, 247, 242, 0.88);
+      --glass-rail: rgba(255, 255, 255, 0.88);
+      --glass-chip: rgba(255, 255, 255, 0.90);
     }
     /* Editorial typography & tactile motion system — strictly inheriting host theme tokens */
     html {
       scroll-behavior: smooth;
-      font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
     body {
@@ -61,9 +76,87 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    .font-display {
+      font-family: 'Space Grotesk', 'Be Vietnam Pro', system-ui, sans-serif;
+    }
+
     .font-mono-num {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Living Atmospheric Aurora Light Orbs (GPU-composited, zero grid clutter) */
+    #ambient-aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(88px);
+      will-change: transform, opacity;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .aurora-orb-coral {
+      width: min(62vw, 680px);
+      height: min(62vw, 680px);
+      top: -16%;
+      left: -12%;
+      background: radial-gradient(circle, rgba(255, 91, 55, 0.22) 0%, rgba(255, 91, 55, 0.06) 48%, transparent 72%);
+      animation: auroraDriftA 22s ease-in-out infinite alternate;
+    }
+
+    .aurora-orb-emerald {
+      width: min(56vw, 620px);
+      height: min(56vw, 620px);
+      top: 14%;
+      right: -14%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(20, 184, 166, 0.05) 52%, transparent 74%);
+      animation: auroraDriftB 26s ease-in-out infinite alternate;
+    }
+
+    .aurora-orb-amber {
+      width: min(52vw, 560px);
+      height: min(52vw, 560px);
+      bottom: -18%;
+      left: 26%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.14) 0%, rgba(56, 189, 248, 0.06) 52%, transparent 74%);
+      animation: auroraDriftC 30s ease-in-out infinite alternate;
+    }
+
+    html.light .aurora-orb-coral {
+      background: radial-gradient(circle, rgba(244, 92, 56, 0.15) 0%, rgba(244, 92, 56, 0.035) 48%, transparent 72%);
+    }
+
+    html.light .aurora-orb-emerald {
+      background: radial-gradient(circle, rgba(13, 148, 104, 0.13) 0%, rgba(20, 184, 166, 0.035) 52%, transparent 74%);
+    }
+
+    html.light .aurora-orb-amber {
+      background: radial-gradient(circle, rgba(217, 119, 6, 0.11) 0%, rgba(2, 132, 199, 0.04) 52%, transparent 74%);
+    }
+
+    @keyframes auroraDriftA {
+      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.92; }
+      50% { transform: translate3d(52px, 34px, 0) scale(1.08); opacity: 1; }
+      100% { transform: translate3d(18px, 64px, 0) scale(0.96); opacity: 0.85; }
+    }
+
+    @keyframes auroraDriftB {
+      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.85; }
+      50% { transform: translate3d(-48px, 44px, 0) scale(1.1); opacity: 1; }
+      100% { transform: translate3d(-24px, -28px, 0) scale(0.95); opacity: 0.88; }
+    }
+
+    @keyframes auroraDriftC {
+      0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.8; }
+      50% { transform: translate3d(42px, -38px, 0) scale(1.09); opacity: 0.96; }
+      100% { transform: translate3d(-36px, -16px, 0) scale(0.98); opacity: 0.82; }
     }
 
     /* Subtle analog film/paper grain for tactile surface depth */
@@ -72,61 +165,116 @@
       inset: 0;
       pointer-events: none;
       z-index: 40;
-      opacity: 0.032;
+      opacity: 0.026;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Elevated tactile surfaces (depth via soft shadow + inner specular edge, zero neon borders) */
+    /* Elevated optical frosted glass surfaces (depth via specular catchlight + layered shadow, zero gaudy outlines) */
     .editorial-surface {
-      background-color: var(--card);
+      background-color: var(--glass-surface, color-mix(in srgb, var(--card) 82%, transparent));
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
       border: 1px solid var(--card-border);
       box-shadow:
-        0 1px 0 0 color-mix(in srgb, var(--foreground) 5%, transparent) inset,
-        0 12px 32px -16px color-mix(in srgb, var(--foreground) 14%, transparent);
+        0 1px 0 0 rgba(255, 255, 255, 0.09) inset,
+        0 18px 42px -22px rgba(0, 0, 0, 0.44),
+        0 4px 12px -6px rgba(0, 0, 0, 0.16);
+    }
+
+    html.light .editorial-surface {
+      box-shadow:
+        0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+        0 18px 40px -24px rgba(15, 23, 42, 0.15),
+        0 2px 8px -3px rgba(15, 23, 42, 0.06);
     }
 
     .editorial-subtle {
-      background-color: color-mix(in srgb, var(--card) 72%, var(--background));
+      background-color: var(--glass-subtle, color-mix(in srgb, var(--card) 68%, var(--background)));
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
       border: 1px solid var(--card-border);
+    }
+
+    /* Atmospheric corner color washes for architectural hierarchy */
+    .wash-coral {
+      background-image: radial-gradient(circle at 100% 0%, rgba(255, 91, 55, 0.16) 0%, transparent 56%);
+    }
+    .wash-emerald {
+      background-image: radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.15) 0%, transparent 56%);
+    }
+    .wash-amber {
+      background-image: radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 56%);
+    }
+    .wash-sky {
+      background-image: radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 56%);
+    }
+
+    html.light .wash-coral {
+      background-image: radial-gradient(circle at 100% 0%, rgba(224, 74, 43, 0.11) 0%, transparent 58%);
+    }
+    html.light .wash-emerald {
+      background-image: radial-gradient(circle at 100% 0%, rgba(13, 148, 104, 0.10) 0%, transparent 58%);
+    }
+    html.light .wash-amber {
+      background-image: radial-gradient(circle at 100% 0%, rgba(217, 119, 6, 0.10) 0%, transparent 58%);
+    }
+    html.light .wash-sky {
+      background-image: radial-gradient(circle at 100% 0%, rgba(2, 132, 199, 0.10) 0%, transparent 58%);
     }
 
     /* Header backdrop glass */
     .nav-glass {
-      background-color: color-mix(in srgb, var(--background) 80%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background-color: var(--glass-nav, color-mix(in srgb, var(--background) 80%, transparent));
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
       border-bottom: 1px solid var(--card-border);
     }
 
-    /* Scroll reading progress hairline */
+    /* Scroll reading progress multi-stop luminous hairline */
     #scroll-progress {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
-      height: 2px;
+      height: 2.5px;
       z-index: 60;
       transform-origin: 0% 50%;
       transform: scaleX(0);
-      background-color: #E05A3A;
+      background: linear-gradient(90deg, #FF5B37 0%, #F59E0B 52%, #10B981 100%);
+      box-shadow: 0 0 12px rgba(255, 91, 55, 0.55);
       transition: transform 80ms linear;
       pointer-events: none;
     }
 
-    /* Subtle ambient pointer halo (desktop fine pointers only) */
+    /* Subtle dual-tone ambient pointer halo (desktop fine pointers only) */
     #cursor-halo {
       position: fixed;
       top: 0;
       left: 0;
-      width: 340px;
-      height: 340px;
+      width: 440px;
+      height: 440px;
       border-radius: 9999px;
       pointer-events: none;
       z-index: 0;
       opacity: 0;
       transform: translate3d(-50%, -50%, 0);
-      background: radial-gradient(circle, color-mix(in srgb, #E05A3A 11%, transparent) 0%, transparent 68%);
-      transition: opacity 400ms ease;
+      background: radial-gradient(
+        circle,
+        rgba(255, 91, 55, 0.14) 0%,
+        rgba(245, 158, 11, 0.06) 36%,
+        rgba(16, 185, 129, 0.03) 58%,
+        transparent 74%
+      );
+      transition: opacity 420ms ease;
+    }
+
+    html.light #cursor-halo {
+      background: radial-gradient(
+        circle,
+        rgba(224, 74, 43, 0.10) 0%,
+        rgba(217, 119, 6, 0.04) 40%,
+        transparent 72%
+      );
     }
 
     @media (hover: none), (pointer: coarse) {
@@ -137,26 +285,26 @@
     .line-mask {
       overflow: hidden;
       display: block;
-      padding-top: 0.14em;
-      margin-top: -0.14em;
-      padding-bottom: 0.08em;
-      margin-bottom: -0.08em;
+      padding-top: 0.15em;
+      margin-top: -0.15em;
+      padding-bottom: 0.09em;
+      margin-bottom: -0.09em;
     }
 
     .line-inner {
       display: block;
-      transform: translateY(110%);
+      transform: translateY(112%);
       opacity: 0;
-      animation: lineReveal 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: lineReveal 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .line-inner.delay-1 { animation-delay: 90ms; }
-    .line-inner.delay-2 { animation-delay: 180ms; }
-    .line-inner.delay-3 { animation-delay: 280ms; }
+    .line-inner.delay-1 { animation-delay: 95ms; }
+    .line-inner.delay-2 { animation-delay: 195ms; }
+    .line-inner.delay-3 { animation-delay: 295ms; }
 
     @keyframes lineReveal {
       from {
-        transform: translateY(110%);
+        transform: translateY(112%);
         opacity: 0;
       }
       to {
@@ -165,54 +313,142 @@
       }
     }
 
-    /* Smooth scroll choreography */
+    /* Smooth scroll choreography (crisp GPU opacity + rise, zero blurry flash) */
     .reveal {
       opacity: 0;
-      transform: translateY(24px);
-      filter: blur(4px);
+      transform: translateY(18px);
       transition:
-        opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
-        filter 640ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform, filter;
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
     }
 
     .reveal.is-visible {
       opacity: 1;
       transform: translateY(0);
-      filter: blur(0);
+    }
+
+    /* Live breathing dot indicator */
+    @keyframes livePulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); transform: scale(1); }
+      60% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); transform: scale(1.08); }
+    }
+
+    .live-pulse-emerald {
+      animation: livePulseDot 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     /* Tactile magnetic interactive button */
     .btn-magnetic {
-      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, box-shadow 240ms ease, opacity 200ms ease;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 220ms ease, opacity 200ms ease;
       will-change: transform;
     }
 
     .btn-primary-craft {
-      background-color: #E05A3A;
+      background: linear-gradient(135deg, #FF6A45 0%, #E04826 100%);
       color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
-        0 1px 0 0 rgba(255, 255, 255, 0.24) inset,
-        0 10px 24px -10px rgba(224, 90, 58, 0.55);
+        0 1px 0 0 rgba(255, 255, 255, 0.30) inset,
+        0 14px 30px -12px rgba(255, 91, 55, 0.65);
     }
 
     .btn-primary-craft:hover {
-      background-color: #CE4B2C;
+      background: linear-gradient(135deg, #FF7754 0%, #D9411F 100%);
       box-shadow:
-        0 1px 0 0 rgba(255, 255, 255, 0.28) inset,
-        0 14px 30px -10px rgba(224, 90, 58, 0.65);
+        0 1px 0 0 rgba(255, 255, 255, 0.36) inset,
+        0 18px 36px -12px rgba(255, 91, 55, 0.78);
     }
 
     .btn-primary-craft:active {
-      transform: scale(0.98);
+      transform: scale(0.975);
     }
 
-    /* 3D Perspective Tilt Project Card with monochrome specular sheen */
+    .btn-emerald-craft {
+      background: linear-gradient(135deg, #10B981 0%, #0D8C66 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 1px 0 0 rgba(255, 255, 255, 0.25) inset,
+        0 12px 26px -12px rgba(16, 185, 129, 0.62);
+    }
+
+    .btn-emerald-craft:hover {
+      background: linear-gradient(135deg, #16C88C 0%, #0A7B59 100%);
+      box-shadow:
+        0 1px 0 0 rgba(255, 255, 255, 0.32) inset,
+        0 16px 32px -12px rgba(16, 185, 129, 0.75);
+    }
+
+    /* Universal Interactive Spotlight Bento & Showcase Card */
+    .bento-card {
+      position: relative;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition:
+        transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 260ms ease,
+        box-shadow 340ms ease;
+    }
+
+    .bento-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 280ms ease;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in srgb, var(--foreground) 10%, transparent),
+        transparent 62%
+      );
+      z-index: 1;
+    }
+
+    .bento-card:hover {
+      border-color: var(--border);
+      box-shadow:
+        0 1px 0 0 color-mix(in srgb, var(--foreground) 14%, transparent) inset,
+        0 24px 52px -24px rgba(0, 0, 0, 0.52);
+    }
+
+    html.light .bento-card:hover {
+      box-shadow:
+        0 1px 0 0 rgba(255, 255, 255, 1) inset,
+        0 24px 48px -24px rgba(15, 23, 42, 0.2);
+    }
+
+    .bento-card:hover::before {
+      opacity: 1;
+    }
+
+    .bento-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .bento-card .bento-arrow {
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bento-card:hover .bento-arrow {
+      transform: translateX(4px);
+    }
+
+    .bento-card .bento-icon-wrap {
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bento-card:hover .bento-icon-wrap {
+      transform: translateY(-2px) scale(1.06);
+    }
+
+    /* 3D Perspective Tilt Project Card with luminous specular sheen */
     .tilt-card {
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease, border-color 240ms ease;
       overflow: hidden;
     }
 
@@ -224,18 +460,30 @@
       opacity: 0;
       transition: opacity 280ms ease;
       background: radial-gradient(
-        420px circle at var(--mx, 50%) var(--my, 50%),
-        color-mix(in srgb, var(--foreground) 7%, transparent),
+        440px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in srgb, var(--foreground) 10%, transparent),
         transparent 62%
       );
       z-index: 2;
+    }
+
+    .tilt-card:hover {
+      border-color: var(--border);
     }
 
     .tilt-card:hover::before {
       opacity: 1;
     }
 
-    /* Animated SVG wave/bars inside project previews */
+    .tilt-card .proj-art-frame svg {
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tilt-card:hover .proj-art-frame svg {
+      transform: scale(1.045);
+    }
+
+    /* Animated SVG wave/bars & signal flow inside project previews */
     @keyframes barPulse {
       0%, 100% { transform: scaleY(0.45); }
       50% { transform: scaleY(1); }
@@ -254,6 +502,16 @@
     .orbit-spin {
       transform-origin: center;
       animation: slowOrbit 18s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .signal-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.6s linear infinite;
     }
 
     /* Skill Mastery Ring transition */
@@ -298,6 +556,15 @@
     }
 
     /* Expandable timeline accordion */
+    .accordion-item {
+      transition: border-color 240ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+    }
+
+    .accordion-item:hover {
+      border-color: var(--border);
+      transform: translateX(3px);
+    }
+
     .accordion-content {
       display: grid;
       grid-template-rows: 0fr;
@@ -312,34 +579,51 @@
       overflow: hidden;
     }
 
-    /* Active nav indicator */
+    /* Sculpted pill navigation & active indicator */
+    .nav-pill-rail {
+      background-color: var(--glass-rail, color-mix(in srgb, var(--card) 64%, transparent));
+      border: 1px solid var(--card-border);
+      box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset;
+    }
+
     .nav-link {
       position: relative;
-      transition: color 200ms ease;
+      padding: 0.38rem 0.72rem;
+      border-radius: 9999px;
+      background-color: transparent;
+    }
+
+    .nav-link:hover {
+      color: var(--foreground);
+      background-color: rgba(148, 163, 184, 0.12);
+    }
+
+    .nav-link.active {
+      color: var(--foreground);
+      font-weight: 700;
+      background-color: rgba(255, 91, 55, 0.14);
     }
 
     .nav-link::after {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -4px;
+      left: 50%;
+      bottom: 2px;
+      width: 14px;
       height: 2px;
       border-radius: 999px;
-      background-color: #E05A3A;
-      transform: scaleX(0);
-      transform-origin: center;
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color: #FF5B37;
+      transform: translateX(-50%) scaleX(0);
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .nav-link.active::after,
-    .nav-link:hover::after {
-      transform: scaleX(1);
+    .nav-link.active::after {
+      transform: translateX(-50%) scaleX(1);
     }
 
     /* Focus rings */
     :focus-visible {
-      outline: 2px solid #E05A3A;
+      outline: 2px solid #FF5B37;
       outline-offset: 2px;
     }
 
@@ -379,8 +663,8 @@
     }
 
     .craft-checkbox-input:checked + .craft-checkbox-box {
-      background-color: #E05A3A;
-      border-color: #E05A3A;
+      background-color: #FF5B37;
+      border-color: #FF5B37;
       transform: scale(1.04);
     }
 
@@ -389,7 +673,7 @@
     }
 
     .craft-checkbox-input:focus-visible + .craft-checkbox-box {
-      outline: 2px solid #E05A3A;
+      outline: 2px solid #FF5B37;
       outline-offset: 2px;
     }
 
@@ -458,30 +742,33 @@
        ENHANCED DYNAMIC MOTION SYSTEM (60fps Tactile Choreography)
        ========================================================================= */
     #site-header {
-      transition: background-color 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
+      transition: box-shadow 260ms ease, border-color 240ms ease;
     }
 
     #site-header.is-scrolled {
-      box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--foreground) 22%, transparent);
+      box-shadow: 0 14px 36px -20px rgba(0, 0, 0, 0.45);
     }
 
     /* Subtle shimmer sweep on primary CTA buttons */
-    .btn-primary-craft {
+    .btn-primary-craft,
+    .btn-emerald-craft {
       position: relative;
       overflow: hidden;
     }
 
-    .btn-primary-craft::after {
+    .btn-primary-craft::after,
+    .btn-emerald-craft::after {
       content: '';
       position: absolute;
       inset: 0;
       width: 48%;
-      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
       transform: translateX(-160%) skewX(-18deg);
       pointer-events: none;
     }
 
-    .btn-primary-craft:hover::after {
+    .btn-primary-craft:hover::after,
+    .btn-emerald-craft:hover::after {
       animation: sheenSweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
@@ -503,50 +790,53 @@
       position: absolute;
       border-radius: 9999px;
       pointer-events: none;
-      background: rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.36);
       transform: translate(-50%, -50%) scale(0);
       animation: rippleBurst 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes rippleBurst {
-      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.72; }
-      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.76; }
+      100% { transform: translate(-50%, -50%) scale(2.9); opacity: 0; }
     }
 
     /* Gentle organic float on Hero Kinetic Core card */
     @keyframes heroFloat {
       0%, 100% { transform: translate3d(0, 0px, 0); }
-      50% { transform: translate3d(0, -7px, 0); }
+      50% { transform: translate3d(0, -8px, 0); }
     }
 
     .hero-float-card {
-      animation: heroFloat 6.4s ease-in-out infinite;
+      animation: heroFloat 6.2s ease-in-out infinite;
       will-change: transform;
     }
 
-    /* KPI Proof Stat tactile hover */
+    /* KPI Proof Stat tactile glass tiles */
     .stat-tile {
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 280ms ease;
     }
 
     .stat-tile:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px);
+      border-color: var(--border);
     }
 
-    /* Infinite Craft Tech Marquee Strip */
+    /* Infinite Craft Tech Marquee Strip with sculpted glass chips */
     .marquee-shell {
       position: relative;
       overflow: hidden;
-      mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, black 9%, black 91%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, black 9%, black 91%, transparent 100%);
     }
 
     .marquee-track {
       display: flex;
       align-items: center;
-      gap: 2.25rem;
+      gap: 0.9rem;
       width: max-content;
-      animation: marqueeScroll 32s linear infinite;
+      animation: marqueeScroll 34s linear infinite;
       will-change: transform;
     }
 
@@ -563,25 +853,30 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.75rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 9999px;
+      background-color: var(--glass-chip, color-mix(in srgb, var(--card) 76%, transparent));
+      border: 1px solid var(--card-border);
+      font-size: 0.74rem;
       font-weight: 600;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       color: var(--muted-foreground);
-      transition: color 200ms ease, transform 200ms ease;
+      transition: color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
       white-space: nowrap;
       user-select: none;
     }
 
     .marquee-chip:hover {
       color: var(--foreground);
-      transform: translateY(-1px);
+      border-color: var(--border);
+      transform: translateY(-2px);
     }
 
-    /* Staggered Store Card entrance + pointer specular sheen */
+    /* Staggered Store Card entrance + 3D tilt + pointer specular sheen */
     @keyframes storeCardIn {
       from {
         opacity: 0;
-        transform: translateY(18px) scale(0.98);
+        transform: translateY(20px) scale(0.975);
       }
       to {
         opacity: 1;
@@ -592,8 +887,9 @@
     .store-card {
       position: relative;
       overflow: hidden;
+      transform-style: preserve-3d;
       animation: storeCardIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 300ms ease;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 320ms ease;
     }
 
     .store-card::before {
@@ -604,16 +900,24 @@
       opacity: 0;
       transition: opacity 280ms ease;
       background: radial-gradient(
-        380px circle at var(--mx, 50%) var(--my, 50%),
-        color-mix(in srgb, var(--foreground) 6.5%, transparent),
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in srgb, var(--foreground) 9%, transparent),
         transparent 62%
       );
       z-index: 1;
     }
 
     .store-card:hover {
-      transform: translateY(-4px);
       border-color: var(--border);
+      box-shadow:
+        0 1px 0 0 color-mix(in srgb, var(--foreground) 12%, transparent) inset,
+        0 24px 48px -24px rgba(0, 0, 0, 0.45);
+    }
+
+    html.light .store-card:hover {
+      box-shadow:
+        0 1px 0 0 rgba(255, 255, 255, 1) inset,
+        0 22px 44px -22px rgba(15, 23, 42, 0.18);
     }
 
     .store-card:hover::before {
@@ -1081,14 +1385,15 @@
       .line-inner { transform: none; opacity: 1; }
       .hero-float-card { animation: none; }
       .marquee-track { animation: none; }
+      .aurora-orb { animation: none; }
       #ambient-motion-canvas { display: none; }
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#E05A3A]/20">
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[#FF5B37]/25">
   <!-- ==================== PRE-ENTRY MULTI-LAYER BOT SHIELD v3.0 (NEXUSSHIELD PRO) ==================== -->
   <div id="bot-shield-gate" role="dialog" aria-modal="true" aria-labelledby="bot-gate-title">
-    <div id="bot-gate-card" class="editorial-surface rounded-3xl max-w-md w-full my-auto p-5 sm:p-6 space-y-4 relative overflow-hidden">
+    <div id="bot-gate-card" class="editorial-surface wash-coral rounded-3xl max-w-md w-full my-auto p-5 sm:p-6 space-y-4 relative overflow-hidden">
       <!-- Hidden honeypot trap for automated bots -->
       <label class="bot-hp-field" aria-hidden="true">
         <input id="bot-hp-trap" type="checkbox" tabindex="-1" autocomplete="off" />
@@ -1098,7 +1403,7 @@
       <!-- Top Brand, Step & Timer -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color:#E05A3A;">TĐ</span>
+          <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:linear-gradient(135deg,#FF6B47,#E04826);">TĐ</span>
           <div class="min-w-0">
             <div class="text-sm font-bold tracking-tight leading-tight truncate">nexusaivn.site</div>
             <div class="text-[10px] text-[var(--muted-foreground)] font-medium">NexusShield Pro · Bảo mật 2 lớp</div>
@@ -1107,7 +1412,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <span id="bot-timer-badge" class="px-2 py-1 rounded-lg editorial-subtle text-[11px] font-mono-num font-semibold text-[var(--muted-foreground)]">60s</span>
           <span id="bot-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold editorial-subtle text-[var(--foreground)]">
-            <span id="bot-status-dot" class="w-2 h-2 rounded-full bg-[#E05A3A]"></span>
+            <span id="bot-status-dot" class="w-2 h-2 rounded-full bg-[#FF5B37]"></span>
             <span id="bot-status-pill-text">Bước 1/2</span>
           </span>
         </div>
@@ -1116,9 +1421,9 @@
       <!-- Compact Shield Title & Instruction -->
       <div class="flex items-center gap-3 pt-0.5">
         <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
-          <span id="bot-pulse-ring" class="shield-pulse-ring absolute inset-0 rounded-xl border-2 border-[#E05A3A]/55"></span>
-          <div id="bot-emblem-box" class="relative w-11 h-11 rounded-xl flex items-center justify-center border border-[#E05A3A]/35 transition-colors duration-300" style="background:rgba(224,90,58,0.12);">
-            <svg id="bot-icon-shield" class="w-5 h-5 text-[#E05A3A] transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <span id="bot-pulse-ring" class="shield-pulse-ring absolute inset-0 rounded-xl border-2 border-[#FF5B37]/55"></span>
+          <div id="bot-emblem-box" class="relative w-11 h-11 rounded-xl flex items-center justify-center border border-[#FF5B37]/35 transition-colors duration-300" style="background:rgba(255,91,55,0.12);">
+            <svg id="bot-icon-shield" class="w-5 h-5 text-[#FF5B37] transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               <path d="M9 12l2 2 4-4"></path>
             </svg>
@@ -1160,7 +1465,7 @@
         <div id="bot-jigsaw-stage">
           <canvas id="bot-jigsaw-bg" width="680" height="300"></canvas>
           <canvas id="bot-jigsaw-piece" width="680" height="300"></canvas>
-          <div id="bot-jigsaw-flash" class="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0" style="background:linear-gradient(90deg,transparent,rgba(22,152,115,0.65),transparent);"></div>
+          <div id="bot-jigsaw-flash" class="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0" style="background:linear-gradient(90deg,transparent,rgba(16,185,129,0.65),transparent);"></div>
         </div>
 
         <div id="bot-slider-track" role="region" aria-label="Thanh trượt ghép hình xác minh">
@@ -1195,15 +1500,15 @@
         <div class="text-center space-y-2">
           <div id="bot-rot-prompt" class="text-xs font-semibold text-[var(--foreground)]">Xoay biểu tượng đứng thẳng hướng lên trên</div>
           <div class="relative w-32 h-32 mx-auto mt-4 mb-1 rounded-full border-2 border-dashed border-[var(--card-border)] flex items-center justify-center bg-[var(--card)]">
-            <span class="absolute -top-2.5 px-1.5 py-0.5 rounded bg-[#E05A3A] text-[9px] font-bold text-white uppercase tracking-wider">Đỉnh &uarr;</span>
+            <span class="absolute -top-2.5 px-1.5 py-0.5 rounded bg-[#FF5B37] text-[9px] font-bold text-white uppercase tracking-wider">Đỉnh &uarr;</span>
             <canvas id="bot-rotate-canvas" width="240" height="240" class="w-28 h-28 block"></canvas>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <button id="btn-bot-rot-left" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#E05A3A] shrink-0">&larr; -15°</button>
+          <button id="btn-bot-rot-left" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#FF5B37] shrink-0">&larr; -15°</button>
           <input id="bot-rot-range" type="range" min="0" max="345" step="15" value="0" aria-label="Góc xoay biểu tượng" />
-          <button id="btn-bot-rot-right" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#E05A3A] shrink-0">+15° &rarr;</button>
+          <button id="btn-bot-rot-right" type="button" class="px-3 py-1.5 rounded-lg editorial-surface text-xs font-bold hover:border-[#FF5B37] shrink-0">+15° &rarr;</button>
         </div>
 
         <button id="btn-bot-rot-submit" type="button" class="btn-magnetic btn-primary-craft w-full py-2.5 rounded-xl text-xs font-semibold">
@@ -1214,7 +1519,7 @@
       <!-- Status Feedback + Strikes + Refresh Challenge Controls -->
       <div class="flex items-center justify-between gap-2 text-[11px] px-0.5">
         <span id="bot-feedback-msg" class="text-[var(--muted-foreground)] font-medium truncate">Còn 3/3 lượt · Độ lệch cho phép ±6px</span>
-        <button id="btn-bot-refresh" type="button" class="font-semibold text-[#E05A3A] hover:underline shrink-0 inline-flex items-center gap-1">
+        <button id="btn-bot-refresh" type="button" class="font-semibold text-[#FF5B37] hover:underline shrink-0 inline-flex items-center gap-1">
           <span>&#8635;</span>
           <span>Đổi hình</span>
         </button>
@@ -1228,7 +1533,12 @@
     </div>
   </div>
 
-  <!-- Subtle ambient visual polish & 60fps interactive constellation backdrop -->
+  <!-- Living Atmospheric Aurora Orbs + 60fps Luminous Constellation & Micro-Spark Backdrop -->
+  <div id="ambient-aurora" aria-hidden="true">
+    <div class="aurora-orb aurora-orb-coral"></div>
+    <div class="aurora-orb aurora-orb-emerald"></div>
+    <div class="aurora-orb aurora-orb-amber"></div>
+  </div>
   <canvas id="ambient-motion-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
   <div id="scroll-progress" aria-hidden="true"></div>
   <div id="cursor-halo" aria-hidden="true"></div>
@@ -1237,7 +1547,7 @@
   <!-- Admin-Controlled Top Announcement Banner -->
   <div id="site-announcement" class="hidden relative z-50 border-b border-[var(--card-border)] bg-[var(--card)] text-xs">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-center gap-2 text-center">
-      <span class="px-1.5 py-0.5 rounded font-mono-num font-bold text-white shrink-0" style="background-color:#E05A3A;">THÔNG BÁO</span>
+      <span class="px-1.5 py-0.5 rounded font-mono-num font-bold text-white shrink-0" style="background:linear-gradient(135deg,#FF6B47,#E04826);">THÔNG BÁO</span>
       <span id="site-announcement-text" class="text-[var(--foreground)] font-medium"></span>
     </div>
   </div>
@@ -1245,20 +1555,20 @@
   <!-- Sticky Navigation -->
   <header id="site-header" class="sticky top-0 z-50 nav-glass">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="#about" id="nav-brand" class="flex items-center gap-2 group shrink-0">
-        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold tracking-tight text-white shrink-0 transition-transform duration-300 group-hover:rotate-[-6deg]" style="background-color:#E05A3A;">
+      <a href="#about" id="nav-brand" class="flex items-center gap-2.5 group shrink-0">
+        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold tracking-tight text-white shrink-0 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105 shadow-lg shadow-[#FF5B37]/25" style="background:linear-gradient(135deg,#FF6B47 0%,#E04826 100%);">
           <span data-bind="initials">TĐ</span>
         </span>
-        <span class="hidden sm:inline font-semibold text-sm tracking-tight whitespace-nowrap" data-bind="name">Tuấn Đạt</span>
+        <span class="hidden sm:inline font-bold text-sm tracking-tight whitespace-nowrap" data-bind="name">Tuấn Đạt</span>
       </a>
 
-      <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-3 xl:gap-4 text-xs xl:text-[13px] text-[var(--muted-foreground)] whitespace-nowrap">
-        <a href="#about" class="nav-link active hover:text-[var(--foreground)]" data-section="about">Giới thiệu</a>
-        <a href="#dich-vu" id="nav-link-services" class="nav-link hover:text-[var(--foreground)]" data-section="services">Dịch vụ</a>
-        <a href="#store" class="nav-link hover:text-[var(--foreground)]" data-section="store">Cửa hàng</a>
-        <a href="#projects" class="nav-link hover:text-[var(--foreground)]" data-section="projects">Dự án</a>
-        <a href="#journey" class="nav-link hover:text-[var(--foreground)]" data-section="journey">Hành trình</a>
-        <a href="#contact" class="nav-link hover:text-[var(--foreground)]" data-section="contact">Liên hệ</a>
+      <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-0.5 px-1.5 py-1 rounded-full nav-pill-rail text-xs xl:text-[13px] text-[var(--muted-foreground)] whitespace-nowrap">
+        <a href="#about" class="nav-link active" data-section="about">Giới thiệu</a>
+        <a href="#dich-vu" id="nav-link-services" class="nav-link" data-section="services">Dịch vụ</a>
+        <a href="#store" class="nav-link" data-section="store">Cửa hàng</a>
+        <a href="#projects" class="nav-link" data-section="projects">Dự án</a>
+        <a href="#journey" class="nav-link" data-section="journey">Hành trình</a>
+        <a href="#contact" class="nav-link" data-section="contact">Liên hệ</a>
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1267,7 +1577,7 @@
           type="button"
           aria-label="Đổi giao diện Sáng / Tối"
           title="Đổi giao diện Sáng / Tối"
-          class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
+          class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--border)] shrink-0"
         >
           <svg id="icon-theme-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle>
@@ -1283,7 +1593,7 @@
           type="button"
           aria-label="Bật hoặc tắt âm thanh hiệu ứng"
           title="Âm thanh hiệu ứng"
-          class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
+          class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--border)] shrink-0"
         >
           <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -1403,7 +1713,7 @@
           aria-expanded="false"
           aria-controls="nav-drawer"
           title="Menu & Tất cả Dịch vụ"
-          class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle flex items-center justify-center text-[var(--foreground)] hover:border-[var(--border)] transition-colors shrink-0"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg editorial-subtle flex items-center justify-center text-[var(--foreground)] hover:border-[var(--border)] shrink-0"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
             <line class="hb-line hb-top" x1="4" y1="7" x2="20" y2="7"></line>
@@ -1568,23 +1878,24 @@
     <!-- ==================== MAIN HOME PAGE VIEW ==================== -->
     <div id="view-home">
     <!-- ==================== HERO SECTION ==================== -->
-    <section id="about" class="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-20 sm:pb-16">
+    <section id="about" class="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         <!-- Editorial Intro Column -->
         <div class="lg:col-span-7 space-y-6">
-          <p class="text-xs font-medium tracking-[0.14em] uppercase text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <p class="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="w-2 h-2 rounded-full bg-[#10B981] live-pulse-emerald shrink-0"></span>
             <span data-bind="location">TP. Hồ Chí Minh, Việt Nam</span>
-            <span aria-hidden="true">&mdash;</span>
-            <span data-bind="role">Creative Frontend &amp; Product Engineer</span>
+            <span aria-hidden="true" class="opacity-45">&mdash;</span>
+            <span data-bind="role" class="text-[var(--foreground)]/85">Creative Frontend &amp; Product Engineer</span>
           </p>
 
-          <h1 class="text-[2rem] sm:text-4xl lg:text-[2.75rem] xl:text-[3.05rem] font-bold tracking-[-0.035em] leading-[1.1]">
+          <h1 class="font-display text-[2.1rem] sm:text-4xl lg:text-[2.95rem] xl:text-[3.3rem] font-bold tracking-[-0.038em] leading-[1.08]">
             <span class="line-mask"><span class="line-inner" data-bind="heroLine1">Xây dựng sản phẩm số</span></span>
             <span class="line-mask"><span class="line-inner delay-1" data-bind="heroLine2">sắc nét, mượt mà và</span></span>
-            <span class="line-mask"><span class="line-inner delay-2" data-bind="heroLine3">giàu cảm xúc tương tác.</span></span>
+            <span class="line-mask"><span class="line-inner delay-2 text-[#FF5B37]" data-bind="heroLine3">giàu cảm xúc tương tác.</span></span>
           </h1>
 
-          <p class="text-base sm:text-lg leading-relaxed text-[var(--muted-foreground)] max-w-xl" data-bind="bio">
+          <p class="text-base sm:text-[1.06rem] leading-relaxed text-[var(--muted-foreground)] max-w-xl" data-bind="bio">
             Xin chào, mình là Tuấn Đạt — kỹ sư phần mềm đam mê giao thoa giữa kỹ thuật hiệu năng cao, hệ thống tự động hóa và thiết kế trải nghiệm tinh gọn. Khám phá toàn bộ hệ sinh thái dự án, dịch vụ và kho công cụ thực chiến ngay bên dưới.
           </p>
 
@@ -1604,98 +1915,227 @@
             <a
               id="cta-view-store"
               href="#store"
-              class="btn-magnetic inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold editorial-surface hover:opacity-90"
+              class="btn-magnetic inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold editorial-surface hover:border-[var(--border)] group"
             >
               <span>Kho Phần mềm &amp; Code</span>
+              <svg class="w-3.5 h-3.5 text-[#10B981] transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
             </a>
           </div>
 
-          <!-- Clean Typographic Proof Strip (Animated Count-Up) -->
-          <div class="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-[var(--card-border)] max-w-lg">
-            <div class="stat-tile">
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat1Val" data-count-target>4+</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat1Label">Năm kinh nghiệm</div>
+          <!-- Sculpted Frosted Glass KPI Proof Tiles (Animated Count-Up) -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4 pt-3 max-w-xl">
+            <div class="stat-tile editorial-surface wash-coral rounded-2xl p-3 sm:p-4">
+              <div class="w-6 h-0.5 rounded-full bg-[#FF5B37] mb-2"></div>
+              <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat1Val" data-count-target>4+</div>
+              <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat1Label">Năm kinh nghiệm</div>
             </div>
-            <div class="stat-tile">
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat2Val" data-count-target>28+</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat2Label">Sản phẩm ra mắt</div>
+            <div class="stat-tile editorial-surface wash-emerald rounded-2xl p-3 sm:p-4">
+              <div class="w-6 h-0.5 rounded-full bg-[#10B981] mb-2"></div>
+              <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat2Val" data-count-target>28+</div>
+              <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat2Label">Sản phẩm ra mắt</div>
             </div>
-            <div class="stat-tile">
-              <div class="text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat3Val" data-count-target>60fps</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5" data-bind="stat3Label">Chuẩn mượt mà</div>
+            <div class="stat-tile editorial-surface wash-amber rounded-2xl p-3 sm:p-4">
+              <div class="w-6 h-0.5 rounded-full bg-[#F59E0B] mb-2"></div>
+              <div class="font-display text-2xl sm:text-3xl font-bold tracking-tight font-mono-num" data-bind="stat3Val" data-count-target>60fps</div>
+              <div class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug" data-bind="stat3Label">Chuẩn mượt mà</div>
             </div>
           </div>
         </div>
 
         <!-- Interactive Kinetic Identity Sculpture -->
         <div class="lg:col-span-5" id="hero-parallax-wrap">
-          <div class="hero-float-card editorial-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+          <div class="hero-float-card editorial-surface wash-coral rounded-3xl p-4 sm:p-5 relative overflow-hidden">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-3">
-              <span class="font-mono-num tracking-wider uppercase">Kinetic Core · Interactive</span>
-              <span class="font-mono-num" id="hero-coords">X 00 · Y 00</span>
+              <span class="inline-flex items-center gap-2 font-mono-num tracking-wider uppercase font-semibold text-[var(--foreground)]/85">
+                <span class="w-2 h-2 rounded-full bg-[#FF5B37]"></span>
+                Kinetic Core · 3D Orbit
+              </span>
+              <span class="font-mono-num px-2 py-0.5 rounded-md editorial-subtle text-[11px]" id="hero-coords">X 00 · Y 00</span>
             </div>
 
-            <div id="hero-canvas-wrap" class="relative w-full aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden bg-[var(--background)] border border-[var(--card-border)]">
+            <div id="hero-canvas-wrap" class="relative w-full aspect-[4/3] sm:aspect-square rounded-2xl overflow-hidden bg-[var(--background)]/85 border border-[var(--card-border)]">
               <canvas id="hero-canvas" class="w-full h-full block cursor-crosshair"></canvas>
               <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-                <span class="text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--card-border)] text-[var(--muted-foreground)] backdrop-blur-sm">
-                  Di chuyển chuột để bẻ cong trường lực
+                <span class="text-[11px] sm:text-xs px-2.5 py-1 rounded-lg editorial-surface text-[var(--muted-foreground)]">
+                  Di chuột &amp; nhấn để phát sóng năng lượng
                 </span>
-                <span class="text-xs font-mono-num px-2 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--card-border)] text-[var(--foreground)]">
+                <span class="text-[11px] sm:text-xs font-mono-num font-bold px-2 py-1 rounded-lg editorial-surface text-[#FF5B37]">
                   6 SKILLS
                 </span>
               </div>
             </div>
 
-            <div class="mt-3.5 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Nhấn quỹ đạo để mở Tất cả Dịch vụ</span>
-              <span class="font-medium text-[var(--foreground)]" data-bind="status">Sẵn sàng nhận dự án mới</span>
+            <div class="mt-3.5 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>Nhấn nút quỹ đạo để mở Dịch vụ</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--foreground)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                <span data-bind="status">Sẵn sàng nhận dự án mới</span>
+              </span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Infinite Editorial Craft Marquee Ribbon -->
-    <div id="craft-marquee" class="border-y border-[var(--card-border)] bg-[var(--card)]/45 py-3.5 overflow-hidden" aria-label="Công nghệ và kỹ thuật cốt lõi">
+    <!-- Infinite Sculpted Craft Marquee Ribbon -->
+    <div id="craft-marquee" class="border-y border-[var(--card-border)] bg-[var(--card)]/35 backdrop-blur-md py-4 overflow-hidden" aria-label="Công nghệ và kỹ thuật cốt lõi">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 marquee-shell">
         <div class="marquee-track">
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>React 19 &amp; Next.js</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>TypeScript Architecture</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#D98A1A;"></span>Canvas 60fps &amp; Motion Craft</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Node.js · SePay Auto-Banking</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#0F9E99;"></span>Cron 1s Realtime Engine</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>Web Audio Synthesized SFX</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>Design Systems &amp; Micro-Interactions</span>
-          <span class="marquee-chip"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Cloudflare Edge &amp; Automation</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#FF5B37;box-shadow:0 0 8px rgba(255,91,55,0.65);"></span>React 19 &amp; Next.js</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#38BDF8;box-shadow:0 0 8px rgba(56,189,248,0.65);"></span>TypeScript Architecture</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#F59E0B;box-shadow:0 0 8px rgba(245,158,11,0.65);"></span>Canvas 60fps &amp; Motion Craft</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#10B981;box-shadow:0 0 8px rgba(16,185,129,0.65);"></span>Node.js · SePay Auto-Banking</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#14B8A6;box-shadow:0 0 8px rgba(20,184,166,0.65);"></span>Cron 1s Realtime Engine</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#FF5B37;box-shadow:0 0 8px rgba(255,91,55,0.65);"></span>Web Audio Synthesized SFX</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#38BDF8;box-shadow:0 0 8px rgba(56,189,248,0.65);"></span>Design Systems &amp; Liquid Glass</span>
+          <span class="marquee-chip"><span class="w-2 h-2 rounded-full" style="background:#10B981;box-shadow:0 0 8px rgba(16,185,129,0.65);"></span>NexusShield Anti-Bot PoW</span>
           <!-- Seamless Loop Duplicate -->
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>React 19 &amp; Next.js</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>TypeScript Architecture</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#D98A1A;"></span>Canvas 60fps &amp; Motion Craft</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Node.js · SePay Auto-Banking</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#0F9E99;"></span>Cron 1s Realtime Engine</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#E05A3A;"></span>Web Audio Synthesized SFX</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#2563EB;"></span>Design Systems &amp; Micro-Interactions</span>
-          <span class="marquee-chip" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full" style="background:#169873;"></span>Cloudflare Edge &amp; Automation</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#FF5B37;box-shadow:0 0 8px rgba(255,91,55,0.65);"></span>React 19 &amp; Next.js</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#38BDF8;box-shadow:0 0 8px rgba(56,189,248,0.65);"></span>TypeScript Architecture</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#F59E0B;box-shadow:0 0 8px rgba(245,158,11,0.65);"></span>Canvas 60fps &amp; Motion Craft</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#10B981;box-shadow:0 0 8px rgba(16,185,129,0.65);"></span>Node.js · SePay Auto-Banking</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#14B8A6;box-shadow:0 0 8px rgba(20,184,166,0.65);"></span>Cron 1s Realtime Engine</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#FF5B37;box-shadow:0 0 8px rgba(255,91,55,0.65);"></span>Web Audio Synthesized SFX</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#38BDF8;box-shadow:0 0 8px rgba(56,189,248,0.65);"></span>Design Systems &amp; Liquid Glass</span>
+          <span class="marquee-chip" aria-hidden="true"><span class="w-2 h-2 rounded-full" style="background:#10B981;box-shadow:0 0 8px rgba(16,185,129,0.65);"></span>NexusShield Anti-Bot PoW</span>
         </div>
       </div>
     </div>
 
+    <!-- ==================== ARCHITECTURAL ECOSYSTEM BENTO SPOTLIGHT ==================== -->
+    <section id="ecosystem-spotlight" class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-4">
+      <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold tracking-[0.16em] uppercase text-[#FF5B37]">Core Ecosystem</p>
+          <h2 class="font-display text-xl sm:text-3xl font-bold tracking-[-0.03em]">
+            Ba trụ cột trải nghiệm trên nexusaivn.site
+          </h2>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-sm">
+          Mỗi khu vực được tách biệt rõ ràng về kiến trúc, tốc độ phản hồi và bảo mật.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Bento Pillar 1: Standalone Services & Tools Hub (Coral) -->
+        <button
+          id="bento-open-services"
+          type="button"
+          class="reveal bento-card editorial-surface wash-coral lg:col-span-5 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group cursor-pointer"
+        >
+          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#FF5B37,rgba(255,91,55,0.12));"></div>
+          <div class="flex items-start justify-between gap-4">
+            <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(255,91,55,0.14);border:1px solid rgba(255,91,55,0.28);">
+              <svg class="w-6 h-6 text-[#FF5B37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+            </div>
+            <span id="bento-services-status" class="px-2.5 py-1 rounded-full text-[11px] font-semibold font-mono-num bg-[var(--background)]/75 border border-[var(--card-border)] text-[#FF5B37]">
+              Dành cho Thành viên
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <h3 class="font-display text-lg sm:text-xl font-bold tracking-tight">Khu Dịch Vụ &amp; Tiện Ích Độc Lập</h3>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Bộ công cụ trực tuyến chuyên dụng: Tạo mã QR đa năng không nền chuẩn ISO, Tra cứu 6 số đầu CCCD, Tạo VietQR nhanh &amp; Sinh License Key bảo mật.
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-[var(--card-border)] text-xs font-semibold text-[#FF5B37]">
+            <span>Mở không gian Dịch vụ</span>
+            <span class="bento-arrow inline-flex items-center gap-1">&rarr;</span>
+          </div>
+        </button>
+
+        <!-- Bento Pillar 2: Digital Store & SePay Cron 1s (Emerald) -->
+        <a
+          id="bento-open-store"
+          href="#store"
+          class="reveal bento-card editorial-surface wash-emerald lg:col-span-4 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group"
+          style="transition-delay:70ms;"
+        >
+          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#10B981,rgba(16,185,129,0.12));"></div>
+          <div class="flex items-start justify-between gap-4">
+            <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.28);">
+              <svg class="w-6 h-6 text-[#10B981]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+              </svg>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold font-mono-num bg-[var(--background)]/75 border border-[var(--card-border)] text-[#10B981]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] live-pulse-emerald"></span>
+              Cron 1s Live
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <h3 class="font-display text-lg sm:text-xl font-bold tracking-tight">Cửa Hàng &amp; SePay Tự Động</h3>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Nạp ví qua VietQR đối soát trong 1 giây, tự cấp License Key bản quyền và tải ngay bộ phần mềm / source code chuẩn.
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-[var(--card-border)] text-xs font-semibold text-[#10B981]">
+            <span>Khám phá Kho phần mềm</span>
+            <span class="bento-arrow inline-flex items-center gap-1">&rarr;</span>
+          </div>
+        </a>
+
+        <!-- Bento Pillar 3: NexusShield Pro Anti-Bot (Amber) -->
+        <button
+          id="bento-security-info"
+          type="button"
+          class="reveal bento-card editorial-surface wash-amber lg:col-span-3 text-left rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 group cursor-pointer"
+          style="transition-delay:140ms;"
+        >
+          <div class="w-full h-1 rounded-full opacity-90" style="background:linear-gradient(90deg,#F59E0B,rgba(245,158,11,0.12));"></div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="bento-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.28);">
+              <svg class="w-6 h-6 text-[#F59E0B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[11px] font-semibold font-mono-num bg-[var(--background)]/75 border border-[var(--card-border)] text-[#F59E0B]">
+              v3.0
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <h3 class="font-display text-lg font-bold tracking-tight">NexusShield Pro</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Lá chắn PoW SHA-256 + ghép mảnh Canvas ±6px + xác thực 2 lớp chống spam &amp; bot tự động.
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-[var(--card-border)] text-xs font-semibold text-[#F59E0B]">
+            <span>Kiểm tra trạng thái</span>
+            <span class="bento-arrow inline-flex items-center gap-1">&rarr;</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
     <!-- ==================== DIGITAL STORE (SOFTWARE & SOURCE CODE) ==================== -->
     <section id="store" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-      <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7">
+      <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
         <div class="space-y-2 max-w-2xl">
-          <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#169873]">Digital Store &amp; Auto-Banking SePay</p>
-          <h2 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
+          <p class="text-xs font-semibold tracking-[0.16em] uppercase text-[#10B981]">01 · Digital Store &amp; Auto-Banking SePay</p>
+          <h2 class="font-display text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">
             Cửa hàng Phần mềm &amp; Mã nguồn
           </h2>
           <p class="text-sm sm:text-base text-[var(--muted-foreground)]">
-            Thành viên có thể nạp tiền ngân hàng tự động qua <strong>SePay (Cron 1s)</strong>, mua phần mềm / mã nguồn chuẩn và tải xuống tức thì theo quyền được Admin cấp phép.
+            Thành viên có thể nạp tiền ngân hàng tự động qua <strong class="text-[var(--foreground)]">SePay (Cron 1s)</strong>, mua phần mềm / mã nguồn chuẩn và tải xuống tức thì theo quyền được Admin cấp phép.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="store-filters" role="group" aria-label="Lọc cửa hàng">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1 p-1 rounded-xl editorial-subtle overflow-x-auto" id="store-filters" role="group" aria-label="Lọc cửa hàng">
             <button type="button" data-store-filter="all" class="store-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--card-border)] text-[var(--foreground)] whitespace-nowrap">Tất cả</button>
             <button type="button" data-store-filter="software" class="store-filter px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">Phần mềm</button>
             <button type="button" data-store-filter="code" class="store-filter px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">Mã nguồn</button>
@@ -1705,8 +2145,7 @@
           <button
             id="btn-store-deposit"
             type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0 transition-opacity hover:opacity-95"
-            style="background-color:#169873;"
+            class="btn-magnetic btn-emerald-craft px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="5" width="20" height="14" rx="2"></rect>
@@ -1718,11 +2157,11 @@
       </div>
 
       <!-- Compact Member Status Strip -->
-      <div id="store-status-bar" class="reveal editorial-subtle rounded-xl px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--muted-foreground)]">
+      <div id="store-status-bar" class="reveal editorial-surface wash-emerald rounded-2xl px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--muted-foreground)]">
           <span id="store-member-pill">Khách vãng lai · Đăng nhập để nạp tiền, mua &amp; tải phần mềm</span>
-          <span id="store-cron-pill" class="inline-flex items-center gap-1.5 font-mono-num text-[var(--foreground)]">
-            <span class="w-2 h-2 rounded-full" id="store-cron-dot" style="background-color:#169873;"></span>
+          <span id="store-cron-pill" class="inline-flex items-center gap-2 font-mono-num text-[var(--foreground)] font-medium">
+            <span class="w-2 h-2 rounded-full live-pulse-emerald" id="store-cron-dot" style="background-color:#10B981;"></span>
             <span id="store-cron-label">SePay Cron 1s: Đang hoạt động</span>
           </span>
         </div>
@@ -1730,7 +2169,7 @@
       </div>
 
       <!-- Products Grid -->
-      <div id="store-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div id="store-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
         <!-- Rendered dynamically from Admin-editable Store catalog -->
       </div>
     </section>
@@ -1739,14 +2178,14 @@
     <section id="projects" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[var(--card-border)]">
       <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div class="space-y-2 max-w-xl">
-          <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#E05A3A]">Selected Work</p>
-          <h2 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em]">Dự án tiêu biểu</h2>
+          <p class="text-xs font-semibold tracking-[0.16em] uppercase text-[#FF5B37]">02 · Selected Work</p>
+          <h2 class="font-display text-2xl sm:text-4xl font-bold tracking-[-0.03em]">Dự án tiêu biểu</h2>
           <p class="text-sm sm:text-base text-[var(--muted-foreground)]">
             Mỗi sản phẩm được chăm chút từ kiến trúc kỹ thuật đến từng chuyển động vi mô. Nhấn vào thẻ để xem chi tiết case study.
           </p>
         </div>
 
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="project-filters" role="group" aria-label="Lọc dự án">
+        <div class="flex items-center gap-1 p-1 rounded-xl editorial-subtle overflow-x-auto" id="project-filters" role="group" aria-label="Lọc dự án">
           <button type="button" data-filter="all" class="proj-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--card-border)] text-[var(--foreground)] whitespace-nowrap">Tất cả</button>
           <button type="button" data-filter="motion" class="proj-filter px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">Motion &amp; UI</button>
           <button type="button" data-filter="webapp" class="proj-filter px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">Web App</button>
@@ -1763,30 +2202,39 @@
     <section id="journey" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[var(--card-border)]">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
         <!-- Left Philosophy Column -->
-        <div class="lg:col-span-5 reveal space-y-6">
+        <div class="lg:col-span-5 reveal space-y-5">
           <div class="space-y-2">
-            <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#E05A3A]">Craft &amp; Timeline</p>
-            <h2 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">Hành trình &amp; Nguyên tắc làm sản phẩm</h2>
+            <p class="text-xs font-semibold tracking-[0.16em] uppercase text-[#F59E0B]">03 · Craft &amp; Timeline</p>
+            <h2 class="font-display text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-tight">Hành trình &amp; Nguyên tắc làm sản phẩm</h2>
             <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
               Mình tin một giao diện tốt không chỉ đẹp ở trạng thái tĩnh, mà phải phản hồi tự nhiên như vật thể thật dưới tay người dùng.
             </p>
           </div>
 
-          <div class="space-y-4 pt-2">
-            <div class="pb-4 border-b border-[var(--card-border)]">
-              <div class="text-xs font-mono-num text-[#E05A3A] mb-1">01 / MOTION WITH INTENT</div>
-              <h3 class="text-sm font-semibold">Chuyển động phục vụ ngữ cảnh</h3>
-              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">Sử dụng vật lý lò xo và easing tự nhiên để dẫn dắt ánh nhìn, giúp thao tác liền mạch thay vì phô trương.</p>
+          <div class="space-y-3 pt-1">
+            <div class="editorial-surface wash-coral rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#FF5B37]" style="background:rgba(255,91,55,0.14);">01</span>
+                <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#FF5B37] font-semibold">Motion With Intent</span>
+              </div>
+              <h3 class="text-sm font-bold">Chuyển động phục vụ ngữ cảnh</h3>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">Sử dụng vật lý lò xo và easing tự nhiên để dẫn dắt ánh nhìn, giúp thao tác liền mạch thay vì phô trương.</p>
             </div>
-            <div class="pb-4 border-b border-[var(--card-border)]">
-              <div class="text-xs font-mono-num text-[#169873] mb-1">02 / 60FPS PERFORMANCE</div>
-              <h3 class="text-sm font-semibold">Hiệu năng là nền tảng của thẩm mỹ</h3>
-              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">Ưu tiên GPU compositing, tối ưu bundle và giữ tốc độ phản hồi dưới 16ms trên cả desktop lẫn di động.</p>
+            <div class="editorial-surface wash-emerald rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#10B981]" style="background:rgba(16,185,129,0.14);">02</span>
+                <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#10B981] font-semibold">60fps Performance</span>
+              </div>
+              <h3 class="text-sm font-bold">Hiệu năng là nền tảng của thẩm mỹ</h3>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">Ưu tiên GPU compositing, tối ưu bundle và giữ tốc độ phản hồi dưới 16ms trên cả desktop lẫn di động.</p>
             </div>
-            <div>
-              <div class="text-xs font-mono-num text-[#D98A1A] mb-1">03 / TACTILE DETAIL</div>
-              <h3 class="text-sm font-semibold">Chăm chút từng tương tác nhỏ</h3>
-              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">Từ trạng thái hover, âm thanh phản hồi tinh tế đến khả năng điều hướng bàn phím — không có chi tiết nào là ngẫu nhiên.</p>
+            <div class="editorial-surface wash-amber rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-bold text-[#F59E0B]" style="background:rgba(245,158,11,0.14);">03</span>
+                <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#F59E0B] font-semibold">Tactile Detail</span>
+              </div>
+              <h3 class="text-sm font-bold">Chăm chút từng tương tác nhỏ</h3>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">Từ trạng thái hover, âm thanh phản hồi tinh tế đến khả năng điều hướng bàn phím — không có chi tiết nào là ngẫu nhiên.</p>
             </div>
           </div>
         </div>
@@ -1794,81 +2242,87 @@
         <!-- Right Interactive Timeline Column -->
         <div class="lg:col-span-7 reveal">
           <div class="relative pl-7 sm:pl-9 space-y-5" id="timeline-container">
-            <!-- Vertical Spine -->
-            <div class="absolute left-2.5 top-2 bottom-2 w-[2px] bg-[var(--card-border)] rounded-full overflow-hidden">
-              <div id="timeline-progress" class="w-full bg-[#E05A3A] origin-top transition-transform duration-200" style="height:100%; transform:scaleY(0.35);"></div>
+            <!-- Luminous Multi-Stop Gradient Vertical Spine -->
+            <div class="absolute left-2.5 top-2 bottom-2 w-[2.5px] bg-[var(--card-border)] rounded-full overflow-hidden">
+              <div id="timeline-progress" class="w-full origin-top transition-transform duration-200" style="height:100%; transform:scaleY(0.35); background:linear-gradient(180deg,#FF5B37 0%,#F59E0B 52%,#10B981 100%);"></div>
             </div>
 
             <!-- Milestone 1 -->
-            <article class="accordion-item editorial-surface rounded-2xl p-5 cursor-pointer" data-open="true">
-              <span class="absolute left-[5px] mt-1.5 w-3 h-3 rounded-full border-2 border-[var(--background)]" style="background-color:#E05A3A;"></span>
-              <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
-                <div>
-                  <span class="text-xs font-mono-num text-[var(--muted-foreground)]">2024 — Hiện tại</span>
-                  <h3 class="text-base sm:text-lg font-bold tracking-tight mt-0.5">Senior Creative Frontend Engineer</h3>
-                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Kinetix Digital Studio · TP. Hồ Chí Minh</p>
+            <div class="relative">
+              <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#FF5B37;box-shadow:0 0 12px rgba(255,91,55,0.85);"></span>
+              <article class="accordion-item editorial-surface wash-coral rounded-2xl p-5 cursor-pointer" data-open="true">
+                <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
+                  <div>
+                    <span class="text-xs font-mono-num font-semibold text-[#FF5B37]">2024 — Hiện tại</span>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight mt-0.5">Senior Creative Frontend Engineer</h3>
+                    <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Kinetix Digital Studio · TP. Hồ Chí Minh</p>
+                  </div>
+                  <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </span>
+                </button>
+                <div class="accordion-content">
+                  <div class="accordion-inner">
+                    <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
+                      <li>Kiến trúc Design System đa nền tảng với hơn 60 component chuẩn accessibility và motion tokens thống nhất.</li>
+                      <li>Phát triển trải nghiệm Canvas/WebGL tương tác cho trang ra mắt sản phẩm, tăng thời gian tương tác trung bình lên 2.8x.</li>
+                      <li>Tối ưu Core Web Vitals đạt 98–100 Lighthouse trên toàn bộ sản phẩm khách hàng.</li>
+                    </ul>
+                  </div>
                 </div>
-                <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </span>
-              </button>
-              <div class="accordion-content">
-                <div class="accordion-inner">
-                  <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
-                    <li>Kiến trúc Design System đa nền tảng với hơn 60 component chuẩn accessibility và motion tokens thống nhất.</li>
-                    <li>Phát triển trải nghiệm Canvas/WebGL tương tác cho trang ra mắt sản phẩm, tăng thời gian tương tác trung bình lên 2.8x.</li>
-                    <li>Tối ưu Core Web Vitals đạt 98–100 Lighthouse trên toàn bộ sản phẩm khách hàng.</li>
-                  </ul>
-                </div>
-              </div>
-            </article>
+              </article>
+            </div>
 
             <!-- Milestone 2 -->
-            <article class="accordion-item editorial-surface rounded-2xl p-5 cursor-pointer" data-open="false">
-              <span class="absolute left-[5px] mt-1.5 w-3 h-3 rounded-full border-2 border-[var(--background)]" style="background-color:#169873;"></span>
-              <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
-                <div>
-                  <span class="text-xs font-mono-num text-[var(--muted-foreground)]">2022 — 2024</span>
-                  <h3 class="text-base sm:text-lg font-bold tracking-tight mt-0.5">Full-Stack Product Developer</h3>
-                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Vela Cloud Platform · Remote</p>
+            <div class="relative">
+              <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#10B981;box-shadow:0 0 12px rgba(16,185,129,0.85);"></span>
+              <article class="accordion-item editorial-surface wash-emerald rounded-2xl p-5 cursor-pointer" data-open="false">
+                <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
+                  <div>
+                    <span class="text-xs font-mono-num font-semibold text-[#10B981]">2022 — 2024</span>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight mt-0.5">Full-Stack Product Developer</h3>
+                    <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Vela Cloud Platform · Remote</p>
+                  </div>
+                  <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </span>
+                </button>
+                <div class="accordion-content">
+                  <div class="accordion-inner">
+                    <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
+                      <li>Xây dựng bộ công cụ cộng tác thời gian thực với TypeScript, Node.js WebSockets và kiến trúc đồng bộ lạc quan (optimistic UI).</li>
+                      <li>Thiết kế pipeline xử lý media và tích hợp trợ lý AI nội bộ giúp rút ngắn 40% thời gian thao tác của người dùng.</li>
+                      <li>Phối hợp trực tiếp cùng Product Designer tạo prototype sống ngay bằng code trước khi phát triển đại trà.</li>
+                    </ul>
+                  </div>
                 </div>
-                <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </span>
-              </button>
-              <div class="accordion-content">
-                <div class="accordion-inner">
-                  <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
-                    <li>Xây dựng bộ công cụ cộng tác thời gian thực với TypeScript, Node.js WebSockets và kiến trúc đồng bộ lạc quan (optimistic UI).</li>
-                    <li>Thiết kế pipeline xử lý media và tích hợp trợ lý AI nội bộ giúp rút ngắn 40% thời gian thao tác của người dùng.</li>
-                    <li>Phối hợp trực tiếp cùng Product Designer tạo prototype sống ngay bằng code trước khi phát triển đại trà.</li>
-                  </ul>
-                </div>
-              </div>
-            </article>
+              </article>
+            </div>
 
             <!-- Milestone 3 -->
-            <article class="accordion-item editorial-surface rounded-2xl p-5 cursor-pointer" data-open="false">
-              <span class="absolute left-[5px] mt-1.5 w-3 h-3 rounded-full border-2 border-[var(--background)]" style="background-color:#D98A1A;"></span>
-              <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
-                <div>
-                  <span class="text-xs font-mono-num text-[var(--muted-foreground)]">2021 — 2022</span>
-                  <h3 class="text-base sm:text-lg font-bold tracking-tight mt-0.5">Frontend &amp; Interaction Developer</h3>
-                  <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Independent &amp; Open Source</p>
+            <div class="relative">
+              <span class="absolute left-[-24px] sm:left-[-32px] top-6 z-10 w-3.5 h-3.5 rounded-full border-2 border-[var(--background)]" style="background-color:#F59E0B;box-shadow:0 0 12px rgba(245,158,11,0.85);"></span>
+              <article class="accordion-item editorial-surface wash-amber rounded-2xl p-5 cursor-pointer" data-open="false">
+                <button type="button" class="accordion-trigger w-full text-left flex items-start justify-between gap-3">
+                  <div>
+                    <span class="text-xs font-mono-num font-semibold text-[#F59E0B]">2021 — 2022</span>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight mt-0.5">Frontend &amp; Interaction Developer</h3>
+                    <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Independent &amp; Open Source</p>
+                  </div>
+                  <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </span>
+                </button>
+                <div class="accordion-content">
+                  <div class="accordion-inner">
+                    <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
+                      <li>Thực hiện hơn 12 landing page tương tác và ứng dụng web tùy biến cho startup công nghệ tại Việt Nam &amp; Singapore.</li>
+                      <li>Xây dựng thư viện hiệu ứng micro-interaction thuần Vanilla JS &amp; Canvas nhẹ dưới 6KB gzip.</li>
+                    </ul>
+                  </div>
                 </div>
-                <span class="accordion-chevron text-[var(--muted-foreground)] transition-transform duration-300 mt-1 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </span>
-              </button>
-              <div class="accordion-content">
-                <div class="accordion-inner">
-                  <ul class="mt-3.5 pt-3.5 border-t border-[var(--card-border)] space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] list-disc pl-4">
-                    <li>Thực hiện hơn 12 landing page tương tác và ứng dụng web tùy biến cho startup công nghệ tại Việt Nam &amp; Singapore.</li>
-                    <li>Xây dựng thư viện hiệu ứng micro-interaction thuần Vanilla JS &amp; Canvas nhẹ dưới 6KB gzip.</li>
-                  </ul>
-                </div>
-              </div>
-            </article>
+              </article>
+            </div>
           </div>
         </div>
       </div>
@@ -1876,12 +2330,12 @@
 
     <!-- ==================== CONTACT SECTION ==================== -->
     <section id="contact" class="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[var(--card-border)]">
-      <div class="reveal editorial-surface rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+      <div class="reveal editorial-surface wash-coral rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 relative overflow-hidden">
         <!-- Left Direct Invite -->
         <div class="lg:col-span-5 flex flex-col justify-between space-y-6">
           <div class="space-y-3">
-            <p class="text-xs font-medium tracking-[0.14em] uppercase text-[#E05A3A]">Let's Collaborate</p>
-            <h2 class="text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight">
+            <p class="text-xs font-semibold tracking-[0.16em] uppercase text-[#FF5B37]">04 · Let's Collaborate</p>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight">
               Cùng tạo nên sản phẩm ấn tượng tiếp theo.
             </h2>
             <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
@@ -1898,9 +2352,9 @@
               <button
                 id="btn-copy-email"
                 type="button"
-                class="btn-magnetic px-3.5 py-2.5 rounded-xl editorial-subtle text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:opacity-90"
+                class="btn-magnetic px-3.5 py-2.5 rounded-xl editorial-subtle text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:border-[var(--border)]"
               >
-                <svg id="copy-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="copy-icon" class="w-3.5 h-3.5 text-[#FF5B37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
@@ -1909,11 +2363,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 pt-2">
-              <a id="link-github" href="https://github.com/tuandatzdemo-cyber" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg editorial-subtle text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90">
+              <a id="link-github" href="https://github.com/tuandatzdemo-cyber" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl editorial-subtle text-xs font-medium inline-flex items-center gap-1.5 hover:border-[var(--border)]">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
                 <span data-bind="githubHandle">github.com/tuandatzdemo-cyber</span>
               </a>
-              <button id="btn-open-customize-footer" type="button" class="hidden px-3.5 py-2 rounded-lg editorial-subtle text-xs font-semibold text-[#D98A1A] hover:opacity-90">
+              <button id="btn-open-customize-footer" type="button" class="hidden px-3.5 py-2 rounded-xl editorial-subtle text-xs font-semibold text-[#F59E0B] hover:border-[var(--border)]">
                 Mở Quản trị Web (Admin)
               </button>
             </div>
@@ -1930,7 +2384,7 @@
                 type="text"
                 required
                 placeholder="Nguyễn Minh Anh"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 focus:border-[#E05A3A] focus:outline-none transition-colors"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 focus:border-[#FF5B37] focus:outline-none transition-colors"
               />
             </div>
             <div class="space-y-1.5">
@@ -1940,7 +2394,7 @@
                 type="email"
                 required
                 placeholder="minhanh@company.com"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 focus:border-[#E05A3A] focus:outline-none transition-colors"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 focus:border-[#FF5B37] focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -3165,19 +3619,19 @@
         const light = isLightTheme();
         return {
           light,
-          bg: readCssVar('--background', light ? '#F8F7F4' : '#111315'),
-          card: readCssVar('--card', light ? '#FFFFFF' : '#181B1F'),
-          fg: readCssVar('--foreground', light ? '#17191C' : '#F2F4F7'),
-          muted: readCssVar('--muted-foreground', light ? '#5C6470' : '#9AA3AF'),
-          border: readCssVar('--card-border', light ? 'rgba(23,25,28,0.11)' : 'rgba(255,255,255,0.10)'),
-          ringSubtle: light ? 'rgba(23,25,28,0.08)' : 'rgba(255,255,255,0.08)',
-          ringMid: light ? 'rgba(23,25,28,0.16)' : 'rgba(255,255,255,0.16)',
-          coral: light ? '#D84E2F' : '#F07152',
-          emerald: light ? '#138A67' : '#34D399',
-          amber: light ? '#C87D14' : '#F5B041',
-          cobalt: light ? '#2359D6' : '#60A5FA',
-          teal: light ? '#0D7D8B' : '#2DD4BF',
-          terracotta: light ? '#B85D1F' : '#FB923C',
+          bg: readCssVar('--background', light ? '#FAF7F2' : '#070B12'),
+          card: readCssVar('--card', light ? '#FFFFFF' : '#101827'),
+          fg: readCssVar('--foreground', light ? '#0F172A' : '#F4F7FC'),
+          muted: readCssVar('--muted-foreground', light ? '#526074' : '#94A3B8'),
+          border: readCssVar('--card-border', light ? 'rgba(15,23,42,0.09)' : 'rgba(255,255,255,0.10)'),
+          ringSubtle: light ? 'rgba(15,23,42,0.085)' : 'rgba(244,247,252,0.095)',
+          ringMid: light ? 'rgba(224,74,43,0.22)' : 'rgba(255,91,55,0.28)',
+          coral: light ? '#E04A2B' : '#FF5B37',
+          emerald: light ? '#0D9468' : '#10B981',
+          amber: light ? '#D97706' : '#F59E0B',
+          cobalt: light ? '#0284C7' : '#38BDF8',
+          teal: light ? '#0F766E' : '#14B8A6',
+          terracotta: light ? '#C2410C' : '#FB923C',
           bug: light ? '#DC2626' : '#F87171'
         };
       }
@@ -3542,16 +3996,24 @@
         let pointer = { x: 0, y: 0, active: false, sx: 0, sy: 0 };
         let hoveredIdx = -1;
         let time = 0;
+        let nextAutoPulse = 1.6;
+        const pulses = [];
 
         const nodes = SKILLS.map((s, i) => ({
           skill: s,
           angle: (i / SKILLS.length) * Math.PI * 2 - Math.PI / 2,
-          orbitRatio: i % 2 === 0 ? 0.34 : 0.25,
-          speed: (i % 2 === 0 ? 0.24 : -0.32),
+          orbitRatio: i % 2 === 0 ? 0.35 : 0.25,
+          speed: (i % 2 === 0 ? 0.27 : -0.35),
           x: 0,
           y: 0,
-          scale: 1
+          scale: 1,
+          trail: []
         }));
+
+        function spawnPulse(x, y, color) {
+          pulses.push({ x, y, r: 16, maxR: Math.min(w, h) * 0.48, alpha: 0.72, color: color || PALETTE.coral });
+          if (pulses.length > 6) pulses.shift();
+        }
 
         function resize() {
           const rect = wrap.getBoundingClientRect();
@@ -3590,10 +4052,19 @@
           hoveredIdx = -1;
         });
 
-        canvas.addEventListener('click', () => {
+        canvas.addEventListener('click', (e) => {
+          const r = canvas.getBoundingClientRect();
+          const px = e.clientX - r.left;
+          const py = e.clientY - r.top;
           if (hoveredIdx >= 0) {
+            const col = PALETTE[nodes[hoveredIdx].skill.colorKey] || PALETTE.coral;
+            spawnPulse(nodes[hoveredIdx].x, nodes[hoveredIdx].y, col);
             SoundEngine.click();
             if (typeof ServicesHub !== 'undefined') ServicesHub.openServicesPage();
+          } else {
+            spawnPulse(px, py, PALETTE.coral);
+            spawnPulse(w * 0.5, h * 0.48, PALETTE.emerald);
+            SoundEngine.click();
           }
         });
 
@@ -3610,45 +4081,96 @@
 
           const cx = w * 0.5;
           const cy = h * 0.48;
-          const targetPx = pointer.active ? (pointer.x - cx) : Math.cos(time * 0.7) * 18;
-          const targetPy = pointer.active ? (pointer.y - cy) : Math.sin(time * 0.9) * 14;
+          const minDim = Math.min(w, h);
+
+          if (time >= nextAutoPulse) {
+            nextAutoPulse = time + 3.4;
+            spawnPulse(cx + pointer.sx * 0.12, cy + pointer.sy * 0.12, Math.random() > 0.45 ? PALETTE.coral : PALETTE.emerald);
+          }
+
+          const targetPx = pointer.active ? (pointer.x - cx) : Math.cos(time * 0.72) * 20;
+          const targetPy = pointer.active ? (pointer.y - cy) : Math.sin(time * 0.94) * 16;
           pointer.sx += (targetPx - pointer.sx) * Math.min(1, dt * 7);
           pointer.sy += (targetPy - pointer.sy) * Math.min(1, dt * 7);
 
           ctx.clearRect(0, 0, w, h);
 
-          // Soft central ambient glow
+          // Rich dual-tone atmospheric core bloom (Solar Coral + Ocean Emerald)
+          const breathe = 0.92 + 0.08 * Math.sin(time * 2.1);
           const grad = ctx.createRadialGradient(
-            cx + pointer.sx * 0.16,
-            cy + pointer.sy * 0.16,
+            cx + pointer.sx * 0.18,
+            cy + pointer.sy * 0.18,
             6,
             cx,
             cy,
-            Math.min(w, h) * 0.44
+            minDim * 0.48 * breathe
           );
-          grad.addColorStop(0, PALETTE.light ? 'rgba(216,78,47,0.12)' : 'rgba(240,113,82,0.16)');
-          grad.addColorStop(0.55, PALETTE.light ? 'rgba(19,138,103,0.05)' : 'rgba(52,211,153,0.06)');
+          grad.addColorStop(0, PALETTE.light ? 'rgba(224,74,43,0.18)' : 'rgba(255,91,55,0.26)');
+          grad.addColorStop(0.45, PALETTE.light ? 'rgba(13,148,104,0.08)' : 'rgba(16,185,129,0.11)');
+          grad.addColorStop(0.78, PALETTE.light ? 'rgba(217,119,6,0.04)' : 'rgba(245,158,11,0.05)');
           grad.addColorStop(1, 'transparent');
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, w, h);
 
-          // Harmonic kinetic rings warped subtly by pointer
-          const minDim = Math.min(w, h);
-          [0.16, 0.25, 0.34, 0.43].forEach((ratio, idx) => {
+          // 3D-tilted rotating gyroscope elliptical rings
+          ctx.save();
+          ctx.translate(cx + pointer.sx * 0.08, cy + pointer.sy * 0.08);
+          ctx.save();
+          ctx.rotate(time * 0.24 + pointer.sx * 0.0012);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, minDim * 0.42, minDim * 0.17, 0.42, 0, Math.PI * 2);
+          ctx.strokeStyle = PALETTE.light ? 'rgba(224,74,43,0.22)' : 'rgba(255,91,55,0.28)';
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.rotate(-time * 0.18 - pointer.sy * 0.0012);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, minDim * 0.39, minDim * 0.15, -0.58, 0, Math.PI * 2);
+          ctx.strokeStyle = PALETTE.light ? 'rgba(13,148,104,0.20)' : 'rgba(16,185,129,0.26)';
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([4, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          ctx.restore();
+
+          // Harmonic kinetic orbital rings warped subtly by pointer
+          [0.16, 0.25, 0.35, 0.44].forEach((ratio, idx) => {
             const r = minDim * ratio;
-            const ox = cx + pointer.sx * (0.04 + idx * 0.028);
-            const oy = cy + pointer.sy * (0.04 + idx * 0.028);
+            const ox = cx + pointer.sx * (0.04 + idx * 0.026);
+            const oy = cy + pointer.sy * (0.04 + idx * 0.026);
             ctx.beginPath();
             ctx.arc(ox, oy, r, 0, Math.PI * 2);
             ctx.strokeStyle = idx === 2 ? PALETTE.ringMid : PALETTE.ringSubtle;
-            ctx.lineWidth = idx === 2 ? 1.2 : 1;
-            if (idx === 1) ctx.setLineDash([4, 6]);
+            ctx.lineWidth = idx === 2 ? 1.25 : 0.95;
+            if (idx === 1) ctx.setLineDash([3, 7]);
             else ctx.setLineDash([]);
             ctx.stroke();
           });
           ctx.setLineDash([]);
 
-          // Compute node positions
+          // Expanding shockwave energy pulse rings
+          for (let i = pulses.length - 1; i >= 0; i--) {
+            const p = pulses[i];
+            p.r += minDim * 0.26 * dt;
+            p.alpha -= 0.56 * dt;
+            if (p.alpha <= 0 || p.r >= p.maxR) {
+              pulses.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.strokeStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.alpha * 0.65);
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Compute node positions & comet trails
           hoveredIdx = -1;
           nodes.forEach((n, i) => {
             n.angle += n.speed * dt;
@@ -3656,25 +4178,31 @@
             const baseX = cx + Math.cos(n.angle) * radius + pointer.sx * 0.09;
             const baseY = cy + Math.sin(n.angle) * radius + pointer.sy * 0.09;
 
-            // Gentle spring attraction when pointer gets close
             let tx = baseX, ty = baseY;
             if (pointer.active) {
               const dx = pointer.x - baseX;
               const dy = pointer.y - baseY;
               const dist = Math.hypot(dx, dy);
-              if (dist < 76 && dist > 1) {
-                tx += (dx / dist) * (1 - dist / 76) * 14;
-                ty += (dy / dist) * (1 - dist / 76) * 14;
+              if (dist < 82 && dist > 1) {
+                tx += (dx / dist) * (1 - dist / 82) * 16;
+                ty += (dy / dist) * (1 - dist / 82) * 16;
               }
-              if (dist < 26) hoveredIdx = i;
+              if (dist < 28) hoveredIdx = i;
             }
             n.x = n.x === 0 ? tx : n.x + (tx - n.x) * Math.min(1, dt * 10);
             n.y = n.y === 0 ? ty : n.y + (ty - n.y) * Math.min(1, dt * 10);
-            const targetScale = hoveredIdx === i ? 1.24 : 1;
+            const targetScale = hoveredIdx === i ? 1.28 : 1;
             n.scale += (targetScale - n.scale) * Math.min(1, dt * 12);
+
+            n.trail.push({ x: n.x, y: n.y });
+            if (n.trail.length > 14) n.trail.shift();
           });
 
-          // Constellation tether lines
+          // Central kinetic emblem position
+          const coreX = cx + pointer.sx * 0.12;
+          const coreY = cy + pointer.sy * 0.12;
+
+          // Constellation perimeter & radial energy spokes
           ctx.beginPath();
           nodes.forEach((n, i) => {
             const next = nodes[(i + 1) % nodes.length];
@@ -3685,56 +4213,94 @@
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Central kinetic emblem
-          const coreX = cx + pointer.sx * 0.12;
-          const coreY = cy + pointer.sy * 0.12;
+          nodes.forEach((n, i) => {
+            const col = PALETTE[n.skill.colorKey] || PALETTE.coral;
+            const isHov = hoveredIdx === i;
+            // Subtle spoke to core
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(coreX, coreY);
+            ctx.lineTo(n.x, n.y);
+            ctx.strokeStyle = isHov ? col : PALETTE.ringSubtle;
+            ctx.globalAlpha = isHov ? 0.55 : 0.45;
+            ctx.lineWidth = isHov ? 1.4 : 0.7;
+            ctx.stroke();
+            ctx.restore();
+
+            // Luminous comet tail trail behind each orbiting skill node
+            if (n.trail.length > 2) {
+              for (let t = 1; t < n.trail.length; t++) {
+                const frac = t / n.trail.length;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(n.trail[t - 1].x, n.trail[t - 1].y);
+                ctx.lineTo(n.trail[t].x, n.trail[t].y);
+                ctx.strokeStyle = col;
+                ctx.globalAlpha = frac * (PALETTE.light ? 0.34 : 0.48);
+                ctx.lineWidth = frac * 3.2;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
+          });
+
+          // Central kinetic emblem with breathing luminous aura
+          const auraR = 30 + Math.sin(time * 2.6) * 3.5;
+          const coreGlow = ctx.createRadialGradient(coreX, coreY, 8, coreX, coreY, auraR + 10);
+          coreGlow.addColorStop(0, PALETTE.light ? 'rgba(224,74,43,0.30)' : 'rgba(255,91,55,0.42)');
+          coreGlow.addColorStop(1, 'transparent');
+          ctx.fillStyle = coreGlow;
           ctx.beginPath();
-          ctx.arc(coreX, coreY, 24, 0, Math.PI * 2);
+          ctx.arc(coreX, coreY, auraR + 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(coreX, coreY, 25, 0, Math.PI * 2);
           ctx.fillStyle = PALETTE.card;
           ctx.fill();
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 2;
           ctx.strokeStyle = PALETTE.coral;
           ctx.stroke();
 
           ctx.fillStyle = PALETTE.fg;
-          ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+          ctx.font = '800 13px "Space Grotesk", system-ui, -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(getInitials(profile.name), coreX, coreY + 0.5);
 
-          // Draw floating skill nodes
+          // Draw floating skill nodes with crisp glow halo
           nodes.forEach((n, i) => {
             const col = PALETTE[n.skill.colorKey] || PALETTE.coral;
-            const rad = 16 * n.scale;
+            const rad = 16.5 * n.scale;
 
-            if (hoveredIdx === i) {
-              ctx.beginPath();
-              ctx.arc(n.x, n.y, rad + 6, 0, Math.PI * 2);
-              ctx.strokeStyle = col;
-              ctx.globalAlpha = 0.35;
-              ctx.lineWidth = 1.5;
-              ctx.stroke();
-              ctx.globalAlpha = 1;
-            }
+            // Soft node halo
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, rad + (hoveredIdx === i ? 9 : 4), 0, Math.PI * 2);
+            ctx.fillStyle = col;
+            ctx.globalAlpha = hoveredIdx === i ? 0.22 : (PALETTE.light ? 0.08 : 0.13);
+            ctx.fill();
+            ctx.restore();
 
             ctx.beginPath();
             ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
             ctx.fillStyle = PALETTE.card;
             ctx.fill();
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = hoveredIdx === i ? 2.2 : 1.7;
             ctx.strokeStyle = col;
             ctx.stroke();
 
             ctx.fillStyle = col;
-            ctx.font = '700 12px ui-monospace, monospace';
+            ctx.font = '700 11.5px "JetBrains Mono", ui-monospace, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(n.skill.glyph, n.x, n.y + 0.5);
 
-            // Crisp skill label below hovered node
+            // Crisp pill label below hovered node
             if (hoveredIdx === i) {
               ctx.fillStyle = PALETTE.fg;
-              ctx.font = '600 12px system-ui, sans-serif';
+              ctx.font = '700 11.5px "Be Vietnam Pro", system-ui, sans-serif';
               ctx.fillText(n.skill.short, n.x, n.y + rad + 15);
             }
           });
@@ -3743,7 +4309,7 @@
         }
 
         requestAnimationFrame(frame);
-        return { redraw: resize };
+        return { redraw: resize, pulse: () => spawnPulse(w * 0.5, h * 0.48, PALETTE.coral) };
       })();
 
       /* =========================================================================
@@ -4980,6 +5546,10 @@
           if (drawerSubtitle) {
             drawerSubtitle.textContent = authed ? 'Khu công cụ & tiện ích tách biệt' : 'Đăng nhập để mở khóa bên trong';
           }
+          const bentoSvcBadge = document.getElementById('bento-services-status');
+          if (bentoSvcBadge) {
+            bentoSvcBadge.textContent = authed ? `${SERVICES_CATALOG.length} Công cụ sẵn sàng` : 'Yêu cầu Đăng nhập';
+          }
 
           if (!authed) {
             activeToolId = null;
@@ -5242,6 +5812,16 @@
         const btnCtaServices = document.getElementById('cta-open-services');
         if (btnCtaServices) btnCtaServices.addEventListener('click', () => { SoundEngine.click(); openServicesPage(true); });
 
+        const btnBentoServices = document.getElementById('bento-open-services');
+        if (btnBentoServices) btnBentoServices.addEventListener('click', () => { SoundEngine.click(); openServicesPage(true); });
+
+        const btnBentoSecurity = document.getElementById('bento-security-info');
+        if (btnBentoSecurity) btnBentoSecurity.addEventListener('click', () => {
+          SoundEngine.synergy();
+          if (typeof HeroKinetic !== 'undefined' && HeroKinetic && HeroKinetic.pulse) HeroKinetic.pulse();
+          showToast('NexusShield Pro v3.0 đang hoạt động · Phiên trình duyệt đã xác minh người thật ✓');
+        });
+
         const btnBackHome = document.getElementById('btn-services-back-home');
         if (btnBackHome) btnBackHome.addEventListener('click', () => { SoundEngine.click(); openHomePage('about'); });
 
@@ -5286,10 +5866,17 @@
          ========================================================================= */
       function buildProjectSVG(type) {
         if (type === 'waveform') {
-          const bars = [26, 52, 38, 76, 62, 90, 48, 84, 68, 42, 74, 58, 34, 64, 46, 30];
+          const bars = [26, 52, 38, 76, 62, 92, 48, 86, 68, 42, 74, 58, 34, 64, 46, 30];
           return `
             <svg viewBox="0 0 320 150" class="w-full h-full" aria-hidden="true">
-              <line x1="20" y1="118" x2="300" y2="118" stroke="currentColor" stroke-opacity="0.15" stroke-width="1" />
+              <defs>
+                <radialGradient id="projGlowCoral" cx="50%" cy="60%" r="55%">
+                  <stop offset="0%" stop-color="#FF5B37" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#FF5B37" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <rect width="320" height="150" fill="url(#projGlowCoral)" />
+              <line x1="20" y1="118" x2="300" y2="118" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
               ${bars.map((bh, i) => `
                 <rect
                   x="${28 + i * 16.5}"
@@ -5297,47 +5884,64 @@
                   width="8"
                   height="${bh * 0.85}"
                   rx="4"
-                  fill="${i >= 4 && i <= 9 ? '#E05A3A' : 'currentColor'}"
-                  fill-opacity="${i >= 4 && i <= 9 ? '0.92' : '0.24'}"
+                  fill="${i >= 4 && i <= 9 ? '#FF5B37' : (i === 3 || i === 10 ? '#F59E0B' : 'currentColor')}"
+                  fill-opacity="${i >= 4 && i <= 9 ? '0.94' : (i === 3 || i === 10 ? '0.72' : '0.24')}"
                   class="wave-bar"
                   style="animation-delay:${(i * 0.11).toFixed(2)}s;"
                 />
               `).join('')}
-              <line x1="128" y1="22" x2="128" y2="124" stroke="#E05A3A" stroke-width="1.5" stroke-dasharray="3 3" />
-              <circle cx="128" cy="22" r="4" fill="#E05A3A" />
+              <line x1="128" y1="20" x2="128" y2="124" stroke="#FF5B37" stroke-width="1.6" stroke-dasharray="3 3" />
+              <circle cx="128" cy="20" r="4.5" fill="#FF5B37" />
+              <circle cx="128" cy="20" r="9" fill="#FF5B37" fill-opacity="0.22" />
             </svg>
           `;
         }
         if (type === 'tokens') {
           return `
             <svg viewBox="0 0 320 150" class="w-full h-full" aria-hidden="true">
-              <rect x="28" y="24" width="122" height="102" rx="12" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.14" />
-              <rect x="42" y="40" width="54" height="10" rx="5" fill="#169873" />
-              <rect x="42" y="58" width="90" height="7" rx="3.5" fill="currentColor" fill-opacity="0.22" />
-              <rect x="42" y="72" width="70" height="7" rx="3.5" fill="currentColor" fill-opacity="0.14" />
-              <rect x="42" y="92" width="44" height="20" rx="6" fill="#E05A3A" />
+              <defs>
+                <radialGradient id="projGlowEm" cx="72%" cy="50%" r="48%">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <rect width="320" height="150" fill="url(#projGlowEm)" />
+              <rect x="26" y="22" width="124" height="106" rx="14" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.15" />
+              <rect x="40" y="38" width="56" height="10" rx="5" fill="#10B981" />
+              <rect x="40" y="56" width="92" height="7" rx="3.5" fill="currentColor" fill-opacity="0.24" />
+              <rect x="40" y="70" width="70" height="7" rx="3.5" fill="currentColor" fill-opacity="0.14" />
+              <rect x="40" y="92" width="46" height="20" rx="6" fill="#FF5B37" />
               <rect x="92" y="92" width="44" height="20" rx="6" fill="currentColor" fill-opacity="0.12" />
               <g class="orbit-spin" style="transform-origin: 230px 75px;">
-                <circle cx="230" cy="75" r="38" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="5 5" />
-                <circle cx="268" cy="75" r="7" fill="#D98A1A" />
-                <circle cx="192" cy="75" r="6" fill="#2563EB" />
+                <circle cx="230" cy="75" r="40" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="5 5" />
+                <circle cx="270" cy="75" r="7.5" fill="#F59E0B" />
+                <circle cx="190" cy="75" r="6.5" fill="#38BDF8" />
+                <circle cx="230" cy="35" r="5" fill="#FF5B37" />
               </g>
-              <circle cx="230" cy="75" r="16" fill="currentColor" fill-opacity="0.08" stroke="#169873" stroke-width="1.8" />
+              <circle cx="230" cy="75" r="17" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="2" />
+              <circle cx="230" cy="75" r="5" fill="#10B981" />
             </svg>
           `;
         }
         return `
           <svg viewBox="0 0 320 150" class="w-full h-full" aria-hidden="true">
-            <path d="M 68 75 C 115 75, 115 44, 162 44" fill="none" stroke="#E05A3A" stroke-width="2" />
-            <path d="M 68 75 C 115 75, 115 106, 162 106" fill="none" stroke="#2563EB" stroke-width="2" />
-            <path d="M 198 44 C 232 44, 232 75, 256 75" fill="none" stroke="#169873" stroke-width="2" />
-            <path d="M 198 106 C 232 106, 232 75, 256 75" fill="none" stroke="#D98A1A" stroke-width="2" />
-            <rect x="26" y="57" width="42" height="36" rx="10" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-opacity="0.22" />
-            <circle cx="47" cy="75" r="5" fill="#E05A3A" />
-            <rect x="162" y="28" width="36" height="32" rx="9" fill="currentColor" fill-opacity="0.07" stroke="#E05A3A" stroke-width="1.6" />
-            <rect x="162" y="90" width="36" height="32" rx="9" fill="currentColor" fill-opacity="0.07" stroke="#2563EB" stroke-width="1.6" />
-            <rect x="256" y="57" width="42" height="36" rx="10" fill="currentColor" fill-opacity="0.07" stroke="#169873" stroke-width="1.8" />
-            <circle cx="277" cy="75" r="5" fill="#169873" />
+            <defs>
+              <radialGradient id="projGlowSky" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.20" />
+                <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="320" height="150" fill="url(#projGlowSky)" />
+            <path d="M 68 75 C 115 75, 115 44, 162 44" fill="none" stroke="#FF5B37" stroke-width="2.2" class="signal-flow" />
+            <path d="M 68 75 C 115 75, 115 106, 162 106" fill="none" stroke="#38BDF8" stroke-width="2.2" class="signal-flow" />
+            <path d="M 198 44 C 232 44, 232 75, 256 75" fill="none" stroke="#10B981" stroke-width="2.2" class="signal-flow" />
+            <path d="M 198 106 C 232 106, 232 75, 256 75" fill="none" stroke="#F59E0B" stroke-width="2.2" class="signal-flow" />
+            <rect x="24" y="56" width="44" height="38" rx="11" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-opacity="0.22" />
+            <circle cx="46" cy="75" r="5.5" fill="#FF5B37" />
+            <rect x="162" y="28" width="36" height="32" rx="9" fill="#FF5B37" fill-opacity="0.12" stroke="#FF5B37" stroke-width="1.8" />
+            <rect x="162" y="90" width="36" height="32" rx="9" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-width="1.8" />
+            <rect x="256" y="56" width="44" height="38" rx="11" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-width="1.8" />
+            <circle cx="278" cy="75" r="5.5" fill="#10B981" />
           </svg>
         `;
       }
@@ -5346,41 +5950,45 @@
 
       function renderProjects(filter = 'all') {
         const list = filter === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === filter);
-        projectsGrid.innerHTML = list.map((p, idx) => `
+        projectsGrid.innerHTML = list.map((p, idx) => {
+          const washClass = p.visualType === 'waveform' ? 'wash-coral' : (p.visualType === 'tokens' ? 'wash-emerald' : 'wash-sky');
+          const accentHex = p.visualType === 'waveform' ? '#FF5B37' : (p.visualType === 'tokens' ? '#10B981' : '#38BDF8');
+          return `
           <article
-            class="tilt-card editorial-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer reveal is-visible"
+            class="tilt-card editorial-surface ${washClass} rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer reveal is-visible group"
             data-project-id="${p.id}"
             tabindex="0"
             role="button"
             aria-label="Xem chi tiết dự án ${p.title}"
-            style="transition-delay:${idx * 60}ms;"
+            style="transition-delay:${idx * 65}ms;"
           >
             <div class="space-y-4">
-              <div class="w-full h-40 rounded-xl bg-[var(--background)] border border-[var(--card-border)] overflow-hidden flex items-center justify-center text-[var(--foreground)]">
+              <div class="proj-art-frame w-full h-40 rounded-2xl bg-[var(--background)]/85 border border-[var(--card-border)] overflow-hidden flex items-center justify-center text-[var(--foreground)]">
                 ${buildProjectSVG(p.visualType)}
               </div>
 
               <div class="space-y-2">
-                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] font-mono-num">
-                  <span>${p.categoryLabel}</span>
-                  <span>${p.year}</span>
+                <div class="flex items-center justify-between text-xs font-mono-num">
+                  <span class="font-semibold" style="color:${accentHex};">${p.categoryLabel}</span>
+                  <span class="text-[var(--muted-foreground)]">${p.year}</span>
                 </div>
-                <h3 class="text-base sm:text-lg font-bold tracking-tight leading-snug">${p.title}</h3>
+                <h3 class="font-display text-base sm:text-lg font-bold tracking-tight leading-snug">${p.title}</h3>
                 <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">${p.summary}</p>
               </div>
             </div>
 
-            <div class="space-y-3 pt-2 border-t border-[var(--card-border)]">
+            <div class="space-y-3 pt-3 border-t border-[var(--card-border)]">
               <div class="flex flex-wrap gap-1.5">
-                ${p.stack.slice(0, 3).map(t => `<span class="text-xs px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${t}</span>`).join('')}
+                ${p.stack.slice(0, 3).map(t => `<span class="text-xs px-2.5 py-0.5 rounded-lg bg-[var(--background)]/75 border border-[var(--card-border)] text-[var(--muted-foreground)]">${t}</span>`).join('')}
               </div>
-              <div class="flex items-center justify-between text-xs font-semibold text-[#E05A3A]">
+              <div class="flex items-center justify-between text-xs font-semibold" style="color:${accentHex};">
                 <span>Xem Case Study</span>
-                <span aria-hidden="true">&rarr;</span>
+                <span aria-hidden="true" class="transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
               </div>
             </div>
           </article>
-        `).join('');
+        `;
+        }).join('');
 
         // Attach 3D tilt + click modal handlers
         projectsGrid.querySelectorAll('.tilt-card').forEach(card => {
@@ -5391,9 +5999,9 @@
             const py = (e.clientY - r.top) / r.height;
             card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
             card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-            const rotY = (px - 0.5) * 8;
-            const rotX = (0.5 - py) * 7;
-            card.style.transform = `perspective(900px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-3px)`;
+            const rotY = (px - 0.5) * 9;
+            const rotX = (0.5 - py) * 8;
+            card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
           });
           card.addEventListener('pointerleave', () => {
             card.style.transform = '';
@@ -5469,7 +6077,8 @@
         });
       });
 
-      // Smooth Scroll Reveal Observer
+      // Smooth Scroll Reveal Observer + Scroll Fallback (guarantees 0 hidden sections)
+      const revealEls = Array.from(document.querySelectorAll('.reveal'));
       const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -5477,9 +6086,22 @@
             revealObserver.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+      }, { threshold: 0.01, rootMargin: '140px 0px 80px 0px' });
 
-      document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+      revealEls.forEach(el => revealObserver.observe(el));
+
+      function revealVisibleElements() {
+        const vh = window.innerHeight || 800;
+        for (let i = 0; i < revealEls.length; i++) {
+          const el = revealEls[i];
+          if (el.classList.contains('is-visible')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.top <= vh + 120 && r.bottom >= -120) {
+            el.classList.add('is-visible');
+            revealObserver.unobserve(el);
+          }
+        }
+      }
 
       // Scroll Progress Hairline + Active Nav + Timeline Spine + Header Elevation + Hero Parallax
       const siteHeader = document.getElementById('site-header');
@@ -5492,6 +6114,7 @@
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       function onScroll() {
+        revealVisibleElements();
         const scrollTop = window.scrollY || document.documentElement.scrollTop;
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         if (scrollProgress) scrollProgress.style.transform = `scaleX(${Math.min(1, scrollTop / maxScroll)})`;
@@ -5526,7 +6149,9 @@
       }
 
       window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', revealVisibleElements, { passive: true });
       onScroll();
+      setTimeout(revealVisibleElements, 180);
 
       // Animated KPI Stat Count-Up on Hero load
       if (!reducedMotion) {
@@ -5552,10 +6177,10 @@
         });
       }
 
-      // Tactile Click Ripple Burst on Primary & Magnetic Buttons
+      // Tactile Click Ripple Burst on Primary, Emerald & Magnetic Buttons
       document.addEventListener('pointerdown', (e) => {
         if (reducedMotion) return;
-        const btn = e.target.closest('.btn-primary-craft');
+        const btn = e.target.closest('.btn-primary-craft, .btn-emerald-craft');
         if (!btn || btn.disabled) return;
         const r = btn.getBoundingClientRect();
         const size = Math.max(r.width, r.height);
@@ -5569,7 +6194,7 @@
         setTimeout(() => ripple.remove(), 600);
       }, { passive: true });
 
-      // Tactile Magnetic Buttons & Liquid-Spring Ambient Cursor Halo (desktop)
+      // Tactile Magnetic Buttons, Bento 3D Specular Tilt & Liquid-Spring Ambient Cursor Halo (desktop)
       const cursorHalo = document.getElementById('cursor-halo');
       let haloVisible = false;
       let haloTargetX = window.innerWidth * 0.5;
@@ -5588,10 +6213,10 @@
         }, { passive: true });
 
         (function animateHalo() {
-          haloCurrX += (haloTargetX - haloCurrX) * 0.12;
-          haloCurrY += (haloTargetY - haloCurrY) * 0.12;
+          haloCurrX += (haloTargetX - haloCurrX) * 0.11;
+          haloCurrY += (haloTargetY - haloCurrY) * 0.11;
           if (cursorHalo && haloVisible) {
-            cursorHalo.style.transform = `translate3d(${(haloCurrX - 170).toFixed(1)}px, ${(haloCurrY - 170).toFixed(1)}px, 0)`;
+            cursorHalo.style.transform = `translate3d(${(haloCurrX - 220).toFixed(1)}px, ${(haloCurrY - 220).toFixed(1)}px, 0)`;
           }
           requestAnimationFrame(animateHalo);
         })();
@@ -5607,9 +6232,25 @@
             btn.style.transform = '';
           });
         });
+
+        document.querySelectorAll('.bento-card').forEach(card => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width;
+            const py = (e.clientY - r.top) / r.height;
+            card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+            const rotY = (px - 0.5) * 6.5;
+            const rotX = (0.5 - py) * 5.5;
+            card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+          }, { passive: true });
+          card.addEventListener('pointerleave', () => {
+            card.style.transform = '';
+          });
+        });
       }
 
-      // 60fps Interactive Ambient Constellation Particle Field (Theme-Aware & Lightweight)
+      // 60fps Luminous Ember Constellation & Interactive Click Micro-Spark Field
       (() => {
         const canvas = document.getElementById('ambient-motion-canvas');
         if (!canvas || reducedMotion) return;
@@ -5618,21 +6259,44 @@
 
         let w = 0, h = 0, dpr = 1;
         let nodes = [];
+        let sparks = [];
+        let rings = [];
         let pointer = { x: -9999, y: -9999, active: false };
         let lastScrollY = window.scrollY || 0;
+        const accents = ['#FF5B37', '#10B981', '#F59E0B', '#38BDF8'];
 
         function buildNodes() {
-          const count = w < 640 ? 20 : w < 1100 ? 32 : 44;
-          const accents = ['#E05A3A', '#169873', '#2563EB', '#D98A1A'];
+          const count = w < 640 ? 24 : w < 1100 ? 38 : 52;
           nodes = Array.from({ length: count }, (_, i) => ({
             x: Math.random() * w,
             y: Math.random() * h,
-            vx: (Math.random() - 0.5) * 0.34,
-            vy: (Math.random() - 0.5) * 0.34,
-            r: 1.2 + Math.random() * 1.5,
-            color: i % 3 === 0 ? accents[i % accents.length] : null,
+            vx: (Math.random() - 0.5) * 0.38,
+            vy: (Math.random() - 0.5) * 0.38,
+            r: 1.3 + Math.random() * 1.8,
+            color: i % 2 === 0 ? accents[i % accents.length] : null,
             phase: Math.random() * Math.PI * 2
           }));
+        }
+
+        function spawnClickBurst(x, y) {
+          const ringCol = accents[Math.floor(Math.random() * accents.length)];
+          rings.push({ x, y, r: 6, maxR: 58, alpha: 0.52, color: ringCol });
+          if (rings.length > 5) rings.shift();
+          for (let i = 0; i < 10; i++) {
+            const ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
+            const spd = 1.4 + Math.random() * 2.4;
+            sparks.push({
+              x,
+              y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 1.4 + Math.random() * 1.6,
+              alpha: 0.85,
+              decay: 0.022 + Math.random() * 0.014,
+              color: accents[i % accents.length]
+            });
+          }
+          if (sparks.length > 64) sparks.splice(0, sparks.length - 64);
         }
 
         function resizeAmbient() {
@@ -5653,6 +6317,10 @@
           pointer.active = true;
         }, { passive: true });
         window.addEventListener('pointerleave', () => { pointer.active = false; });
+        window.addEventListener('pointerdown', (e) => {
+          if (e.target && e.target.closest('input, textarea, select, #bot-shield-gate')) return;
+          spawnClickBurst(e.clientX, e.clientY);
+        }, { passive: true });
 
         function tickAmbient(ts) {
           requestAnimationFrame(tickAmbient);
@@ -5660,12 +6328,12 @@
           ctx.clearRect(0, 0, w, h);
 
           const currScroll = window.scrollY || 0;
-          const scrollDelta = (currScroll - lastScrollY) * 0.18;
+          const scrollDelta = (currScroll - lastScrollY) * 0.2;
           lastScrollY = currScroll;
 
           const isLight = document.documentElement.classList.contains('light');
-          const baseRgb = isLight ? '23, 25, 28' : '242, 244, 247';
-          const linkDist = w < 640 ? 96 : 126;
+          const baseRgb = isLight ? '15, 23, 42' : '244, 247, 252';
+          const linkDist = w < 640 ? 102 : 134;
 
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
@@ -5676,22 +6344,22 @@
               const dx = pointer.x - n.x;
               const dy = pointer.y - n.y;
               const d2 = dx * dx + dy * dy;
-              if (d2 < 24000 && d2 > 400) {
+              if (d2 < 28000 && d2 > 400) {
                 const dist = Math.sqrt(d2);
-                const pull = (1 - dist / 155) * 0.045;
-                n.x += (dx / dist) * pull * 4.5;
-                n.y += (dy / dist) * pull * 4.5;
+                const pull = (1 - dist / 168) * 0.05;
+                n.x += (dx / dist) * pull * 5;
+                n.y += (dy / dist) * pull * 5;
               }
             }
 
-            if (n.x < -12) n.x = w + 12;
-            else if (n.x > w + 12) n.x = -12;
-            if (n.y < -12) n.y = h + 12;
-            else if (n.y > h + 12) n.y = -12;
+            if (n.x < -14) n.x = w + 14;
+            else if (n.x > w + 14) n.x = -14;
+            if (n.y < -14) n.y = h + 14;
+            else if (n.y > h + 14) n.y = -14;
           }
 
-          // Connect nearby nodes with subtle editorial hairline filaments
-          ctx.lineWidth = 0.75;
+          // Connect nearby nodes with crisp luminous filaments
+          ctx.lineWidth = 0.8;
           for (let i = 0; i < nodes.length; i++) {
             const a = nodes[i];
             for (let j = i + 1; j < nodes.length; j++) {
@@ -5700,7 +6368,7 @@
               const dy = a.y - b.y;
               const dist = Math.hypot(dx, dy);
               if (dist < linkDist) {
-                const alpha = (1 - dist / linkDist) * (isLight ? 0.085 : 0.11);
+                const alpha = (1 - dist / linkDist) * (isLight ? 0.095 : 0.13);
                 ctx.strokeStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
@@ -5711,9 +6379,9 @@
 
             if (pointer.active) {
               const pDist = Math.hypot(a.x - pointer.x, a.y - pointer.y);
-              if (pDist < 145) {
-                const alpha = (1 - pDist / 145) * (isLight ? 0.18 : 0.22);
-                ctx.strokeStyle = `rgba(224, 90, 58, ${alpha.toFixed(3)})`;
+              if (pDist < 162) {
+                const alpha = (1 - pDist / 162) * (isLight ? 0.22 : 0.28);
+                ctx.strokeStyle = `rgba(255, 91, 55, ${alpha.toFixed(3)})`;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
                 ctx.lineTo(pointer.x, pointer.y);
@@ -5722,19 +6390,64 @@
             }
           }
 
-          // Render softly breathing nodes
+          // Render softly breathing luminous ember particles
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            const pulse = 0.72 + 0.28 * Math.sin(ts * 0.0018 + n.phase);
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+            const pulse = 0.68 + 0.32 * Math.sin(ts * 0.002 + n.phase);
             if (n.color) {
-              ctx.globalAlpha = (isLight ? 0.28 : 0.38) * pulse;
+              ctx.beginPath();
+              ctx.arc(n.x, n.y, n.r * 3.1, 0, Math.PI * 2);
+              ctx.globalAlpha = (isLight ? 0.09 : 0.14) * pulse;
               ctx.fillStyle = n.color;
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+              ctx.globalAlpha = (isLight ? 0.38 : 0.54) * pulse;
+              ctx.fillStyle = n.color;
+              ctx.fill();
             } else {
-              ctx.globalAlpha = (isLight ? 0.16 : 0.22) * pulse;
+              ctx.beginPath();
+              ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+              ctx.globalAlpha = (isLight ? 0.18 : 0.26) * pulse;
               ctx.fillStyle = `rgb(${baseRgb})`;
+              ctx.fill();
             }
+          }
+
+          // Render interactive click shockwave rings
+          for (let i = rings.length - 1; i >= 0; i--) {
+            const rg = rings[i];
+            rg.r += 2.2;
+            rg.alpha -= 0.022;
+            if (rg.alpha <= 0 || rg.r >= rg.maxR) {
+              rings.splice(i, 1);
+              continue;
+            }
+            ctx.beginPath();
+            ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+            ctx.globalAlpha = Math.max(0, rg.alpha * (isLight ? 0.65 : 0.85));
+            ctx.strokeStyle = rg.color;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+
+          // Render interactive click micro-sparks
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const sp = sparks[i];
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.vx *= 0.94;
+            sp.vy *= 0.94;
+            sp.alpha -= sp.decay;
+            if (sp.alpha <= 0) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            ctx.globalAlpha = Math.max(0, sp.alpha * (isLight ? 0.72 : 0.92));
+            ctx.fillStyle = sp.color;
             ctx.fill();
           }
           ctx.globalAlpha = 1;
@@ -7286,12 +7999,13 @@
             const isFree = prod.price <= 0;
             const catLabel = prod.category === 'software' ? 'Phần mềm' : (prod.category === 'code' ? 'Mã nguồn' : 'Miễn phí');
             const catColor = prod.category === 'software' ? PALETTE.coral : (prod.category === 'code' ? PALETTE.cobalt : PALETTE.emerald);
+            const washClass = prod.category === 'software' ? 'wash-coral' : (prod.category === 'code' ? 'wash-sky' : 'wash-emerald');
 
             let btnHtml = '';
             if (ownedOrder || isFree) {
               const disabled = !admin && !permissions.allowDownload;
               btnHtml = `
-                <button type="button" data-buy-prod="${prod.id}" ${disabled ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-opacity ${disabled ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-95'}" style="background-color:#169873;">
+                <button type="button" data-buy-prod="${prod.id}" ${disabled ? 'disabled' : ''} class="btn-emerald-craft px-4 py-2 rounded-xl text-xs font-semibold ${disabled ? 'opacity-45 cursor-not-allowed' : ''}">
                   ${disabled ? 'Admin khóa tải file' : (ownedOrder ? 'Tải xuống ngay (Đã sở hữu)' : 'Tải miễn phí')}
                 </button>
               `;
@@ -7305,40 +8019,41 @@
             }
 
             return `
-              <article class="store-card editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}" style="animation-delay:${idx * 65}ms;">
-                <div class="space-y-3">
+              <article class="store-card editorial-surface ${washClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${!prod.visible ? 'opacity-65' : ''}" style="animation-delay:${idx * 65}ms;">
+                <div class="space-y-3.5">
+                  <div class="w-12 h-1 rounded-full" style="background:${catColor};"></div>
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2">
-                      <span class="px-2 py-0.5 rounded-md font-semibold text-white" style="background-color:${catColor};">${catLabel}</span>
+                      <span class="px-2.5 py-0.5 rounded-lg font-semibold text-white" style="background-color:${catColor};">${catLabel}</span>
                       <span class="font-mono-num text-[var(--muted-foreground)]">${prod.version}</span>
-                      ${!prod.visible ? '<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] text-[#D98A1A] font-mono-num">Ẩn với Member</span>' : ''}
+                      ${!prod.visible ? '<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] text-[#F59E0B] font-mono-num">Ẩn với Member</span>' : ''}
                     </div>
                     <span class="font-mono-num text-[var(--muted-foreground)]">${prod.downloads || 0} lượt tải</span>
                   </div>
 
                   <div>
-                    <h3 class="text-base sm:text-lg font-bold tracking-tight">${prod.title}</h3>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight">${prod.title}</h3>
                     <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 leading-relaxed">${prod.desc}</p>
                   </div>
 
                   ${prod.features && prod.features.length ? `
-                    <ul class="space-y-1 text-xs text-[var(--muted-foreground)]">
-                      ${prod.features.map(f => `<li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${catColor};"></span><span>${f}</span></li>`).join('')}
+                    <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)]">
+                      ${prod.features.map(f => `<li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${catColor};"></span><span>${f}</span></li>`).join('')}
                     </ul>
                   ` : ''}
 
                   ${ownedOrder ? `
-                    <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono-num flex items-center justify-between gap-2">
+                    <div class="px-3 py-2 rounded-xl bg-[var(--background)]/80 border border-[var(--card-border)] text-xs font-mono-num flex items-center justify-between gap-2">
                       <span class="text-[var(--muted-foreground)]">License Key:</span>
-                      <span class="font-bold text-[#169873]">${ownedOrder.license}</span>
+                      <span class="font-bold text-[#10B981]">${ownedOrder.license}</span>
                     </div>
                   ` : ''}
                 </div>
 
-                <div class="pt-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-3">
+                <div class="pt-3.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div class="text-xs text-[var(--muted-foreground)]">Giá bán</div>
-                    <div class="text-base font-bold font-mono-num">${isFree ? 'Miễn phí' : formatVND(prod.price)}</div>
+                    <div class="text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Giá bán</div>
+                    <div class="font-display text-lg font-bold font-mono-num" style="color:${isFree ? '#10B981' : 'var(--foreground)'};">${isFree ? 'Miễn phí' : formatVND(prod.price)}</div>
                   </div>
                   ${btnHtml}
                 </div>
@@ -7353,9 +8068,17 @@
             grid.querySelectorAll('.store-card').forEach(card => {
               card.addEventListener('pointermove', (e) => {
                 const r = card.getBoundingClientRect();
-                card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
-                card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+                const px = (e.clientX - r.left) / r.width;
+                const py = (e.clientY - r.top) / r.height;
+                card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+                card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+                const rotY = (px - 0.5) * 5.5;
+                const rotX = (0.5 - py) * 4.5;
+                card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
               }, { passive: true });
+              card.addEventListener('pointerleave', () => {
+                card.style.transform = '';
+              });
             });
           }
         }
