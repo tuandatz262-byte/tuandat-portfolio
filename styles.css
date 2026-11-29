@@ -244,26 +244,40 @@ a {
 
 .brand-mark {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
+  gap: 10px;
   line-height: 1;
-  text-align: center;
+}
+
+.brand-logo-svg {
+  width: 32px;
+  height: 30px;
+  flex-shrink: 0;
+  color: var(--ink);
+  display: block;
+}
+
+.brand-text-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .brand-wordmark {
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
 .brand-sub {
-  font-size: 9px;
-  letter-spacing: 0.28em;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
   color: var(--ink-muted);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .header-actions {
@@ -2179,9 +2193,17 @@ a {
   #btn-open-orders {
     display: none;
   }
+  .brand-mark {
+    gap: 7px;
+    justify-self: center;
+  }
+  .brand-logo-svg {
+    width: 24px;
+    height: 22px;
+  }
   .brand-wordmark {
-    font-size: 21px;
-    letter-spacing: 0.16em;
+    font-size: 16px;
+    letter-spacing: 0.18em;
   }
   .brand-sub {
     display: none;
