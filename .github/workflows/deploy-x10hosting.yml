@@ -26,7 +26,7 @@ jobs:
             echo "Skipping x10Hosting FTP deploy: add FTP_SERVER, FTP_USERNAME, and FTP_PASSWORD in Repository Secrets first."
           fi
 
-      - name: Upload index.html to x10Hosting via FTPS/FTP
+      - name: Upload Rust WASM static bundle to x10Hosting via FTPS
         if: steps.check.outputs.configured == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -43,5 +43,10 @@ jobs:
             **/.git*
             **/.git*/**
             .github/**
+            src/**
+            target/**
+            Cargo.toml
+            Cargo.lock
+            build.sh
             README.md
             vercel.json

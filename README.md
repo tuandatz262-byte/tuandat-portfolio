@@ -1,11 +1,25 @@
-# NEXUS ATELIER — Cửa Hàng Thời Trang Unisex & Đương Đại
+# Tuấn Đạt — Website Giới Thiệu Bản Thân viết 100% bằng Rust
 
-Website thương mại điện tử thời trang Unisex tối giản (`https://nexusaivn.site`), xây dựng bằng HTML5, Vanilla CSS và Vanilla JavaScript thuần — tối ưu tốc độ tải và tự động triển khai lên x10Hosting qua GitHub Actions.
+Website giới thiệu bản thân (GTBT) biên dịch trực tiếp từ mã nguồn **Rust (Edition 2021)** sang **WebAssembly (`wasm32-unknown-unknown`)**, đi kèm **HTTP/1.1 Server viết thuần bằng Rust `std::net::TcpListener`** (0 dependency ngoài cho server).
 
-## Tính năng nổi bật
-- **Giao diện Editorial Sáng / Tối**: Tông kem sáng sang trọng mặc định, hỗ trợ chuyển sang chế độ Noir Dark Mode tức thì.
-- **Danh mục 10 thiết kế Unisex**: Bộ lọc đa tầng theo danh mục, phom dáng (Unisex/Nam/Nữ), khoảng giá, sắp xếp và tìm kiếm tiếng Việt không dấu (`/`).
-- **Thêm nhanh theo Size & Xem nhanh sản phẩm**: Chọn màu, chọn size ngay trên thẻ sản phẩm hoặc trong cửa sổ chi tiết.
-- **Lookbook Shop-The-Look tương tác**: Chấm định vị trực tiếp trên ảnh phối đồ kèm nút mua trọn bộ ưu đãi 10%.
-- **Công cụ gợi ý Size thông minh**: Tính size khuyến nghị tự động theo chiều cao, cân nặng và sở thích phom mặc.
-- **Giỏ hàng & Thanh toán COD / VietQR 24/7**: Thanh tiến độ miễn phí vận chuyển (từ 799K), mã giảm giá (`NEXUS10`, `CHAOBAN`, `FREESHIP`), sinh mã VietQR chuẩn EMVCo trực tiếp trên Canvas và lưu lịch sử đơn hàng.
+- **Website trực tiếp**: https://nexusaivn.site
+- **Công nghệ**: Rust, `wasm-bindgen`, `web-sys`, Canvas 2D 60fps, Zero-Dep Rust HTTP Server.
+
+## Cấu trúc mã nguồn Rust
+- `src/lib.rs`: Điểm vào `#[wasm_bindgen(start)]` cho trình duyệt WebAssembly.
+- `src/app.rs`: Toàn bộ DOM giao diện, bộ lọc dự án, modal Case Study, form liên hệ và đổi chế độ Sáng/Tối.
+- `src/styles.rs`: Hệ thống thiết kế CSS **Forged Oxide & Archival Blueprint** nhúng trực tiếp từ Rust.
+- `src/canvas.rs`: Vòng lặp vật lý quỹ đạo 60fps trên Canvas 2D điều khiển hoàn toàn bởi Rust WASM.
+- `src/bench.rs`: Bộ kiểm thử hiệu năng Rust thật chạy trực tiếp trong trình duyệt (Sieve 250.000 số nguyên tố, 18.000 vòng SHA-256 thuần Rust, nhân ma trận `f64` 80×80).
+- `src/terminal.rs`: Trình thông dịch CLI tương tác (`help`, `whoami`, `neofetch`, `skills`, `projects`, `bench`, `theme`, `contact`, `clear`).
+- `src/data.rs`: Dữ liệu hồ sơ & dự án định kiểu chặt chẽ dùng chung giữa WASM và Server.
+- `src/main.rs`: Server HTTP Rust đa luồng phục vụ WASM + REST API (`/api/health`, `/api/profile`, `/api/projects`, `/api/bench`, `POST /api/contact`).
+
+## Biên dịch & Chạy cục bộ
+```bash
+# 1. Biên dịch Rust -> WebAssembly (tạo pkg/rust_gtbt_bg.wasm)
+./build.sh
+
+# 2. Khởi chạy server HTTP viết thuần bằng Rust tại http://127.0.0.1:8080
+cargo run --release
+```

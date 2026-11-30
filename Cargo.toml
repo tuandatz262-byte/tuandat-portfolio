@@ -1,0 +1,52 @@
+[package]
+name = "rust_gtbt"
+version = "1.0.0"
+edition = "2021"
+description = "Website Giới Thiệu Bản Thân viết 100% bằng Rust (WebAssembly + Native HTTP Server)"
+authors = ["Tuấn Đạt <contact@nexusaivn.site>"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[[bin]]
+name = "rust-gtbt-server"
+path = "src/main.rs"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+  "Window",
+  "Document",
+  "Element",
+  "HtmlElement",
+  "HtmlHeadElement",
+  "HtmlInputElement",
+  "HtmlTextAreaElement",
+  "HtmlCanvasElement",
+  "CanvasRenderingContext2d",
+  "CssStyleDeclaration",
+  "DomTokenList",
+  "Event",
+  "EventTarget",
+  "MouseEvent",
+  "KeyboardEvent",
+  "SubmitEvent",
+  "NodeList",
+  "Storage",
+  "Performance",
+  "Location",
+  "DomRect",
+  "Navigator",
+  "Clipboard",
+  "RequestInit",
+  "Headers",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
