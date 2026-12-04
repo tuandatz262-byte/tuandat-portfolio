@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SuperApp VN — Trung tâm Quản trị Hệ thống</title>
+  <title>SuperApp VN — Tải Ứng Dụng Android &amp; iOS · Trung tâm Quản trị</title>
   <style>
     :root {
       --bg: #080a0f;
-      --surface: #11141d;
-      --surface-2: #181c28;
+      --surface: #111520;
+      --surface-2: #181e2d;
       --border: rgba(255,255,255,0.09);
       --text: #f3f5fa;
-      --muted: #8c95ad;
+      --muted: #909bb3;
       --accent: #ff7a29;
       --accent-2: #ff3e7f;
       --green: #22c55e;
+      --blue: #3b82f6;
       --red: #ef4444;
       --radius: 16px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, rgba(255,122,41,0.14), transparent 42%),
+      background: radial-gradient(circle at top right, rgba(255,122,41,0.16), transparent 44%),
                   radial-gradient(circle at bottom left, rgba(255,62,127,0.12), transparent 45%),
                   var(--bg);
       color: var(--text);
@@ -29,16 +30,16 @@
       line-height: 1.5;
     }
     a { color: var(--accent); text-decoration: none; }
-    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 130px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 96px; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 44px; height: 44px; border-radius: 13px;
+      width: 46px; height: 46px; border-radius: 14px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
       box-shadow: 0 8px 24px rgba(255,122,41,0.35);
     }
     .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
@@ -53,35 +54,50 @@
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
-      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.18s;
+      padding: 11px 18px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 700; font-size: 13.5px; cursor: pointer; transition: 0.18s;
       color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
     }
     .btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn.secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
     .btn.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.3); color: #fca5a5; padding: 6px 11px; font-size: 12px; }
-    .btn.green { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.35); color: #86efac; }
+    .btn.android { background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 8px 22px rgba(34,197,94,0.28); }
+    .btn.ios { background: linear-gradient(135deg, #2563eb, #6366f1); box-shadow: 0 8px 22px rgba(59,130,246,0.28); }
+
+    .hero-download {
+      background: linear-gradient(135deg, rgba(255,122,41,0.11), rgba(255,62,127,0.08)), var(--surface);
+      border: 1px solid rgba(255,122,41,0.28);
+      border-radius: 20px; padding: 24px; margin-bottom: 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .hero-info { max-width: 580px; }
+    .hero-info .badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      padding: 4px 10px; border-radius: 999px; background: rgba(255,122,41,0.18); color: #fdba74; margin-bottom: 10px;
+    }
+    .hero-info h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .hero-info p { font-size: 13.5px; color: var(--muted); }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .dl-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      min-width: 195px; padding: 13px 18px; border-radius: 14px; color: #fff; font-weight: 800;
+    }
+    .dl-btn small { font-size: 11px; font-weight: 500; opacity: 0.9; }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 20px;
     }
-    .auth-box { max-width: 440px; margin: 56px auto; }
-    .auth-box h2 { font-size: 22px; margin-bottom: 6px; }
-    .auth-box p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .auth-box { max-width: 440px; margin: 28px auto; }
+    .auth-box h2 { font-size: 21px; margin-bottom: 6px; }
+    .auth-box p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
 
     label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
-    input[type="text"], input[type="email"], input[type="password"], input[type="url"] {
+    input[type="text"], input[type="password"] {
       width: 100%; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--border);
       background: var(--surface-2); color: var(--text); font-size: 14px; outline: none;
     }
     input:focus { border-color: var(--accent); }
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 14px; background: var(--surface-2); border-radius: 12px; margin-top: 14px;
-    }
-    .toggle-row span { font-size: 13px; font-weight: 600; }
-    .toggle-row small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
 
     .stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
@@ -101,7 +117,6 @@
     }
     .tab.active { background: rgba(255,122,41,0.16); border-color: var(--accent); color: var(--accent); }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
@@ -125,157 +140,74 @@
   <div class="container">
     <header>
       <div class="brand">
-        <div class="logo">S</div>
+        <div class="logo">⚡</div>
         <div>
-          <h1>SuperApp VN · Admin Center</h1>
-          <p>Quản trị Backend API, Gmail OTP, Tài khoản, Nhóm Chat &amp; TikTok Cache</p>
+          <h1>SuperApp VN · v2.3.0</h1>
+          <p>Đồng bộ 100% Android &amp; iPhone · Lõi Rust Core · Đăng ký nhanh bằng SĐT</p>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-        <span class="pill" id="apiBadge"><span class="dot warn"></span>Đang kiểm tra API...</span>
-        <a class="btn green" href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases/download/v2.1.0/SuperApp-Unsigned.ipa" target="_blank">⬇ Tải IPA v2.1.0</a>
-        <button class="btn secondary hidden" id="logoutBtn" onclick="adminLogout()">Đăng xuất</button>
+        <span class="pill" id="apiBadge"><span class="dot warn"></span>Đang kiểm tra hệ thống...</span>
+        <button class="btn secondary hidden" id="logoutBtn" onclick="adminLogout()">Đăng xuất Admin</button>
       </div>
     </header>
+
+    <!-- KHU VỰC TẢI ỨNG DỤNG ANDROID (APK) & IPHONE (IPA) -->
+    <section class="hero-download">
+      <div class="hero-info">
+        <span class="badge">RUST CORE v2.3.0 · ANDROID ↔ IPHONE DÙNG CHUNG</span>
+        <h2>Tải SuperApp VN Chính Thức</h2>
+        <p>
+          Tạo tài khoản tức thì bằng <b>Số điện thoại &amp; Tên</b> (không cần OTP).
+          Nhắn tin 1-1 / Nhóm gửi ảnh, Bảng tin, Gọi Thoại / Video HD / Gaming Voice 20kbps
+          và xem TikTok tràn viền 100% (xem 20 → tải +20 → xoá 20 cũ, tối đa 50 video).
+        </p>
+      </div>
+      <div class="download-actions">
+        <a class="btn android dl-btn"
+           href="https://raw.githubusercontent.com/tuandatzdemo-cyber/super-app-ios/feat/initial-super-app/android-app/releases/SuperApp-VN-Android-v2.3.0.apk"
+           target="_blank">
+          <span>⬇ Tải cho Android (.APK)</span>
+          <small>v2.3.0 · Đã ký số sẵn cài đặt (Android 8–15)</small>
+        </a>
+        <a class="btn ios dl-btn"
+           href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases"
+           target="_blank">
+          <span>⬇ Tải cho iPhone (.IPA)</span>
+          <small>Rust Core + SwiftUI · CallKit + TikTok 20/50</small>
+        </a>
+      </div>
+    </section>
 
     <!-- Màn hình Khởi tạo / Đăng nhập Quản trị viên -->
     <section id="authSection" class="card auth-box">
       <h2 id="authTitle">Đăng nhập Quản trị viên</h2>
-      <p id="authSubtitle">Quản lý toàn bộ hệ thống SuperApp iOS tại <code>https://nexusaivn.site/superapp-api</code></p>
+      <p id="authSubtitle">Quản lý tài khoản thành viên, nhóm chat, bảng tin &amp; bộ nhớ đệm TikTok.</p>
       <label for="adminPassword">Mật khẩu quản trị</label>
-      <input type="password" id="adminPassword" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)..." onkeydown="if(event.key==='Enter') submitAdminAuth()" />
-      <button class="btn" style="width:100%;margin-top:16px;" id="authBtn" onclick="submitAdminAuth()">Tiếp tục</button>
+      <input type="password" id="adminPassword" placeholder="Nhập mật khẩu quản trị..." onkeydown="if(event.key==='Enter') submitAdminAuth()" />
+      <button class="btn" style="width:100%;margin-top:16px;" id="authBtn" onclick="submitAdminAuth()">Vào Trung tâm Quản trị</button>
       <div id="authMsg" class="msg-bar"></div>
     </section>
 
-    <!-- Bảng điều khiển chính -->
+    <!-- Bảng điều khiển Quản trị -->
     <main id="dashboardSection" class="hidden">
       <div class="stats-grid">
-        <div class="stat-card"><div class="label">Tài khoản</div><div class="value" id="stUsers">0</div><div class="sub" id="stOnline">0 đang online</div></div>
-        <div class="stat-card"><div class="label">Nhóm / Squad</div><div class="value" id="stGroups">0</div><div class="sub">Chat &amp; Voice</div></div>
+        <div class="stat-card"><div class="label">Thành viên</div><div class="value" id="stUsers">0</div><div class="sub" id="stOnline">0 đang online</div></div>
+        <div class="stat-card"><div class="label">Nhóm / Squad</div><div class="value" id="stGroups">0</div><div class="sub">Android &amp; iOS</div></div>
         <div class="stat-card"><div class="label">Tin nhắn</div><div class="value" id="stMessages">0</div><div class="sub">SQLite WAL</div></div>
-        <div class="stat-card"><div class="label">Bài đăng Feed</div><div class="value" id="stPosts">0</div><div class="sub">Bảng tin</div></div>
+        <div class="stat-card"><div class="label">Bài đăng Feed</div><div class="value" id="stPosts">0</div><div class="sub">Bảng tin chung</div></div>
         <div class="stat-card"><div class="label">Comment TikTok</div><div class="value" id="stTikTok">0</div><div class="sub">Thành viên App</div></div>
       </div>
 
       <div class="tabs">
-        <button class="tab active" onclick="switchTab('smtp', this)">📧 Gmail OTP &amp; Cấu hình</button>
-        <button class="tab" onclick="switchTab('users', this)">👤 Tài khoản (@user)</button>
+        <button class="tab active" onclick="switchTab('users', this)">👤 Thành viên (SĐT &amp; @user)</button>
         <button class="tab" onclick="switchTab('groups', this)">💬 Nhóm &amp; Squad</button>
         <button class="tab" onclick="switchTab('posts', this)">📰 Bảng tin</button>
+        <button class="tab" onclick="switchTab('system', this)">⚙ Hệ thống</button>
       </div>
 
-      <!-- TAB 1: GMAIL OTP & HOSTING SETTINGS -->
-      <section id="tab-smtp" class="grid-2">
-        <div class="card">
-          <h3 style="margin-bottom:4px;">🔥 Gửi OTP qua HTTPS cổng 443 (Không bị x10Hosting chặn)</h3>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-            x10Hosting miễn phí khoá cổng SMTP <code>465/587</code>, nhưng <b>mở hoàn toàn cổng HTTPS 443</b>. Chỉ cần điền <b>1 trong 3 cách dưới đây</b> là gửi thẳng vào Inbox Gmail trong 2 giây!
-          </p>
-
-          <label style="color:#86efac;">Cách 1 (Dễ nhất trên iPhone · 300 mail/ngày): Brevo API Key (HTTPS 443)</label>
-          <input type="password" id="cfgBrevoKey" placeholder="xkeysib-... (lấy miễn phí tại app.brevo.com)" />
-
-          <label>Gmail người gửi (dùng chung cho Brevo / SMTP — VD: tuandatzdemo@gmail.com)</label>
-          <input type="email" id="cfgSmtpUser" placeholder="tuandatzdemo@gmail.com" />
-
-          <label style="color:#fdba74;">Cách 2 (Miễn phí 100% từ Gmail): Google Apps Script HTTPS Relay URL</label>
-          <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-
-          <label>Khóa bí mật Relay (GMAIL_SCRIPT_KEY)</label>
-          <input type="text" id="cfgScriptKey" placeholder="SUPERAPP_GMAIL_RELAY_KEY" />
-
-          <label>Cách 3 (Tuỳ chọn): Resend API Key (HTTPS 443)</label>
-          <input type="password" id="cfgResendKey" placeholder="re_... (lấy tại resend.com/api-keys)" />
-
-          <label>Tên người gửi hiển thị</label>
-          <input type="text" id="cfgFromName" placeholder="SuperApp VN" />
-
-          <details style="margin-top:12px;background:var(--surface-2);border-radius:11px;padding:10px;">
-            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);">Cấu hình nâng cao (SMTP VPS / Hosting Mail)</summary>
-            <div class="toggle-row" style="margin-top:8px;">
-              <div>
-                <span>Dùng PHP mail() Hosting (không khuyên dùng)</span>
-                <small>Gmail hay chặn thư không có DNS SPF/DKIM</small>
-              </div>
-              <input type="checkbox" id="cfgUseHostingMail" style="width:20px;height:20px;accent-color:var(--green);" />
-            </div>
-            <label>FROM_EMAIL Hosting</label>
-            <input type="email" id="cfgFromEmail" placeholder="noreply@nexusaivn.site" />
-            <label>SMTP_HOST (chỉ dùng cho VPS không chặn cổng 465/587)</label>
-            <input type="text" id="cfgSmtpHost" placeholder="smtp.gmail.com" />
-            <label>SMTP_PASS</label>
-            <input type="password" id="cfgSmtpPass" placeholder="Để trống nếu không dùng SMTP" />
-          </details>
-
-          <div class="toggle-row">
-            <div>
-              <span>Chế độ OTP dự phòng (chống nghẽn đăng ký)</span>
-              <small>Khi chưa gắn API gửi mail, app vẫn hiện mã OTP hợp lệ để đăng ký test ngay</small>
-            </div>
-            <input type="checkbox" id="cfgDevFallback" style="width:20px;height:20px;accent-color:var(--accent);" />
-          </div>
-
-          <label>Đổi mật khẩu trang Quản trị viên (tuỳ chọn)</label>
-          <input type="password" id="cfgNewAdminPass" placeholder="Để trống nếu không đổi" />
-
-          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
-            <button class="btn" onclick="saveSettings()">💾 Lưu cấu hình</button>
-            <button class="btn secondary" onclick="clearTikTokCache()">🧹 Xoá cache TikTok</button>
-          </div>
-          <div id="cfgMsg" class="msg-bar"></div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:6px;">🚀 Bật gửi Gmail thật trên x10Hosting (30 giây)</h3>
-
-          <div style="background:rgba(34,197,94,0.10);border:1px solid rgba(34,197,94,0.35);border-radius:12px;padding:12px;font-size:12.5px;color:#d1fae5;margin-bottom:14px;">
-            <div style="font-weight:800;margin-bottom:6px;color:#86efac;">⭐ KHUYÊN DÙNG TRÊN IPHONE — Brevo API (Cổng HTTPS 443 · 300 mail miễn phí/ngày):</div>
-            <div>1. Mở <a href="https://app.brevo.com/account/register" target="_blank" style="color:#fdba74;font-weight:700;">app.brevo.com</a> → đăng ký nhanh bằng <code>tuandatzdemo@gmail.com</code> (không cần thẻ).</div>
-            <div style="margin-top:5px;">2. Vào <a href="https://app.brevo.com/settings/keys/api" target="_blank" style="color:#fdba74;font-weight:700;">SMTP &amp; API → API Keys</a> → bấm <b>Generate a new API key</b> → copy mã <code>xkeysib-...</code></div>
-            <div style="margin-top:5px;">3. Dán vào ô <b>Brevo API Key</b> ở trên, điền Gmail người gửi <code>tuandatzdemo@gmail.com</code> → bấm <b>💾 Lưu cấu hình</b> → bấm nút xanh bên dưới là thư vào thẳng Inbox Gmail!</div>
-          </div>
-
-          <details style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);margin-bottom:14px;">
-            <summary style="cursor:pointer;font-weight:700;color:#fff;">🔧 Hoặc dùng Google Apps Script (miễn phí 100% · chạy bằng chính Gmail)</summary>
-            <div style="margin-top:10px;">
-              <div>1. Mở <a href="https://script.google.com/home/start" target="_blank"><b>script.google.com</b></a> (bật chế độ máy tính trên Safari) → <b>Dự án mới</b> → dán 12 dòng code:</div>
-              <button class="btn secondary" style="width:100%;margin:8px 0;" onclick="copyRelayScript()">📋 Sao chép 12 dòng code Google Apps Script</button>
-              <div id="copyFeedback" style="font-size:12px;color:#86efac;margin-bottom:6px;"></div>
-              <pre style="background:#080a0f;border:1px solid var(--border);border-radius:8px;padding:10px;overflow-x:auto;font-size:11px;color:#e2e8f0;white-space:pre-wrap;">const SECRET_KEY = "SUPERAPP_GMAIL_RELAY_KEY";
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
-    if (data.key !== SECRET_KEY) return ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(ContentService.MimeType.JSON);
-    MailApp.sendEmail({ to: data.to, subject: data.subject, htmlBody: data.html, name: data.from_name || "SuperApp VN" });
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
-  }
-}</pre>
-              <div style="margin-top:6px;">2. Bấm <b>Triển khai → Ứng dụng web</b> → Ai có quyền truy cập: <b>Bất kỳ ai</b> → dán link <code>/exec</code> vào ô <b>Google Apps Script HTTPS Relay URL</b> → bấm <b>Lưu cấu hình</b>.</div>
-            </div>
-          </details>
-
-          <label>Nhập Gmail nhận thử mã OTP</label>
-          <input type="email" id="testEmailInput" placeholder="tuandatz168@gmail.com" />
-          <button class="btn green" style="width:100%;margin-top:12px;" onclick="sendTestEmail()">📨 Gửi Email OTP thử nghiệm ngay</button>
-          <div id="testMsg" class="msg-bar"></div>
-
-          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
-            <h4 style="font-size:13px;margin-bottom:8px;">🔑 Mã OTP đang chờ xác thực (Realtime)</h4>
-            <div id="pendingOtpsBox" style="font-size:12px;color:var(--muted);">Chưa có mã OTP nào đang chờ.</div>
-          </div>
-
-          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
-            <div style="margin-bottom:6px;"><strong style="color:#fff;">API iPhone:</strong> <code>https://nexusaivn.site/superapp-api</code></div>
-            <div><strong style="color:#fff;">Bản mới nhất:</strong> <a href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases/download/v2.1.0/SuperApp-Unsigned.ipa" target="_blank">SuperApp-Unsigned.ipa v2.1.0</a></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 2: USERS -->
-      <section id="tab-users" class="card hidden">
+      <!-- TAB 1: USERS -->
+      <section id="tab-users" class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3>Danh sách Tài khoản đã đăng ký</h3>
           <button class="btn secondary" onclick="loadDashboard()">↻ Làm mới</button>
@@ -283,14 +215,14 @@ function doPost(e) {
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Người dùng</th><th>Gmail</th><th>Trạng thái</th><th>Hành động</th></tr>
+              <tr><th>Người dùng</th><th>Số điện thoại</th><th>Trạng thái</th><th>Hành động</th></tr>
             </thead>
             <tbody id="usersBody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- TAB 3: GROUPS -->
+      <!-- TAB 2: GROUPS -->
       <section id="tab-groups" class="card hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3>Danh sách Nhóm Chat &amp; Squad Gaming Voice</h3>
@@ -306,7 +238,7 @@ function doPost(e) {
         </div>
       </section>
 
-      <!-- TAB 4: POSTS -->
+      <!-- TAB 3: POSTS -->
       <section id="tab-posts" class="card hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3>Bài đăng trên Bảng tin cộng đồng</h3>
@@ -320,6 +252,23 @@ function doPost(e) {
             <tbody id="postsBody"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- TAB 4: SYSTEM SETTINGS -->
+      <section id="tab-system" class="card hidden" style="max-width:560px;">
+        <h3 style="margin-bottom:8px;">⚙ Quản trị Hệ thống &amp; Bảo mật</h3>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          Chế độ đăng ký hiện tại: <code>Đăng ký tức thì bằng Số điện thoại + Tên (Không cần OTP)</code>.
+        </p>
+
+        <label for="cfgNewAdminPass">Đổi mật khẩu Quản trị viên</label>
+        <input type="password" id="cfgNewAdminPass" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
+
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn" onclick="saveSettings()">💾 Cập nhật mật khẩu</button>
+          <button class="btn secondary" onclick="clearTikTokCache()">🧹 Xoá cache TikTok server</button>
+        </div>
+        <div id="cfgMsg" class="msg-bar"></div>
       </section>
     </main>
   </div>
@@ -357,14 +306,12 @@ function doPost(e) {
       try {
         const st = await apiCall('/admin/status');
         adminInitialized = !!st.initialized;
-        const badge = document.getElementById('apiBadge');
-        badge.innerHTML = st.smtp_ready
-          ? '<span class="dot"></span>API Online · Gmail OTP Sẵn sàng'
-          : '<span class="dot warn"></span>API Online · Chưa cấu hình Gmail SMTP';
+        document.getElementById('apiBadge').innerHTML =
+          `<span class="dot"></span>Cloud Online · ${st.users || 0} thành viên`;
 
         if (!adminInitialized) {
           document.getElementById('authTitle').textContent = 'Thiết lập Mật khẩu Quản trị lần đầu';
-          document.getElementById('authSubtitle').innerHTML = 'Đặt mật khẩu quản trị viên cho <code>nexusaivn.site</code> để bảo vệ bảng điều khiển &amp; cấu hình Gmail OTP.';
+          document.getElementById('authSubtitle').textContent = 'Đặt mật khẩu quản trị viên cho bảng điều khiển SuperApp VN.';
           document.getElementById('authBtn').textContent = 'Tạo mật khẩu & Vào Quản trị';
         }
 
@@ -372,7 +319,7 @@ function doPost(e) {
           await loadDashboard();
         }
       } catch (err) {
-        document.getElementById('apiBadge').innerHTML = '<span class="dot err"></span>Lỗi API: ' + esc(err.message);
+        document.getElementById('apiBadge').innerHTML = '<span class="dot err"></span>Lỗi kết nối hệ thống';
       }
     }
 
@@ -412,41 +359,16 @@ function doPost(e) {
         document.getElementById('stPosts').textContent = d.stats.posts;
         document.getElementById('stTikTok').textContent = d.stats.tiktok_comments;
 
-        document.getElementById('cfgBrevoKey').placeholder = d.config.has_brevo_key ? '•••••••••••• (đã lưu Brevo API Key, để trống để giữ nguyên)' : 'xkeysib-... (lấy miễn phí tại app.brevo.com)';
-        document.getElementById('cfgResendKey').placeholder = d.config.has_resend_key ? '•••••••••••• (đã lưu Resend API Key, để trống để giữ nguyên)' : 're_... (lấy tại resend.com/api-keys)';
-        document.getElementById('cfgUseHostingMail').checked = !!d.config.use_hosting_mail;
-        document.getElementById('cfgFromEmail').value = d.config.from_email || 'noreply@nexusaivn.site';
-        document.getElementById('cfgSmtpHost').value = d.config.smtp_host || 'smtp.gmail.com';
-        document.getElementById('cfgSmtpUser').value = d.config.smtp_user || '';
-        document.getElementById('cfgSmtpPass').placeholder = d.config.smtp_has_pass ? '•••••••••••• (đã lưu, để trống để giữ nguyên)' : 'Để trống nếu không dùng SMTP';
-        document.getElementById('cfgFromName').value = d.config.smtp_from_name || 'SuperApp VN';
-        document.getElementById('cfgScriptUrl').value = d.config.gmail_script_url || '';
-        document.getElementById('cfgScriptKey').value = d.config.gmail_script_key || 'SUPERAPP_GMAIL_RELAY_KEY';
-        document.getElementById('cfgDevFallback').checked = !!d.config.dev_otp_fallback;
-        if (d.config.smtp_user && !document.getElementById('testEmailInput').value) {
-          document.getElementById('testEmailInput').value = d.config.smtp_user;
-        }
-
-        const otps = Array.isArray(d.pending_otps) ? d.pending_otps : [];
-        const otpBox = document.getElementById('pendingOtpsBox');
-        if (otpBox) {
-          otpBox.innerHTML = otps.length === 0
-            ? 'Chưa có mã OTP nào đang chờ xác thực.'
-            : otps.map(o => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--surface-2);border-radius:9px;margin-bottom:6px;">
-                <div><strong style="color:#fff;">${esc(o.email)}</strong> <span style="color:var(--accent);">@${esc(o.username)}</span></div>
-                <code style="font-size:15px;font-weight:800;letter-spacing:2px;color:#86efac;">${esc(o.otp_code)}</code>
-              </div>`).join('');
-        }
-
         const now = Math.floor(Date.now() / 1000);
         document.getElementById('usersBody').innerHTML = d.users.map(u => {
           const online = (now - Number(u.last_seen || 0)) < 300;
+          const phoneDisplay = u.phone || (String(u.email || '').endsWith('@phone.superapp.vn') ? String(u.email).replace('@phone.superapp.vn', '') : u.email);
           const av = u.avatar_url
             ? `<img class="av" src="${esc(u.avatar_url)}" alt="" />`
             : `<div class="av">${esc((u.display_name || 'U').slice(0,2).toUpperCase())}</div>`;
           return `<tr>
             <td><div class="user-cell">${av}<div><strong>${esc(u.display_name)}</strong><div style="font-size:11px;color:var(--accent);">@${esc(u.username)}</div></div></div></td>
-            <td>${esc(u.email)}</td>
+            <td><code>${esc(phoneDisplay)}</code></td>
             <td><span class="pill" style="padding:3px 9px;"><span class="dot ${online ? '' : 'warn'}"></span>${esc(u.status_text || (online ? 'Online' : 'Offline'))}</span></td>
             <td>${u.id === 'user_superbot' ? '<span style="color:var(--muted);font-size:12px;">Hệ thống</span>' : `<button class="btn danger" onclick="deleteUser('${esc(u.id)}')">Xoá</button>`}</td>
           </tr>`;
@@ -474,39 +396,12 @@ function doPost(e) {
     async function saveSettings() {
       try {
         const res = await apiCall('/admin/settings', 'POST', {
-          brevo_api_key: document.getElementById('cfgBrevoKey').value,
-          resend_api_key: document.getElementById('cfgResendKey').value,
-          use_hosting_mail: document.getElementById('cfgUseHostingMail').checked,
-          from_email: document.getElementById('cfgFromEmail').value,
-          smtp_host: document.getElementById('cfgSmtpHost').value,
-          smtp_user: document.getElementById('cfgSmtpUser').value,
-          smtp_pass: document.getElementById('cfgSmtpPass').value,
-          smtp_from_name: document.getElementById('cfgFromName').value,
-          gmail_script_url: document.getElementById('cfgScriptUrl').value,
-          gmail_script_key: document.getElementById('cfgScriptKey').value,
-          dev_otp_fallback: document.getElementById('cfgDevFallback').checked,
           new_admin_password: document.getElementById('cfgNewAdminPass').value
         });
-        document.getElementById('cfgBrevoKey').value = '';
-        document.getElementById('cfgResendKey').value = '';
-        document.getElementById('cfgSmtpPass').value = '';
         document.getElementById('cfgNewAdminPass').value = '';
         showBar('cfgMsg', true, res.message);
-        await init();
-        await loadDashboard();
       } catch (err) {
         showBar('cfgMsg', false, err.message);
-      }
-    }
-
-    async function sendTestEmail() {
-      const to = document.getElementById('testEmailInput').value;
-      showBar('testMsg', true, 'Đang gửi email OTP thử nghiệm...');
-      try {
-        const res = await apiCall('/admin/test-email', 'POST', { to_email: to });
-        showBar('testMsg', true, res.message);
-      } catch (err) {
-        showBar('testMsg', false, err.message);
       }
     }
 
@@ -540,20 +435,8 @@ function doPost(e) {
     function switchTab(name, btn) {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       btn.classList.add('active');
-      ['smtp', 'users', 'groups', 'posts'].forEach(t => {
+      ['users', 'groups', 'posts', 'system'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
-      });
-    }
-
-    function copyRelayScript() {
-      const key = document.getElementById('cfgScriptKey').value || 'SUPERAPP_GMAIL_RELAY_KEY';
-      const code = `const SECRET_KEY = "${key}";\nfunction doPost(e) {\n  try {\n    const data = JSON.parse(e.postData.contents);\n    if (data.key !== SECRET_KEY) return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);\n    MailApp.sendEmail({ to: data.to, subject: data.subject, htmlBody: data.html, name: data.from_name || "SuperApp VN" });\n    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);\n  }\n}`;
-      navigator.clipboard.writeText(code).then(() => {
-        const fb = document.getElementById('copyFeedback');
-        if (fb) fb.textContent = '✓ Đã sao chép! Dán vào script.google.com rồi bấm Triển khai.';
-        showBar('testMsg', true, 'Đã sao chép 12 dòng code Google Apps Script!');
-      }).catch(() => {
-        prompt('Sao chép đoạn code này vào script.google.com:', code);
       });
     }
 
