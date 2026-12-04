@@ -221,20 +221,31 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-bottom:4px;">Gửi thử Email OTP &amp; Thông tin API</h3>
+          <h3 style="margin-bottom:4px;">Gửi thử Email OTP &amp; Trạm gửi Gmail 100% vào Inbox</h3>
           <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
-            Kiểm tra ngay xem hosting đã gửi được email OTP vào hộp thư Gmail thật hay chưa.
+            <b>Lưu ý quan trọng về x10Hosting:</b> Gmail tự động chặn thư chưa có chứng chỉ SPF/DKIM từ <code>PHP mail()</code> trên hosting miễn phí. Để thư <b>100% vào thẳng Hộp thư đến Gmail trong 2 giây</b> (miễn phí vĩnh viễn, không cần thẻ), hãy làm 3 bước (30 giây):
           </p>
 
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);margin-bottom:14px;">
+            <div>1. Mở <a href="https://script.google.com/home/start" target="_blank"><b>script.google.com</b></a> → <b>Dự án mới</b> → dán đoạn code này:</div>
+            <button class="btn secondary" style="width:100%;margin:8px 0;" onclick="copyRelayScript()">📋 Sao chép 12 dòng code Google Apps Script</button>
+            <div>2. Bấm <b>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web</b> → Ai có quyền truy cập: <b>Bất kỳ ai</b> → bấm <b>Triển khai</b>.</div>
+            <div style="margin-top:4px;">3. Dán link <code>https://script.google.com/macros/s/.../exec</code> vào ô <b>Google Apps Script HTTPS Relay URL</b> bên trái → bấm <b>Lưu cấu hình</b>!</div>
+          </div>
+
           <label>Nhập Gmail nhận thử mã OTP</label>
-          <input type="email" id="testEmailInput" placeholder="email-nhan-thu@gmail.com" />
+          <input type="email" id="testEmailInput" placeholder="tuandatz168@gmail.com" />
           <button class="btn green" style="width:100%;margin-top:12px;" onclick="sendTestEmail()">📨 Gửi Email OTP thử nghiệm ngay</button>
           <div id="testMsg" class="msg-bar"></div>
 
-          <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);">
-            <div style="margin-bottom:8px;"><strong style="color:#fff;">Endpoint API cho iPhone:</strong><br/><code>https://nexusaivn.site/superapp-api</code></div>
-            <div style="margin-bottom:8px;"><strong style="color:#fff;">Kiểm tra nhanh Health:</strong><br/><a href="/superapp-api/index.php?route=/health" target="_blank">/superapp-api/index.php?route=/health</a></div>
-            <div><strong style="color:#fff;">Tải bản mới nhất cho iPhone:</strong><br/><a href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases" target="_blank">GitHub Releases · SuperApp iOS</a></div>
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+            <h4 style="font-size:13px;margin-bottom:8px;">🔑 Mã OTP đang chờ xác thực (Realtime)</h4>
+            <div id="pendingOtpsBox" style="font-size:12px;color:var(--muted);">Chưa có mã OTP nào đang chờ.</div>
+          </div>
+
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+            <div style="margin-bottom:6px;"><strong style="color:#fff;">API iPhone:</strong> <code>https://nexusaivn.site/superapp-api</code></div>
+            <div><strong style="color:#fff;">Bản mới nhất:</strong> <a href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases/download/v2.1.0/SuperApp-Unsigned.ipa" target="_blank">SuperApp-Unsigned.ipa v2.1.0</a></div>
           </div>
         </div>
       </section>
@@ -490,6 +501,16 @@
       btn.classList.add('active');
       ['smtp', 'users', 'groups', 'posts'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+    }
+
+    function copyRelayScript() {
+      const key = document.getElementById('cfgScriptKey').value || 'SUPERAPP_GMAIL_RELAY_KEY';
+      const code = `const SECRET_KEY = "${key}";\nfunction doPost(e) {\n  try {\n    const data = JSON.parse(e.postData.contents);\n    if (data.key !== SECRET_KEY) return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);\n    MailApp.sendEmail({ to: data.to, subject: data.subject, htmlBody: data.html, name: data.from_name || "SuperApp VN" });\n    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);\n  }\n}`;
+      navigator.clipboard.writeText(code).then(() => {
+        showBar('testMsg', true, 'Đã sao chép 12 dòng code Google Apps Script! Hãy dán vào script.google.com và bấm Triển khai -> Ứng dụng web.');
+      }).catch(() => {
+        prompt('Sao chép đoạn code này vào script.google.com:', code);
       });
     }
 
