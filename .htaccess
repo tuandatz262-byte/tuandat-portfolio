@@ -1,8 +1,6 @@
-AddType application/wasm .wasm
-AddType application/javascript .js .mjs
+Options -Indexes
+DirectoryIndex index.html index.php
 
-<IfModule mod_headers.c>
-  <FilesMatch "\.(wasm|js)$">
-    Header set Cache-Control "public, max-age=300"
-  </FilesMatch>
-</IfModule>
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -1,4 +1,4 @@
-name: Auto Deploy to x10Hosting (FTP)
+name: Auto Deploy SuperApp Admin & API to x10Hosting (FTP)
 
 on:
   push:
@@ -12,6 +12,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Lint PHP 8 Backend
+        run: |
+          php -l superapp-api/index.php
+          php -l superapp-api/mailer.php
+          php -l superapp-api/config.sample.php
+
       - name: Check FTP secrets configuration
         id: check
         env:
@@ -23,10 +29,9 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping x10Hosting FTP deploy: add FTP_SERVER, FTP_USERNAME, and FTP_PASSWORD in Repository Secrets first."
           fi
 
-      - name: Upload Rust WASM static bundle to x10Hosting via FTPS
+      - name: Upload SuperApp Admin Dashboard & PHP API via FTPS
         if: steps.check.outputs.configured == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -43,10 +48,8 @@ jobs:
             **/.git*
             **/.git*/**
             .github/**
-            src/**
-            target/**
-            Cargo.toml
-            Cargo.lock
-            build.sh
             README.md
-            vercel.json
+            superapp-api/config.php
+            superapp-api/data/**
+            superapp-api/uploads/**
+            superapp-api/cache/**
