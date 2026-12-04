@@ -168,21 +168,35 @@
       <!-- TAB 1: GMAIL OTP & HOSTING SETTINGS -->
       <section id="tab-smtp" class="grid-2">
         <div class="card">
-          <h3 style="margin-bottom:4px;">Cấu hình gửi mã OTP qua Gmail thật</h3>
+          <h3 style="margin-bottom:4px;">Cấu hình gửi mã OTP (Mail Hosting &amp; SMTP)</h3>
           <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-            Dùng Gmail + <a href="https://myaccount.google.com/apppasswords" target="_blank">App Password 16 ký tự của Google</a>. Lưu an toàn vào <code>superapp-api/config.php</code> (đã chặn truy cập công khai).
+            Hệ thống đã <b>bật sẵn Mail Hosting (<code>noreply@nexusaivn.site</code>)</b> chạy ngay không cần mật khẩu. Anh có thể dùng thêm SMTP riêng (<code>mail.nexusaivn.site</code> hoặc <code>smtp.gmail.com</code>) bất cứ lúc nào.
           </p>
 
-          <label>Gmail gửi OTP (SMTP_USER)</label>
-          <input type="email" id="cfgSmtpUser" placeholder="yourname@gmail.com" />
+          <div class="toggle-row" style="margin-top:8px;margin-bottom:8px;">
+            <div>
+              <span>Dùng Mail tích hợp sẵn của Hosting x10Hosting</span>
+              <small>Tự động gửi OTP từ <code>noreply@nexusaivn.site</code> không cần điền mật khẩu SMTP</small>
+            </div>
+            <input type="checkbox" id="cfgUseHostingMail" style="width:20px;height:20px;accent-color:var(--green);" />
+          </div>
 
-          <label>Mật khẩu ứng dụng Google 16 ký tự (SMTP_PASS — để trống nếu giữ nguyên)</label>
-          <input type="password" id="cfgSmtpPass" placeholder="xxxx xxxx xxxx xxxx" />
+          <label>Địa chỉ email gửi của Hosting (FROM_EMAIL)</label>
+          <input type="email" id="cfgFromEmail" placeholder="noreply@nexusaivn.site" />
+
+          <label>Máy chủ SMTP tuỳ chọn (SMTP_HOST — VD: smtp.gmail.com hoặc mail.nexusaivn.site)</label>
+          <input type="text" id="cfgSmtpHost" placeholder="smtp.gmail.com" />
+
+          <label>Tài khoản SMTP tuỳ chọn (SMTP_USER)</label>
+          <input type="email" id="cfgSmtpUser" placeholder="Để trống nếu dùng Mail Hosting tự động" />
+
+          <label>Mật khẩu SMTP / App Password (SMTP_PASS)</label>
+          <input type="password" id="cfgSmtpPass" placeholder="Để trống nếu giữ nguyên hoặc dùng Mail Hosting" />
 
           <label>Tên người gửi hiển thị</label>
           <input type="text" id="cfgFromName" placeholder="SuperApp VN" />
 
-          <label>Tuỳ chọn: Google Apps Script HTTPS Relay URL (nếu x10Hosting chặn cổng SMTP 465/587)</label>
+          <label>Tuỳ chọn: Google Apps Script HTTPS Relay URL</label>
           <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
 
           <label>Khóa bí mật Relay (GMAIL_SCRIPT_KEY)</label>
@@ -190,8 +204,8 @@
 
           <div class="toggle-row">
             <div>
-              <span>Chế độ OTP dự phòng khi chưa cấu hình SMTP</span>
-              <small>Bật để vẫn tạo được tài khoản test ngay kể cả khi chưa điền Gmail App Password</small>
+              <span>Chế độ OTP dự phòng (chống nghẽn đăng ký)</span>
+              <small>Nếu hosting tạm chặn gửi thư ra ngoài, vẫn cấp mã OTP hợp lệ để đăng ký không bị gián đoạn</small>
             </div>
             <input type="checkbox" id="cfgDevFallback" style="width:20px;height:20px;accent-color:var(--accent);" />
           </div>
@@ -363,8 +377,11 @@
         document.getElementById('stPosts').textContent = d.stats.posts;
         document.getElementById('stTikTok').textContent = d.stats.tiktok_comments;
 
+        document.getElementById('cfgUseHostingMail').checked = d.config.use_hosting_mail !== false;
+        document.getElementById('cfgFromEmail').value = d.config.from_email || 'noreply@nexusaivn.site';
+        document.getElementById('cfgSmtpHost').value = d.config.smtp_host || 'smtp.gmail.com';
         document.getElementById('cfgSmtpUser').value = d.config.smtp_user || '';
-        document.getElementById('cfgSmtpPass').placeholder = d.config.smtp_has_pass ? '•••••••••••• (đã lưu, để trống để giữ nguyên)' : 'Nhập Google App Password 16 ký tự';
+        document.getElementById('cfgSmtpPass').placeholder = d.config.smtp_has_pass ? '•••••••••••• (đã lưu, để trống để giữ nguyên)' : 'Để trống nếu dùng Mail Hosting tự động';
         document.getElementById('cfgFromName').value = d.config.smtp_from_name || 'SuperApp VN';
         document.getElementById('cfgScriptUrl').value = d.config.gmail_script_url || '';
         document.getElementById('cfgScriptKey').value = d.config.gmail_script_key || '';
@@ -409,6 +426,9 @@
     async function saveSettings() {
       try {
         const res = await apiCall('/admin/settings', 'POST', {
+          use_hosting_mail: document.getElementById('cfgUseHostingMail').checked,
+          from_email: document.getElementById('cfgFromEmail').value,
+          smtp_host: document.getElementById('cfgSmtpHost').value,
           smtp_user: document.getElementById('cfgSmtpUser').value,
           smtp_pass: document.getElementById('cfgSmtpPass').value,
           smtp_from_name: document.getElementById('cfgFromName').value,
