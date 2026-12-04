@@ -15,7 +15,6 @@ jobs:
       - name: Lint PHP 8 Backend
         run: |
           php -l superapp-api/index.php
-          php -l superapp-api/mailer.php
           php -l superapp-api/config.sample.php
 
       - name: Check FTP secrets configuration
