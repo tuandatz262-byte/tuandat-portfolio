@@ -29,7 +29,7 @@
       line-height: 1.5;
     }
     a { color: var(--accent); text-decoration: none; }
-    .container { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 130px; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
@@ -221,17 +221,39 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-bottom:4px;">Gửi thử Email OTP &amp; Trạm gửi Gmail 100% vào Inbox</h3>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
-            <b>Lưu ý quan trọng về x10Hosting:</b> Gmail tự động chặn thư chưa có chứng chỉ SPF/DKIM từ <code>PHP mail()</code> trên hosting miễn phí. Để thư <b>100% vào thẳng Hộp thư đến Gmail trong 2 giây</b> (miễn phí vĩnh viễn, không cần thẻ), hãy làm 3 bước (30 giây):
-          </p>
+          <h3 style="margin-bottom:6px;">Cách bật gửi mã OTP vào Gmail (làm ngay trên iPhone)</h3>
 
-          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);margin-bottom:14px;">
-            <div>1. Mở <a href="https://script.google.com/home/start" target="_blank"><b>script.google.com</b></a> → <b>Dự án mới</b> → dán đoạn code này:</div>
-            <button class="btn secondary" style="width:100%;margin:8px 0;" onclick="copyRelayScript()">📋 Sao chép 12 dòng code Google Apps Script</button>
-            <div>2. Bấm <b>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web</b> → Ai có quyền truy cập: <b>Bất kỳ ai</b> → bấm <b>Triển khai</b>.</div>
-            <div style="margin-top:4px;">3. Dán link <code>https://script.google.com/macros/s/.../exec</code> vào ô <b>Google Apps Script HTTPS Relay URL</b> bên trái → bấm <b>Lưu cấu hình</b>!</div>
+          <div style="background:rgba(34,197,94,0.10);border:1px solid rgba(34,197,94,0.35);border-radius:12px;padding:12px;font-size:12.5px;color:#d1fae5;margin-bottom:14px;">
+            <div style="font-weight:800;margin-bottom:6px;color:#86efac;">⭐ Cách nhanh nhất trên iPhone (20 giây — dùng Google App Password):</div>
+            <div>1. Mở <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#fdba74;font-weight:700;">myaccount.google.com/apppasswords</a> → đặt tên <b>SuperApp</b> → bấm <b>Tạo</b> → copy <b>16 chữ cái</b>.</div>
+            <div style="margin-top:5px;">2. Kéo lên khung bên trên điền:
+              <br/>• <b>Tài khoản SMTP</b>: <code>tuandatz168@gmail.com</code>
+              <br/>• <b>Mật khẩu SMTP / App Password</b>: dán 16 chữ cái vừa copy
+              <br/>• <b>Tắt</b> công tắc "Dùng Mail tích hợp sẵn của Hosting"
+            </div>
+            <div style="margin-top:5px;">3. Bấm <b>💾 Lưu cấu hình</b> rồi bấm nút xanh bên dưới để test!</div>
           </div>
+
+          <details style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);margin-bottom:14px;">
+            <summary style="cursor:pointer;font-weight:700;color:#fff;">🔧 Cách dự phòng (nếu x10Hosting chặn cổng 465/587): Google Apps Script</summary>
+            <div style="margin-top:10px;">
+              <div>1. Mở <a href="https://script.google.com/home/start" target="_blank"><b>script.google.com</b></a> (chọn chế độ trang web cho máy tính nếu dùng iPhone) → <b>Dự án mới</b> → dán đoạn code:</div>
+              <button class="btn secondary" style="width:100%;margin:8px 0;" onclick="copyRelayScript()">📋 Sao chép 12 dòng code Google Apps Script</button>
+              <div id="copyFeedback" style="font-size:12px;color:#86efac;margin-bottom:6px;"></div>
+              <pre style="background:#080a0f;border:1px solid var(--border);border-radius:8px;padding:10px;overflow-x:auto;font-size:11px;color:#e2e8f0;white-space:pre-wrap;">const SECRET_KEY = "SUPERAPP_GMAIL_RELAY_KEY";
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.key !== SECRET_KEY) return ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(ContentService.MimeType.JSON);
+    MailApp.sendEmail({ to: data.to, subject: data.subject, htmlBody: data.html, name: data.from_name || "SuperApp VN" });
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+              <div style="margin-top:6px;">2. Bấm <b>Triển khai → Ứng dụng web</b> → Ai có quyền truy cập: <b>Bất kỳ ai</b> → dán link <code>/exec</code> vào ô <b>Google Apps Script HTTPS Relay URL</b> → bấm <b>Lưu cấu hình</b>.</div>
+            </div>
+          </details>
 
           <label>Nhập Gmail nhận thử mã OTP</label>
           <input type="email" id="testEmailInput" placeholder="tuandatz168@gmail.com" />
@@ -508,7 +530,9 @@
       const key = document.getElementById('cfgScriptKey').value || 'SUPERAPP_GMAIL_RELAY_KEY';
       const code = `const SECRET_KEY = "${key}";\nfunction doPost(e) {\n  try {\n    const data = JSON.parse(e.postData.contents);\n    if (data.key !== SECRET_KEY) return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);\n    MailApp.sendEmail({ to: data.to, subject: data.subject, htmlBody: data.html, name: data.from_name || "SuperApp VN" });\n    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);\n  }\n}`;
       navigator.clipboard.writeText(code).then(() => {
-        showBar('testMsg', true, 'Đã sao chép 12 dòng code Google Apps Script! Hãy dán vào script.google.com và bấm Triển khai -> Ứng dụng web.');
+        const fb = document.getElementById('copyFeedback');
+        if (fb) fb.textContent = '✓ Đã sao chép! Dán vào script.google.com rồi bấm Triển khai.';
+        showBar('testMsg', true, 'Đã sao chép 12 dòng code Google Apps Script!');
       }).catch(() => {
         prompt('Sao chép đoạn code này vào script.google.com:', code);
       });
