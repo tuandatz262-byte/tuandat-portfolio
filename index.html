@@ -1,41 +1,479 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tuấn Đạt — Systems &amp; WebAssembly Engineer (100% Rust)</title>
-  <meta name="description" content="Trang giới thiệu bản thân của Tuấn Đạt — viết hoàn toàn bằng ngôn ngữ Rust biên dịch sang WebAssembly (wasm32-unknown-unknown) kèm server HTTP Rust." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23D85E32'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3Ers%3C/text%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>SuperApp VN — Trung tâm Quản trị Hệ thống</title>
   <style>
-    html, body { margin: 0; background: #11100F; color: #F2EEE8; font-family: 'JetBrains Mono', monospace; }
-    #boot-splash { min-height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; font-size: 13px; color: #B4ADA4; }
-    #boot-splash strong { color: #D85E32; }
+    :root {
+      --bg: #080a0f;
+      --surface: #11141d;
+      --surface-2: #181c28;
+      --border: rgba(255,255,255,0.09);
+      --text: #f3f5fa;
+      --muted: #8c95ad;
+      --accent: #ff7a29;
+      --accent-2: #ff3e7f;
+      --green: #22c55e;
+      --red: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(255,122,41,0.14), transparent 42%),
+                  radial-gradient(circle at bottom left, rgba(255,62,127,0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff;
+      box-shadow: 0 8px 24px rgba(255,122,41,0.35);
+    }
+    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.warn { background: var(--accent); }
+    .dot.err { background: var(--red); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.18s;
+      color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn.secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.3); color: #fca5a5; padding: 6px 11px; font-size: 12px; }
+    .btn.green { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.35); color: #86efac; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .auth-box { max-width: 440px; margin: 56px auto; }
+    .auth-box h2 { font-size: 22px; margin-bottom: 6px; }
+    .auth-box p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="url"] {
+      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; background: var(--surface-2); border-radius: 12px; margin-top: 14px;
+    }
+    .toggle-row span { font-size: 13px; font-weight: 600; }
+    .toggle-row small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .stat-card .label { font-size: 12px; color: var(--muted); }
+    .stat-card .value { font-size: 28px; font-weight: 800; margin-top: 4px; color: #fff; }
+    .stat-card .sub { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      padding: 9px 15px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .tab.active { background: rgba(255,122,41,0.16); border-color: var(--accent); color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .av {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+    }
+    .msg-bar {
+      padding: 11px 14px; border-radius: 11px; font-size: 13px; margin-top: 12px; display: none;
+    }
+    .msg-bar.ok { display: block; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35); color: #86efac; }
+    .msg-bar.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; }
+    .hidden { display: none !important; }
+    code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; font-size: 12px; color: #fdba74; }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div id="boot-splash">
-      <strong>rust_gtbt.wasm</strong>
-      <span>Đang khởi chạy ứng dụng WebAssembly biên dịch từ Rust...</span>
-    </div>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>SuperApp VN · Admin Center</h1>
+          <p>Quản trị Backend API, Gmail OTP, Tài khoản, Nhóm Chat &amp; TikTok Cache</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <span class="pill" id="apiBadge"><span class="dot warn"></span>Đang kiểm tra API...</span>
+        <a class="btn green" href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases/download/v2.1.0/SuperApp-Unsigned.ipa" target="_blank">⬇ Tải IPA v2.1.0</a>
+        <button class="btn secondary hidden" id="logoutBtn" onclick="adminLogout()">Đăng xuất</button>
+      </div>
+    </header>
+
+    <!-- Màn hình Khởi tạo / Đăng nhập Quản trị viên -->
+    <section id="authSection" class="card auth-box">
+      <h2 id="authTitle">Đăng nhập Quản trị viên</h2>
+      <p id="authSubtitle">Quản lý toàn bộ hệ thống SuperApp iOS tại <code>https://nexusaivn.site/superapp-api</code></p>
+      <label for="adminPassword">Mật khẩu quản trị</label>
+      <input type="password" id="adminPassword" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)..." onkeydown="if(event.key==='Enter') submitAdminAuth()" />
+      <button class="btn" style="width:100%;margin-top:16px;" id="authBtn" onclick="submitAdminAuth()">Tiếp tục</button>
+      <div id="authMsg" class="msg-bar"></div>
+    </section>
+
+    <!-- Bảng điều khiển chính -->
+    <main id="dashboardSection" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="label">Tài khoản</div><div class="value" id="stUsers">0</div><div class="sub" id="stOnline">0 đang online</div></div>
+        <div class="stat-card"><div class="label">Nhóm / Squad</div><div class="value" id="stGroups">0</div><div class="sub">Chat &amp; Voice</div></div>
+        <div class="stat-card"><div class="label">Tin nhắn</div><div class="value" id="stMessages">0</div><div class="sub">SQLite WAL</div></div>
+        <div class="stat-card"><div class="label">Bài đăng Feed</div><div class="value" id="stPosts">0</div><div class="sub">Bảng tin</div></div>
+        <div class="stat-card"><div class="label">Comment TikTok</div><div class="value" id="stTikTok">0</div><div class="sub">Thành viên App</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('smtp', this)">📧 Gmail OTP &amp; Cấu hình</button>
+        <button class="tab" onclick="switchTab('users', this)">👤 Tài khoản (@user)</button>
+        <button class="tab" onclick="switchTab('groups', this)">💬 Nhóm &amp; Squad</button>
+        <button class="tab" onclick="switchTab('posts', this)">📰 Bảng tin</button>
+      </div>
+
+      <!-- TAB 1: GMAIL OTP & HOSTING SETTINGS -->
+      <section id="tab-smtp" class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:4px;">Cấu hình gửi mã OTP qua Gmail thật</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Dùng Gmail + <a href="https://myaccount.google.com/apppasswords" target="_blank">App Password 16 ký tự của Google</a>. Lưu an toàn vào <code>superapp-api/config.php</code> (đã chặn truy cập công khai).
+          </p>
+
+          <label>Gmail gửi OTP (SMTP_USER)</label>
+          <input type="email" id="cfgSmtpUser" placeholder="yourname@gmail.com" />
+
+          <label>Mật khẩu ứng dụng Google 16 ký tự (SMTP_PASS — để trống nếu giữ nguyên)</label>
+          <input type="password" id="cfgSmtpPass" placeholder="xxxx xxxx xxxx xxxx" />
+
+          <label>Tên người gửi hiển thị</label>
+          <input type="text" id="cfgFromName" placeholder="SuperApp VN" />
+
+          <label>Tuỳ chọn: Google Apps Script HTTPS Relay URL (nếu x10Hosting chặn cổng SMTP 465/587)</label>
+          <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+
+          <label>Khóa bí mật Relay (GMAIL_SCRIPT_KEY)</label>
+          <input type="text" id="cfgScriptKey" placeholder="SUPERAPP_GMAIL_RELAY_KEY" />
+
+          <div class="toggle-row">
+            <div>
+              <span>Chế độ OTP dự phòng khi chưa cấu hình SMTP</span>
+              <small>Bật để vẫn tạo được tài khoản test ngay kể cả khi chưa điền Gmail App Password</small>
+            </div>
+            <input type="checkbox" id="cfgDevFallback" style="width:20px;height:20px;accent-color:var(--accent);" />
+          </div>
+
+          <label>Đổi mật khẩu trang Quản trị viên (tuỳ chọn)</label>
+          <input type="password" id="cfgNewAdminPass" placeholder="Để trống nếu không đổi" />
+
+          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+            <button class="btn" onclick="saveSettings()">💾 Lưu cấu hình</button>
+            <button class="btn secondary" onclick="clearTikTokCache()">🧹 Xoá cache TikTok</button>
+          </div>
+          <div id="cfgMsg" class="msg-bar"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:4px;">Gửi thử Email OTP &amp; Thông tin API</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+            Kiểm tra ngay xem hosting đã gửi được email OTP vào hộp thư Gmail thật hay chưa.
+          </p>
+
+          <label>Nhập Gmail nhận thử mã OTP</label>
+          <input type="email" id="testEmailInput" placeholder="email-nhan-thu@gmail.com" />
+          <button class="btn green" style="width:100%;margin-top:12px;" onclick="sendTestEmail()">📨 Gửi Email OTP thử nghiệm ngay</button>
+          <div id="testMsg" class="msg-bar"></div>
+
+          <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);">
+            <div style="margin-bottom:8px;"><strong style="color:#fff;">Endpoint API cho iPhone:</strong><br/><code>https://nexusaivn.site/superapp-api</code></div>
+            <div style="margin-bottom:8px;"><strong style="color:#fff;">Kiểm tra nhanh Health:</strong><br/><a href="/superapp-api/index.php?route=/health" target="_blank">/superapp-api/index.php?route=/health</a></div>
+            <div><strong style="color:#fff;">Tải bản mới nhất cho iPhone:</strong><br/><a href="https://github.com/tuandatzdemo-cyber/super-app-ios/releases" target="_blank">GitHub Releases · SuperApp iOS</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: USERS -->
+      <section id="tab-users" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3>Danh sách Tài khoản đã đăng ký</h3>
+          <button class="btn secondary" onclick="loadDashboard()">↻ Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Người dùng</th><th>Gmail</th><th>Trạng thái</th><th>Hành động</th></tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: GROUPS -->
+      <section id="tab-groups" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3>Danh sách Nhóm Chat &amp; Squad Gaming Voice</h3>
+          <button class="btn secondary" onclick="loadDashboard()">↻ Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tên nhóm</th><th>Loại</th><th>Thành viên / Tin nhắn</th><th>Hành động</th></tr>
+            </thead>
+            <tbody id="groupsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: POSTS -->
+      <section id="tab-posts" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3>Bài đăng trên Bảng tin cộng đồng</h3>
+          <button class="btn secondary" onclick="loadDashboard()">↻ Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tác giả</th><th>Nội dung</th><th>Lượt thích</th><th>Hành động</th></tr>
+            </thead>
+            <tbody id="postsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   </div>
-  <script type="module">
-    import init from './pkg/rust_gtbt.js';
-    async function bootRustWasm() {
+
+  <script>
+    const API = '/superapp-api/index.php';
+    let adminInitialized = true;
+    let adminToken = localStorage.getItem('superapp_admin_token') || '';
+
+    async function apiCall(route, method = 'GET', body = null) {
+      const headers = { 'Accept': 'application/json' };
+      if (adminToken) headers['Authorization'] = 'Bearer ' + adminToken;
+      if (body !== null) headers['Content-Type'] = 'application/json';
+      const res = await fetch(`${API}?route=${encodeURIComponent(route)}`, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined
+      });
+      const json = await res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }));
+      if (!res.ok || json.ok === false) throw new Error(json.error || ('HTTP ' + res.status));
+      return json;
+    }
+
+    function showBar(id, ok, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg-bar ' + (ok ? 'ok' : 'err');
+      el.textContent = text;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function init() {
       try {
-        const res = await fetch('./pkg/rust_gtbt_bg.wasm');
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const bytes = await res.arrayBuffer();
-        await init({ module_or_path: bytes });
+        const st = await apiCall('/admin/status');
+        adminInitialized = !!st.initialized;
+        const badge = document.getElementById('apiBadge');
+        badge.innerHTML = st.smtp_ready
+          ? '<span class="dot"></span>API Online · Gmail OTP Sẵn sàng'
+          : '<span class="dot warn"></span>API Online · Chưa cấu hình Gmail SMTP';
+
+        if (!adminInitialized) {
+          document.getElementById('authTitle').textContent = 'Thiết lập Mật khẩu Quản trị lần đầu';
+          document.getElementById('authSubtitle').innerHTML = 'Đặt mật khẩu quản trị viên cho <code>nexusaivn.site</code> để bảo vệ bảng điều khiển &amp; cấu hình Gmail OTP.';
+          document.getElementById('authBtn').textContent = 'Tạo mật khẩu & Vào Quản trị';
+        }
+
+        if (adminToken) {
+          await loadDashboard();
+        }
       } catch (err) {
-        const el = document.getElementById('boot-splash');
-        if (el) el.innerHTML = '<strong>Không thể khởi chạy Rust WASM</strong><span>' + String(err) + '</span>';
+        document.getElementById('apiBadge').innerHTML = '<span class="dot err"></span>Lỗi API: ' + esc(err.message);
       }
     }
-    bootRustWasm();
+
+    async function submitAdminAuth() {
+      const password = document.getElementById('adminPassword').value;
+      try {
+        const route = adminInitialized ? '/admin/login' : '/admin/setup';
+        const res = await apiCall(route, 'POST', { password });
+        adminToken = res.admin_token;
+        localStorage.setItem('superapp_admin_token', adminToken);
+        document.getElementById('adminPassword').value = '';
+        await loadDashboard();
+      } catch (err) {
+        showBar('authMsg', false, err.message);
+      }
+    }
+
+    function adminLogout() {
+      adminToken = '';
+      localStorage.removeItem('superapp_admin_token');
+      document.getElementById('dashboardSection').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('authSection').classList.remove('hidden');
+    }
+
+    async function loadDashboard() {
+      try {
+        const d = await apiCall('/admin/dashboard');
+        document.getElementById('authSection').classList.add('hidden');
+        document.getElementById('dashboardSection').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+
+        document.getElementById('stUsers').textContent = d.stats.users;
+        document.getElementById('stOnline').textContent = d.stats.online + ' đang online';
+        document.getElementById('stGroups').textContent = d.stats.groups;
+        document.getElementById('stMessages').textContent = d.stats.messages;
+        document.getElementById('stPosts').textContent = d.stats.posts;
+        document.getElementById('stTikTok').textContent = d.stats.tiktok_comments;
+
+        document.getElementById('cfgSmtpUser').value = d.config.smtp_user || '';
+        document.getElementById('cfgSmtpPass').placeholder = d.config.smtp_has_pass ? '•••••••••••• (đã lưu, để trống để giữ nguyên)' : 'Nhập Google App Password 16 ký tự';
+        document.getElementById('cfgFromName').value = d.config.smtp_from_name || 'SuperApp VN';
+        document.getElementById('cfgScriptUrl').value = d.config.gmail_script_url || '';
+        document.getElementById('cfgScriptKey').value = d.config.gmail_script_key || '';
+        document.getElementById('cfgDevFallback').checked = !!d.config.dev_otp_fallback;
+        if (d.config.smtp_user && !document.getElementById('testEmailInput').value) {
+          document.getElementById('testEmailInput').value = d.config.smtp_user;
+        }
+
+        const now = Math.floor(Date.now() / 1000);
+        document.getElementById('usersBody').innerHTML = d.users.map(u => {
+          const online = (now - Number(u.last_seen || 0)) < 300;
+          const av = u.avatar_url
+            ? `<img class="av" src="${esc(u.avatar_url)}" alt="" />`
+            : `<div class="av">${esc((u.display_name || 'U').slice(0,2).toUpperCase())}</div>`;
+          return `<tr>
+            <td><div class="user-cell">${av}<div><strong>${esc(u.display_name)}</strong><div style="font-size:11px;color:var(--accent);">@${esc(u.username)}</div></div></div></td>
+            <td>${esc(u.email)}</td>
+            <td><span class="pill" style="padding:3px 9px;"><span class="dot ${online ? '' : 'warn'}"></span>${esc(u.status_text || (online ? 'Online' : 'Offline'))}</span></td>
+            <td>${u.id === 'user_superbot' ? '<span style="color:var(--muted);font-size:12px;">Hệ thống</span>' : `<button class="btn danger" onclick="deleteUser('${esc(u.id)}')">Xoá</button>`}</td>
+          </tr>`;
+        }).join('');
+
+        document.getElementById('groupsBody').innerHTML = d.groups.map(g => `<tr>
+          <td><strong>${esc(g.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(g.description)}</div></td>
+          <td>${Number(g.is_voice_squad) ? '<span class="pill" style="color:var(--accent);">🎮 Squad Voice</span>' : '<span class="pill">💬 Nhóm Chat</span>'}</td>
+          <td>${g.member_count} TV · ${g.message_count} tin</td>
+          <td><button class="btn danger" onclick="deleteGroup('${esc(g.id)}')">Xoá</button></td>
+        </tr>`).join('');
+
+        document.getElementById('postsBody').innerHTML = d.posts.map(p => `<tr>
+          <td><strong>${esc(p.display_name)}</strong><div style="font-size:11px;color:var(--accent);">@${esc(p.username)}</div></td>
+          <td style="max-width:420px;">${esc(p.content)}${p.image_url ? `<div style="margin-top:6px;"><a href="${esc(p.image_url)}" target="_blank">📷 Xem ảnh đính kèm</a></div>` : ''}</td>
+          <td>❤️ ${p.likes_count}</td>
+          <td><button class="btn danger" onclick="deletePost('${esc(p.id)}')">Xoá</button></td>
+        </tr>`).join('');
+      } catch (err) {
+        adminLogout();
+        showBar('authMsg', false, err.message);
+      }
+    }
+
+    async function saveSettings() {
+      try {
+        const res = await apiCall('/admin/settings', 'POST', {
+          smtp_user: document.getElementById('cfgSmtpUser').value,
+          smtp_pass: document.getElementById('cfgSmtpPass').value,
+          smtp_from_name: document.getElementById('cfgFromName').value,
+          gmail_script_url: document.getElementById('cfgScriptUrl').value,
+          gmail_script_key: document.getElementById('cfgScriptKey').value,
+          dev_otp_fallback: document.getElementById('cfgDevFallback').checked,
+          new_admin_password: document.getElementById('cfgNewAdminPass').value
+        });
+        document.getElementById('cfgSmtpPass').value = '';
+        document.getElementById('cfgNewAdminPass').value = '';
+        showBar('cfgMsg', true, res.message);
+        await init();
+        await loadDashboard();
+      } catch (err) {
+        showBar('cfgMsg', false, err.message);
+      }
+    }
+
+    async function sendTestEmail() {
+      const to = document.getElementById('testEmailInput').value;
+      showBar('testMsg', true, 'Đang gửi email OTP thử nghiệm...');
+      try {
+        const res = await apiCall('/admin/test-email', 'POST', { to_email: to });
+        showBar('testMsg', true, res.message);
+      } catch (err) {
+        showBar('testMsg', false, err.message);
+      }
+    }
+
+    async function clearTikTokCache() {
+      try {
+        const res = await apiCall('/admin/clear-tiktok-cache', 'POST', {});
+        showBar('cfgMsg', true, res.message);
+      } catch (err) {
+        showBar('cfgMsg', false, err.message);
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Xoá tài khoản này?')) return;
+      await apiCall('/admin/users/delete', 'POST', { user_id: id });
+      await loadDashboard();
+    }
+
+    async function deleteGroup(id) {
+      if (!confirm('Xoá nhóm chat này?')) return;
+      await apiCall('/admin/groups/delete', 'POST', { chat_id: id });
+      await loadDashboard();
+    }
+
+    async function deletePost(id) {
+      if (!confirm('Xoá bài đăng này?')) return;
+      await apiCall('/admin/posts/delete', 'POST', { post_id: id });
+      await loadDashboard();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      ['smtp', 'users', 'groups', 'posts'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+    }
+
+    init();
   </script>
 </body>
 </html>
