@@ -1,4 +1,4 @@
-# SuperApp VN Web & API v2.4 — Auto Deploy to x10Hosting (nexusaivn.site)
+# SuperApp VN Web & API v2.4 Official — Auto Deploy to x10Hosting (nexusaivn.site)
 name: Auto Deploy SuperApp Admin & API to x10Hosting (FTP)
 
 on:
@@ -18,7 +18,7 @@ jobs:
           php -l superapp-api/index.php
           php -l superapp-api/config.sample.php
 
-      - name: Check FTP secrets configuration
+      - name: Check & Sanitize FTP secrets configuration
         id: check
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -26,16 +26,31 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           if [ -n "$FTP_SERVER" ] && [ -n "$FTP_USERNAME" ] && [ -n "$FTP_PASSWORD" ]; then
+            CLEAN_HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
+            echo "::add-mask::$CLEAN_HOST"
+            if ! getent hosts "$CLEAN_HOST" >/dev/null 2>&1; then
+              STRIPPED_FTP=$(printf '%s' "$CLEAN_HOST" | sed -E 's#^ftp\.##')
+              if [ -n "$STRIPPED_FTP" ] && getent hosts "$STRIPPED_FTP" >/dev/null 2>&1; then
+                echo "::add-mask::$STRIPPED_FTP"
+                CLEAN_HOST="$STRIPPED_FTP"
+              elif getent hosts "nexusaivn.site" >/dev/null 2>&1; then
+                CLEAN_HOST="nexusaivn.site"
+              else
+                echo "::error::FTP_SERVER hostname cannot be resolved via DNS. Please verify FTP_SERVER secret (e.g. x13.x10hosting.com)."
+                exit 1
+              fi
+            fi
             echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "host=$CLEAN_HOST" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload SuperApp Admin Dashboard & PHP API via FTPS
+      - name: Upload SuperApp Command Center & PHP API via FTPS
         if: steps.check.outputs.configured == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ${{ steps.check.outputs.host }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
