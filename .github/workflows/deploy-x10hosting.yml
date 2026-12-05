@@ -1,4 +1,4 @@
-# SuperApp VN Web & API v2.4 Official — Auto Deploy to x10Hosting (nexusaivn.site)
+# SuperApp VN Web & API v2.5 Official — Smart DirectAdmin Deploy & Live E2E Verification (nexusaivn.site)
 name: Auto Deploy SuperApp Admin & API to x10Hosting (FTP)
 
 on:
@@ -18,53 +18,105 @@ jobs:
           php -l superapp-api/index.php
           php -l superapp-api/config.sample.php
 
-      - name: Check & Sanitize FTP secrets configuration
-        id: check
+      - name: Install lftp & Discover DirectAdmin Webroot on x10Hosting
+        id: deploy
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
         run: |
-          if [ -n "$FTP_SERVER" ] && [ -n "$FTP_USERNAME" ] && [ -n "$FTP_PASSWORD" ]; then
-            CLEAN_HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
-            echo "::add-mask::$CLEAN_HOST"
-            if ! getent hosts "$CLEAN_HOST" >/dev/null 2>&1; then
-              STRIPPED_FTP=$(printf '%s' "$CLEAN_HOST" | sed -E 's#^ftp\.##')
-              if [ -n "$STRIPPED_FTP" ] && getent hosts "$STRIPPED_FTP" >/dev/null 2>&1; then
-                echo "::add-mask::$STRIPPED_FTP"
-                CLEAN_HOST="$STRIPPED_FTP"
-              elif getent hosts "nexusaivn.site" >/dev/null 2>&1; then
-                CLEAN_HOST="nexusaivn.site"
-              else
-                echo "::error::FTP_SERVER hostname cannot be resolved via DNS. Please verify FTP_SERVER secret (e.g. x13.x10hosting.com)."
-                exit 1
-              fi
-            fi
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-            echo "host=$CLEAN_HOST" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Missing FTP_SERVER, FTP_USERNAME, or FTP_PASSWORD in Repository Secrets."
+            exit 1
           fi
 
-      - name: Upload SuperApp Command Center & PHP API via FTPS
-        if: steps.check.outputs.configured == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ steps.check.outputs.host }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          port: 21
-          local-dir: ./
-          server-dir: ${{ secrets.FTP_DIR || 'public_html/' }}
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            README.md
-            superapp-api/config.php
-            superapp-api/data/**
-            superapp-api/uploads/**
-            superapp-api/cache/**
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null
+
+          CLEAN_HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
+          echo "::add-mask::$CLEAN_HOST"
+          if ! getent hosts "$CLEAN_HOST" >/dev/null 2>&1; then
+            STRIPPED_FTP=$(printf '%s' "$CLEAN_HOST" | sed -E 's#^ftp\.##')
+            if [ -n "$STRIPPED_FTP" ] && getent hosts "$STRIPPED_FTP" >/dev/null 2>&1; then
+              echo "::add-mask::$STRIPPED_FTP"
+              CLEAN_HOST="$STRIPPED_FTP"
+            elif getent hosts "nexusaivn.site" >/dev/null 2>&1; then
+              CLEAN_HOST="nexusaivn.site"
+            fi
+          fi
+
+          cat > /tmp/lftp_rc <<'EOF'
+          set ftp:ssl-allow yes
+          set ftp:ssl-force false
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 2
+          set net:timeout 15
+          set ftp:passive-mode on
+          EOF
+
+          run_lftp() {
+            lftp -f <(cat /tmp/lftp_rc; echo "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$CLEAN_HOST\""; echo "$1")
+          }
+
+          ROOT_LIST=$(run_lftp "cls -1" 2>/dev/null || true)
+          DOMAINS_LIST=$(run_lftp "cls -1 domains/nexusaivn.site" 2>/dev/null || true)
+
+          TARGETS=()
+          if [ -n "$FTP_DIR" ]; then
+            TARGETS+=("$FTP_DIR")
+          else
+            if printf '%s\n' "$DOMAINS_LIST" | grep -qx "public_html" || printf '%s\n' "$DOMAINS_LIST" | grep -qx "public_html/"; then
+              TARGETS+=("domains/nexusaivn.site/public_html")
+            fi
+            if printf '%s\n' "$ROOT_LIST" | grep -Eqx "domains/?|imap/?|Maildir/?|backups/?"; then
+              if printf '%s\n' "$ROOT_LIST" | grep -Eqx "public_html/?"; then
+                TARGETS+=("public_html")
+              fi
+            else
+              # FTP user is chrooted directly inside the domain folder or inside public_html itself!
+              if printf '%s\n' "$ROOT_LIST" | grep -Eqx "private_html/?"; then
+                TARGETS+=("public_html")
+              else
+                TARGETS+=(".")
+              fi
+            fi
+          fi
+
+          if [ "${#TARGETS[@]}" -eq 0 ]; then
+            TARGETS+=(".")
+          fi
+
+          SYNC_DIRS=""
+          for T in "${TARGETS[@]}"; do
+            SYNC_DIRS="$SYNC_DIRS [$T]"
+            run_lftp "
+              rm -f \"$T/index.php\" \"$T/default.html\" \"$T/index.htm\" 2>/dev/null || true;
+              mirror -R --only-newer=false --parallel=3 \
+                --exclude-glob .git* \
+                --exclude-glob .github* \
+                --exclude README.md \
+                --exclude superapp-api/config.php \
+                --exclude-glob superapp-api/data* \
+                --exclude-glob superapp-api/uploads* \
+                --exclude-glob superapp-api/cache* \
+                ./ \"$T\"
+            "
+          done
+          echo "::notice::Uploaded SuperApp Command Center v2.5 to x10Hosting target(s):$SYNC_DIRS"
+
+      - name: Verify Live https://nexusaivn.site & PHP API Over Internet
+        run: |
+          sleep 2
+          TS=$(date +%s)
+          HTML_CODE=$(curl -sL -o /tmp/live_home.html -w "%{http_code}" "https://nexusaivn.site/?v=$TS" || echo "000")
+          API_CODE=$(curl -sL -o /tmp/live_api.json -w "%{http_code}" "https://nexusaivn.site/superapp-api/index.php?route=/health&v=$TS" || echo "000")
+          HEAD_SNIP=$(head -c 160 /tmp/live_home.html | tr '\n\r' '  ')
+          API_SNIP=$(head -c 220 /tmp/live_api.json | tr '\n\r' '  ')
+
+          if [ "$HTML_CODE" = "200" ] && grep -q "Command Center" /tmp/live_home.html && [ "$API_CODE" = "200" ] && grep -q '"ok":true' /tmp/live_api.json; then
+            echo "::notice::LIVE VERIFIED OK! Home HTTP=$HTML_CODE (Command Center live) | API HTTP=$API_CODE ($API_SNIP)"
+          else
+            echo "::error::LIVE CHECK FAILED! Home HTTP=$HTML_CODE ($HEAD_SNIP) | API HTTP=$API_CODE ($API_SNIP)"
+            exit 1
+          fi
