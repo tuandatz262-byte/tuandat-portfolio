@@ -49,7 +49,7 @@ try {
         $ctrl = get_app_controls($db);
         respond(200, array_merge([
             'ok' => true,
-            'service' => 'SuperApp VN Cloud v2.4 Official (Rust Core + SQLite WAL)',
+            'service' => 'SuperApp VN Cloud v2.5 Official (Rust Core + SQLite WAL)',
             'auth_mode' => 'instant-phone',
             'users' => $usersCount,
             'groups' => $groupsCount,
