@@ -3,769 +3,1025 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SuperApp VN v2.4 — Siêu Ứng Dụng Rust Core · Android &amp; iPhone</title>
+  <title>SuperApp VN v2.4 Official — Trung tâm Điều khiển &amp; Tải Ứng dụng</title>
+  <meta name="description" content="Trung tâm điều khiển toàn bộ hệ thống SuperApp VN v2.4 Official — Quản trị tài khoản, nhóm chat, tin nhắn, bảng tin, TikTok, bảo trì và tải bản chính thức Android APK & iPhone IPA." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* =========================================================================
-       THREE-LAYER DESIGN TOKENS (Primitive -> Semantic -> Component)
-       UI/UX Pro Max · Dark Mode (OLED) + App Shell Admin Console
-       ========================================================================= */
+    /* Layer 1: Primitive Design Tokens (ui-ux-pro-max OLED Midnight + Vibrant Orange) */
     :root {
-      /* Primitive Tokens */
-      --p-black: #05070b;
-      --p-slate-950: #090d16;
-      --p-slate-900: #101624;
-      --p-slate-850: #161e31;
-      --p-slate-800: #1e293b;
-      --p-slate-700: #334155;
-      --p-slate-400: #94a3b8;
-      --p-slate-200: #e2e8f0;
-      --p-white: #f8fafc;
-      --p-orange-500: #ff7a1a;
-      --p-pink-500: #ff3b7f;
-      --p-emerald-500: #22c55e;
-      --p-emerald-600: #16a34a;
-      --p-blue-500: #3b82f6;
-      --p-indigo-500: #6366f1;
-      --p-amber-400: #facc15;
-      --p-red-500: #ef4444;
+      --p-bg-0: #060911;
+      --p-bg-1: #0b1120;
+      --p-bg-2: #11192c;
+      --p-bg-3: #182238;
+      --p-border: rgba(148, 163, 184, 0.16);
+      --p-border-strong: rgba(148, 163, 184, 0.30);
+      --p-text-1: #f8fafc;
+      --p-text-2: #94a3b8;
+      --p-text-3: #64748b;
+      --p-orange: #f97316;
+      --p-orange-hover: #fb923c;
+      --p-pink: #ec4899;
+      --p-green: #22c55e;
+      --p-blue: #3b82f6;
+      --p-red: #ef4444;
+      --p-amber: #f59e0b;
+      --p-radius-sm: 10px;
+      --p-radius-md: 14px;
+      --p-radius-lg: 20px;
+      --p-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --p-font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
 
-      /* Semantic Tokens */
-      --color-bg: var(--p-black);
-      --color-surface: var(--p-slate-950);
-      --color-card: var(--p-slate-900);
-      --color-card-hover: var(--p-slate-850);
-      --color-muted: var(--p-slate-800);
-      --color-text: var(--p-white);
-      --color-text-secondary: var(--p-slate-400);
-      --color-brand: var(--p-orange-500);
-      --color-brand-alt: var(--p-pink-500);
-      --color-success: var(--p-emerald-500);
-      --color-info: var(--p-blue-500);
-      --color-danger: var(--p-red-500);
-      --color-border: rgba(148, 163, 184, 0.14);
-      --color-border-strong: rgba(255, 122, 26, 0.36);
-
-      /* Component & Scale Tokens */
-      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --radius-sm: 10px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-      --radius-xl: 28px;
-      --radius-pill: 999px;
-      --ease-out: cubic-bezier(0.2, 0, 0, 1);
+      /* Layer 2: Semantic Tokens */
+      --bg-app: var(--p-bg-0);
+      --bg-sidebar: var(--p-bg-1);
+      --bg-surface: var(--p-bg-2);
+      --bg-elevated: var(--p-bg-3);
+      --fg-primary: var(--p-text-1);
+      --fg-secondary: var(--p-text-2);
+      --fg-muted: var(--p-text-3);
+      --accent: var(--p-orange);
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --success: var(--p-green);
+      --danger: var(--p-red);
+      --warning: var(--p-amber);
+      --info: var(--p-blue);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; color-scheme: dark; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: var(--font-sans);
+      font-family: var(--p-font-sans);
       background:
-        radial-gradient(circle at 14% 8%, rgba(255, 122, 26, 0.14), transparent 36%),
-        radial-gradient(circle at 86% 16%, rgba(255, 59, 127, 0.11), transparent 38%),
-        radial-gradient(circle at 50% 92%, rgba(59, 130, 246, 0.08), transparent 44%),
-        var(--color-bg);
-      color: var(--color-text);
-      font-size: 16px;
-      line-height: 1.55;
+        radial-gradient(900px 420px at 14% -8%, rgba(249, 115, 22, 0.14), transparent 62%),
+        radial-gradient(700px 420px at 88% 0%, rgba(59, 130, 246, 0.12), transparent 60%),
+        var(--bg-app);
+      color: var(--fg-primary);
       min-height: 100vh;
-      overflow-x: hidden;
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
 
     a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font-family: inherit; }
     button { cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .hidden { display: none !important; }
-    .icon { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-    .icon-lg { width: 22px; height: 22px; }
+    .mono { font-family: var(--p-font-mono); }
 
-    /* ==================== STICKY GLASS NAVBAR ==================== */
-    .navbar {
-      position: sticky; top: 0; z-index: 40;
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      background: rgba(5, 7, 11, 0.78);
-      border-bottom: 1px solid var(--color-border);
-    }
-    .nav-inner {
-      max-width: 1180px; margin: 0 auto; padding: 14px 20px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-mark {
-      width: 42px; height: 42px; border-radius: 13px;
-      background: linear-gradient(135deg, var(--color-brand), var(--color-brand-alt));
-      display: grid; place-items: center; color: #fff;
-      box-shadow: 0 8px 24px rgba(255, 122, 26, 0.34);
-    }
-    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+    /* Crisp Inline SVG Icons */
+    .ic { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .ic-sm { width: 14px; height: 14px; }
+    .ic-lg { width: 22px; height: 22px; }
 
-    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 7px 13px; border-radius: var(--radius-pill);
-      background: rgba(16, 22, 36, 0.9); border: 1px solid var(--color-border);
-      font-size: 12.5px; font-weight: 600; color: var(--p-slate-200);
-    }
-    .pulse-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--color-success);
-      box-shadow: 0 0 10px var(--color-success);
-    }
-    .pulse-dot.warn { background: var(--color-brand); box-shadow: 0 0 10px var(--color-brand); }
-
-    /* ==================== BUTTONS ==================== */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      min-height: 44px; padding: 10px 18px; border-radius: var(--radius-md);
-      border: 1px solid transparent; font-size: 14px; font-weight: 700;
-      color: #fff; transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out), border-color 180ms var(--ease-out), background 180ms var(--ease-out);
-      cursor: pointer;
-    }
-    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
-    .btn:active { transform: translateY(0); }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--color-brand), var(--color-brand-alt));
-      box-shadow: 0 10px 26px rgba(255, 122, 26, 0.28);
-    }
-    .btn-android {
-      background: linear-gradient(135deg, var(--p-emerald-600), var(--p-emerald-500));
-      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.26);
-    }
-    .btn-ios {
-      background: linear-gradient(135deg, var(--p-blue-500), var(--p-indigo-500));
-      box-shadow: 0 12px 28px rgba(59, 130, 246, 0.26);
-    }
-    .btn-ghost {
-      background: rgba(22, 30, 49, 0.82); border-color: var(--color-border); color: var(--color-text);
-    }
-    .btn-ghost:hover { border-color: var(--color-border-strong); background: var(--color-card-hover); }
-    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
-    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.34); color: #fca5a5; }
-    .btn-warn { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.34); color: #fde047; }
-    .btn-success { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
-
-    /* ==================== PUBLIC LANDING ==================== */
-    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
-
-    .hero {
-      padding: 56px 0 44px;
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center;
-    }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: var(--radius-pill);
-      background: rgba(255, 122, 26, 0.13); border: 1px solid rgba(255, 122, 26, 0.32);
-      color: #fdba74; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-      margin-bottom: 18px;
-    }
-    .hero h1 {
-      font-size: clamp(32px, 4.6vw, 52px); font-weight: 800; line-height: 1.12;
-      letter-spacing: -0.03em; margin-bottom: 16px;
-    }
-    .grad-text {
-      background: linear-gradient(135deg, #ff9a44 0%, #ff3b7f 55%, #60a5fa 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero-lead {
-      font-size: 16.5px; color: var(--color-text-secondary); max-width: 560px; margin-bottom: 28px;
+    /* ==================== APP SHELL LAYOUT ==================== */
+    .shell {
+      display: grid;
+      grid-template-columns: 262px minmax(0, 1fr);
+      min-height: 100vh;
     }
 
-    .dl-grid { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
-    .dl-card-btn {
-      display: flex; align-items: center; gap: 13px; min-width: 235px;
-      padding: 14px 20px; border-radius: 16px; color: #fff; text-align: left;
-      transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
-    }
-    .dl-card-btn:hover { transform: translateY(-2px); }
-    .dl-card-btn strong { display: block; font-size: 15.5px; font-weight: 800; line-height: 1.2; }
-    .dl-card-btn span { display: block; font-size: 11.5px; opacity: 0.9; margin-top: 2px; font-weight: 500; }
-
-    .hero-metrics {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
-      padding-top: 20px; border-top: 1px solid var(--color-border); max-width: 540px;
-    }
-    .metric-val { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
-    .metric-lbl { font-size: 12px; color: var(--color-text-secondary); }
-
-    /* Interactive Phone Mockup + QR Card */
-    .showcase-wrap { position: relative; display: flex; justify-content: center; }
-    .phone-frame {
-      width: 100%; max-width: 360px; border-radius: 34px; padding: 14px;
-      background: linear-gradient(160deg, #1e293b, #090d16 65%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 122, 26, 0.12);
-    }
-    .phone-screen {
-      background: var(--p-black); border-radius: 24px; padding: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .phone-notch {
-      width: 96px; height: 22px; border-radius: 99px; background: #111827;
-      margin: 0 auto 16px; display: flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 700; color: var(--color-success); gap: 5px;
-    }
-    .mock-chat-bubble {
-      background: var(--color-card); border: 1px solid var(--color-border);
-      border-radius: 14px; padding: 11px 13px; margin-bottom: 10px; font-size: 12.5px;
-    }
-    .mock-chat-bubble.accent {
-      background: linear-gradient(135deg, rgba(255, 122, 26, 0.22), rgba(255, 59, 127, 0.18));
-      border-color: rgba(255, 122, 26, 0.35);
-    }
-    .qr-panel {
-      margin-top: 14px; background: var(--color-surface); border: 1px solid var(--color-border);
-      border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px;
-    }
-    .qr-box {
-      width: 68px; height: 68px; border-radius: 10px; background: #fff; padding: 5px; flex-shrink: 0;
-      display: grid; place-items: center;
-    }
-    .qr-box img { width: 100%; height: 100%; display: block; border-radius: 4px; }
-
-    /* ==================== BENTO FEATURE GRID ==================== */
-    .section-head { margin: 36px 0 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-    .section-head h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.02em; }
-    .section-head p { font-size: 14px; color: var(--color-text-secondary); }
-
-    .bento-grid {
-      display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-bottom: 64px;
-    }
-    .bento-card {
-      background: linear-gradient(180deg, rgba(16, 22, 36, 0.92), rgba(9, 13, 22, 0.96));
-      border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px;
-      transition: border-color 200ms var(--ease-out), transform 200ms var(--ease-out);
-      position: relative; overflow: hidden;
-    }
-    .bento-card:hover { border-color: var(--color-border-strong); transform: translateY(-2px); }
-    .span-7 { grid-column: span 7; }
-    .span-5 { grid-column: span 5; }
-    .span-4 { grid-column: span 4; }
-    .bento-icon {
-      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
-      margin-bottom: 16px; background: rgba(255, 122, 26, 0.14); color: var(--color-brand);
-      border: 1px solid rgba(255, 122, 26, 0.28);
-    }
-    .bento-icon.green { background: rgba(34, 197, 94, 0.14); color: var(--color-success); border-color: rgba(34, 197, 94, 0.28); }
-    .bento-icon.blue { background: rgba(59, 130, 246, 0.14); color: var(--color-info); border-color: rgba(59, 130, 246, 0.28); }
-    .bento-icon.pink { background: rgba(255, 59, 127, 0.14); color: var(--color-brand-alt); border-color: rgba(255, 59, 127, 0.28); }
-    .bento-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
-    .bento-card p { font-size: 14px; color: var(--color-text-secondary); }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
-    .chip {
-      font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.06); color: var(--p-slate-200); border: 1px solid var(--color-border);
-    }
-
-    footer {
-      border-top: 1px solid var(--color-border); padding: 26px 0 42px;
-      color: var(--color-text-secondary); font-size: 13px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-    }
-
-    /* ==================== FULL-SCREEN ADMIN CONSOLE SHELL ==================== */
-    .admin-overlay {
-      position: fixed; inset: 0; z-index: 80;
-      background: rgba(5, 7, 11, 0.96); backdrop-filter: blur(20px);
+    /* Sidebar */
+    .sidebar {
+      background: rgba(11, 17, 32, 0.94);
+      border-right: 1px solid var(--p-border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
       overflow-y: auto;
     }
-    .admin-auth-wrap {
-      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 16px;
+      border-bottom: 1px solid var(--p-border);
+      margin-bottom: 8px;
     }
-    .admin-auth-card {
-      width: 100%; max-width: 430px; background: var(--color-card);
-      border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 28px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--p-orange), var(--p-pink));
+      display: grid; place-items: center;
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(249, 115, 22, 0.34);
+    }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--fg-secondary); }
+
+    .nav-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      padding: 10px 10px 4px;
     }
 
-    .admin-shell {
-      display: grid; grid-template-columns: 250px 1fr; min-height: 100vh;
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--p-radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--fg-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      transition: background 0.16s, color 0.16s, border-color 0.16s;
     }
-    .admin-sidebar {
-      background: var(--color-surface); border-right: 1px solid var(--color-border);
-      padding: 20px 14px; display: flex; flex-direction: column; gap: 6px;
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg-primary); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(249, 115, 22, 0.34);
+      color: #fff;
     }
-    .side-nav-btn {
-      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
-      padding: 10px 13px; border-radius: 12px; border: 1px solid transparent;
-      background: transparent; color: var(--color-text-secondary);
-      font-size: 13.5px; font-weight: 700; text-align: left; transition: 160ms var(--ease-out);
+    .nav-btn.active .ic { color: var(--accent); }
+    .nav-badge {
+      margin-left: auto;
+      font-family: var(--p-font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--fg-secondary);
     }
-    .side-nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--color-text); }
-    .side-nav-btn.active {
-      background: rgba(255, 122, 26, 0.15); border-color: rgba(255, 122, 26, 0.35); color: #fdba74;
+    .nav-btn.active .nav-badge { background: rgba(249, 115, 22, 0.25); color: #fed7aa; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--p-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--p-radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--p-border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 10px rgba(34, 197, 94, 0.8); flex-shrink: 0; }
+    .dot.warn { background: var(--warning); box-shadow: 0 0 10px rgba(245, 158, 11, 0.8); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
 
-    .admin-main { padding: 24px 28px 64px; overflow-x: hidden; }
-    .admin-topbar {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border);
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(6, 9, 17, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--p-border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .ver-pill {
+      font-family: var(--p-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content {
+      padding: 22px 24px 48px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--p-radius-sm);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.14s, background 0.16s, border-color 0.16s, opacity 0.16s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--p-orange), var(--p-pink));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-green {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #052e16;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.24);
+    }
+    .btn-green:hover { filter: brightness(1.06); }
+    .btn-blue {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.24);
+    }
+    .btn-blue:hover { filter: brightness(1.06); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--p-border);
+      color: var(--fg-primary);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); border-color: var(--p-border-strong); }
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.34);
+      color: #fcd34d;
+    }
+    .btn-warn:hover { background: rgba(245, 158, 11, 0.25); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.34);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.26); }
+    .btn-success-soft {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.34);
+      color: #86efac;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Cards & Grids */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 12px; margin-bottom: 22px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
     .kpi-card {
-      background: var(--color-card); border: 1px solid var(--color-border);
-      border-radius: 15px; padding: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--p-border);
+      border-radius: var(--p-radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .kpi-card .k-lbl { font-size: 12px; color: var(--color-text-secondary); font-weight: 600; }
-    .kpi-card .k-val { font-size: 28px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
-    .kpi-card .k-sub { font-size: 11.5px; color: var(--color-brand); margin-top: 2px; font-weight: 600; }
+    .kpi-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--fg-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-family: var(--p-font-mono); margin-top: 2px; }
+    .kpi-sub { font-size: 11.5px; color: var(--fg-secondary); }
 
-    .panel-card {
-      background: var(--color-card); border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg); padding: 20px; margin-bottom: 18px;
-    }
-    .toolbar {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .grid-equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--p-border);
+      border-radius: var(--p-radius-lg);
+      padding: 20px;
       margin-bottom: 16px;
     }
-    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--color-text-secondary); margin: 12px 0 6px; }
-    .input, select.input, textarea.input {
-      width: 100%; min-height: 44px; padding: 10px 13px; border-radius: 11px;
-      border: 1px solid var(--color-border); background: var(--color-surface);
-      color: var(--color-text); font-size: 14px;
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
-    textarea.input { min-height: 92px; resize: vertical; }
-    .input:focus { border-color: var(--color-brand); outline: none; }
+    .card-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .card-desc { font-size: 13px; color: var(--fg-secondary); margin-top: 2px; }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
-    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary); }
-    .user-cell { display: flex; align-items: center; gap: 10px; }
+    /* Download Hub Box */
+    .dl-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .dl-tile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px;
+      border-radius: var(--p-radius-md);
+      border: 1px solid var(--p-border);
+      background: var(--bg-elevated);
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .dl-tile:hover { transform: translateY(-2px); border-color: var(--p-border-strong); }
+    .dl-tile.android { border-color: rgba(34, 197, 94, 0.36); background: linear-gradient(135deg, rgba(34, 197, 94, 0.13), rgba(17, 25, 44, 0.95)); }
+    .dl-tile.ios { border-color: rgba(59, 130, 246, 0.36); background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(17, 25, 44, 0.95)); }
+    .dl-tile-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .dl-tile.android .dl-tile-icon { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .dl-tile.ios .dl-tile-icon { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+    .dl-tile strong { display: block; font-size: 14.5px; color: #fff; }
+    .dl-tile span { display: block; font-size: 12px; color: var(--fg-secondary); margin-top: 2px; }
+
+    .qr-strip {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--p-radius-md);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed var(--p-border-strong);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .qr-box {
+      width: 78px; height: 78px;
+      border-radius: 10px;
+      background: #fff;
+      padding: 5px;
+      flex-shrink: 0;
+    }
+    .qr-box img { width: 100%; height: 100%; display: block; }
+
+    /* Form Controls */
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--fg-secondary); margin: 12px 0 5px; }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--p-radius-sm);
+      border: 1px solid var(--p-border);
+      background: rgba(6, 9, 17, 0.72);
+      color: var(--fg-primary);
+      font-size: 13.5px;
+      transition: border-color 0.16s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); outline: none; }
+    .textarea { min-height: 92px; resize: vertical; }
+
+    /* Toggle Switch Row */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: var(--p-radius-sm);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--p-border);
+      margin-top: 10px;
+    }
+    .switch-row strong { display: block; font-size: 13.5px; }
+    .switch-row span { display: block; font-size: 12px; color: var(--fg-secondary); }
+    .toggle {
+      width: 44px; height: 24px;
+      appearance: none;
+      background: #334155;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s;
+      flex-shrink: 0;
+    }
+    .toggle:checked { background: var(--accent); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s;
+    }
+    .toggle:checked::after { transform: translateX(20px); }
+
+    /* Toolbar & Filter Chips */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+      max-width: 380px;
+    }
+    .search-wrap .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
+    .search-wrap .input { padding-left: 36px; }
+
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--p-border);
+      background: transparent;
+      color: var(--fg-secondary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .filter-chip.active {
+      background: var(--accent-soft);
+      border-color: rgba(249, 115, 22, 0.45);
+      color: #fed7aa;
+    }
+
+    /* Data Table */
+    .table-wrap { overflow-x: auto; border-radius: var(--p-radius-md); border: 1px solid var(--p-border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--p-border); vertical-align: middle; }
+    th {
+      background: rgba(255, 255, 255, 0.025);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-secondary);
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .user-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; }
     .av {
-      width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-      background: linear-gradient(135deg, var(--color-brand), var(--color-brand-alt));
-      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: linear-gradient(135deg, var(--p-orange), var(--p-pink));
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 800; color: #fff;
+      flex-shrink: 0;
     }
-    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-    code { background: rgba(255, 255, 255, 0.07); padding: 2px 7px; border-radius: 6px; font-size: 12.5px; color: #fdba74; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--p-border);
+      white-space: nowrap;
+    }
+    .status-pill.online { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .status-pill.banned { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .status-pill.muted { background: rgba(148, 163, 184, 0.10); color: var(--fg-secondary); }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
+    /* Alerts & Locked Banner */
     .alert {
-      padding: 11px 14px; border-radius: 11px; font-size: 13px; font-weight: 600; margin-top: 12px; display: none;
+      display: none;
+      padding: 10px 13px;
+      border-radius: var(--p-radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
     }
-    .alert.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
-    .alert.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .alert.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.34); color: #86efac; }
+    .alert.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.34); color: #fca5a5; }
 
-    /* Modal Dialog */
+    .lock-notice {
+      padding: 28px 20px;
+      text-align: center;
+      border: 1px dashed var(--p-border-strong);
+      border-radius: var(--p-radius-lg);
+      background: rgba(17, 25, 44, 0.65);
+    }
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.72);
-      display: grid; place-items: center; padding: 18px;
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: grid; place-items: center;
+      padding: 16px;
     }
     .modal-box {
-      width: 100%; max-width: 440px; background: var(--color-card);
-      border: 1px solid var(--color-border); border-radius: 18px; padding: 22px;
+      width: 100%; max-width: 470px;
+      background: var(--bg-surface);
+      border: 1px solid var(--p-border-strong);
+      border-radius: var(--p-radius-lg);
+      padding: 22px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
 
-    @media (max-width: 920px) {
-      .hero { grid-template-columns: 1fr; padding-top: 34px; }
-      .span-7, .span-5, .span-4 { grid-column: span 12; }
-      .admin-shell { grid-template-columns: 1fr; }
-      .admin-sidebar {
-        border-right: none; border-bottom: 1px solid var(--color-border);
-        flex-direction: row; overflow-x: auto; padding: 12px;
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--p-border);
+        padding: 12px 14px;
       }
-      .side-nav-btn { width: auto; white-space: nowrap; }
-      .admin-main { padding: 18px 16px 56px; }
+      .nav-list {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .nav-section-label, .sidebar-footer { display: none; }
+      .nav-btn { width: auto; flex-shrink: 0; padding: 8px 11px; font-size: 12.5px; }
+      .topbar { padding: 10px 14px; }
+      .content { padding: 14px 14px 36px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dl-cards { grid-template-columns: 1fr; }
     }
-
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
-  <!-- ==================== STICKY NAVBAR ==================== -->
-  <nav class="navbar" aria-label="Điều hướng chính">
-    <div class="nav-inner">
-      <a href="#" class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+  <div class="shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar" aria-label="Điều hướng Trung tâm Điều khiển">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         </div>
         <div>
           <div class="brand-title">SuperApp VN</div>
-          <div class="brand-sub">Rust Core v2.4 · Android &amp; iPhone</div>
-        </div>
-      </a>
-
-      <div class="nav-actions">
-        <div class="status-pill" id="publicCloudBadge">
-          <span class="pulse-dot" id="publicDot"></span>
-          <span id="publicStatusText">Cloud Sẵn sàng</span>
-        </div>
-        <button class="btn btn-ghost" onclick="openAdminConsole()" aria-label="Mở bảng điều khiển Quản trị viên">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Quản trị viên</span>
-        </button>
-      </div>
-    </div>
-  </nav>
-
-  <!-- ==================== PUBLIC PRODUCT LANDING ==================== -->
-  <div class="container">
-    <section class="hero">
-      <div>
-        <div class="eyebrow">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 6 .9-4.4 4.3 1 6.2L12 16.5 6.4 19.4l1-6.2L3 8.9 9 8z"/></svg>
-          <span>Đồng bộ 100% Android &amp; iOS · Không cần OTP</span>
-        </div>
-
-        <h1>Siêu ứng dụng Việt<br/><span class="grad-text">Nhắn tin, Gọi HD &amp; TikTok 0ms</span></h1>
-
-        <p class="hero-lead">
-          Tạo tài khoản tức thì bằng <strong>Số điện thoại &amp; Tên</strong> (không rườm rà mã OTP).
-          Lõi <strong>Rust Core v2.4</strong> mã hoá E2E, gọi Gaming Voice 20kbps không nhảy ping và lướt TikTok tràn viền mượt tuyệt đối trên cả Android lẫn iPhone.
-        </p>
-
-        <div class="dl-grid">
-          <a class="dl-card-btn btn-android"
-             href="https://github.com/tuandatz262-byte/super-app-ios/raw/feat/super-app-v23/android-app/releases/SuperApp-VN-Android-v2.3.0.apk"
-             target="_blank" rel="noopener">
-            <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <div>
-              <strong>Tải cho Android (.APK)</strong>
-              <span>v2.3.0 · Đã ký số v2/v3 (Android 8–15)</span>
-            </div>
-          </a>
-
-          <a class="dl-card-btn btn-ios"
-             href="https://github.com/tuandatz262-byte/super-app-ios/releases/download/v2.3.0/SuperApp-Unsigned.ipa"
-             target="_blank" rel="noopener">
-            <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>
-            <div>
-              <strong>Tải cho iPhone (.IPA)</strong>
-              <span>v2.3.0 · ESign / KSign / Sideloadly (2.32 MB)</span>
-            </div>
-          </a>
-        </div>
-
-        <div class="hero-metrics">
-          <div>
-            <div class="metric-val" id="pubUsersCount">--</div>
-            <div class="metric-lbl">Thành viên đã tham gia</div>
-          </div>
-          <div>
-            <div class="metric-val" id="pubGroupsCount">--</div>
-            <div class="metric-lbl">Nhóm &amp; Squad Voice</div>
-          </div>
-          <div>
-            <div class="metric-val">&lt; 1ms</div>
-            <div class="metric-lbl">SQLite WAL + Rust E2E</div>
-          </div>
+          <div class="brand-sub">Command Center v2.4</div>
         </div>
       </div>
 
-      <!-- 3D Phone Preview + Instant QR -->
-      <div class="showcase-wrap">
-        <div class="phone-frame">
-          <div class="phone-screen">
-            <div class="phone-notch">
-              <span class="pulse-dot" style="width:6px;height:6px;"></span>
-              <span>CALLKIT · 20KBPS</span>
-            </div>
-
-            <div class="mock-chat-bubble">
-              <div style="font-size:11px;color:#fdba74;font-weight:700;margin-bottom:3px;">@minh_carry · Squad Leo Rank 5v5</div>
-              <div>Anh em vào phòng Voice 20kbps nhé! Máy Android với iPhone gọi chung cực nét không tụt FPS.</div>
-            </div>
-
-            <div class="mock-chat-bubble accent">
-              <div style="font-size:11px;color:#86efac;font-weight:700;margin-bottom:3px;">Rust Core v2.4 · TikTok 20/+20/50</div>
-              <div>Tự tải gối đầu 20 video, tự dọn RAM &amp; giữ bộ nhớ đệm đĩa ≤ 50 MB — lướt cả ngày không văng app.</div>
-            </div>
-
-            <div class="qr-panel">
-              <div class="qr-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https%3A%2F%2Fgithub.com%2Ftuandatz262-byte%2Fsuper-app-ios%2Fraw%2Ffeat%2Fsuper-app-v23%2Fandroid-app%2Freleases%2FSuperApp-VN-Android-v2.3.0.apk"
-                     alt="Mã QR tải nhanh SuperApp VN Android APK" loading="lazy" />
-              </div>
-              <div>
-                <div style="font-size:13px;font-weight:800;color:#fff;">Quét mã tải nhanh .APK</div>
-                <div style="font-size:11.5px;color:var(--color-text-secondary);margin-top:2px;">Mở Camera điện thoại Android quét để tải &amp; cài trong 5 giây.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== BENTO GRID 5 CORE MODULES ==================== -->
-    <div class="section-head">
-      <div>
-        <h2>5 Trải nghiệm hợp nhất trong 1 ứng dụng</h2>
-        <p>Thiết kế tối ưu cho tốc độ, bảo mật đầu cuối và trải nghiệm xuyên suốt Android ↔ iPhone.</p>
-      </div>
-    </div>
-
-    <section class="bento-grid">
-      <article class="bento-card span-7">
-        <div class="bento-icon pink">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        </div>
-        <h3>TikTok VN Tràn Viền 100% · Hàng Đợi Trượt 20 / +20 / 50</h3>
-        <p>
-          Trình phát gốc <code>UIPageViewController</code> (iOS) &amp; <code>TextureView</code> (Android) chỉ giữ đúng 1 bộ giải mã GPU tại một thời điểm.
-          Xem trước 20 video → tự tải ngầm +20 video → tự xoá 20 video cũ và khoá trần ổ đĩa ≤ 50 MB bằng lõi Rust.
-        </p>
-        <div class="tag-row">
-          <span class="chip">0% Văng App OOM</span>
-          <span class="chip">Bình luận thật</span>
-          <span class="chip">Dán link phát HD không logo</span>
-        </div>
-      </article>
-
-      <article class="bento-card span-5">
-        <div class="bento-icon green">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        </div>
-        <h3>CallKit &amp; Camera2 Video HD + Gaming Voice</h3>
-        <p>Đổ chuông toàn màn hình giữa iPhone và Android, lật Camera Trước/Sau trực tiếp, chế độ thoại game 20kbps độ trễ 10ms.</p>
-        <div class="tag-row">
-          <span class="chip">Apple CallKit</span>
-          <span class="chip">Opus 20kbps</span>
-        </div>
-      </article>
-
-      <article class="bento-card span-4">
-        <div class="bento-icon">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </div>
-        <h3>Chat 1-1 &amp; Squad Nhóm</h3>
-        <p>Gửi ảnh nét cao, thả cảm xúc tin nhắn, mời bạn bè qua <code>@username</code> và lưu đệm SQLite WAL &lt; 1ms.</p>
-      </article>
-
-      <article class="bento-card span-4">
-        <div class="bento-icon blue">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        </div>
-        <h3>Bảng Tin Khoảnh Khắc</h3>
-        <p>Đăng trạng thái kèm hình ảnh từ thư viện máy, thả tim và trò chuyện tức thì trên cả hai hệ điều hành.</p>
-      </article>
-
-      <article class="bento-card span-4">
-        <div class="bento-icon green">
-          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <h3>Két Bảo Mật Rust Core</h3>
-        <p>Đăng ký 1 chạm bằng Số điện thoại không cần OTP. Két mã hoá E2E FNV-1a và ẩn tuyệt đối hạ tầng API.</p>
-      </article>
-    </section>
-
-    <footer>
-      <div>© 2026 <strong>SuperApp VN</strong> · Rust Core + SwiftUI + Native Android SDK 35</div>
-      <div style="display:flex;gap:16px;">
-        <a href="#" onclick="openAdminConsole();return false;">Trung tâm Quản trị viên</a>
-        <a href="https://github.com/tuandatz262-byte/super-app-ios/releases" target="_blank" rel="noopener">Danh sách bản phát hành</a>
-      </div>
-    </footer>
-  </div>
-
-  <!-- ==================== FULL-SCREEN ADMIN CONSOLE ==================== -->
-  <div id="adminOverlay" class="admin-overlay hidden" role="dialog" aria-modal="true" aria-label="Trung tâm Quản trị viên">
-    <!-- Màn hình Đăng nhập / Khởi tạo Admin -->
-    <div id="adminAuthWrap" class="admin-auth-wrap">
-      <div class="admin-auth-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-          <div class="brand">
-            <div class="brand-mark" style="width:36px;height:36px;border-radius:10px;">
-              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <strong>Admin Console v2.4</strong>
-          </div>
-          <button class="btn btn-ghost btn-sm" onclick="closeAdminConsole()">✕ Đóng</button>
-        </div>
-
-        <h2 id="authTitle" style="font-size:21px;margin-bottom:6px;">Đăng nhập Quản trị viên</h2>
-        <p id="authSubtitle" style="font-size:13px;color:var(--color-text-secondary);margin-bottom:14px;">
-          Nhập mật khẩu quản trị để điều khiển thành viên, nhóm chat, thông báo hệ thống &amp; nội dung.
-        </p>
-
-        <label class="field-label" for="adminPassword">Mật khẩu quản trị</label>
-        <input class="input" type="password" id="adminPassword" placeholder="Nhập mật khẩu quản trị..." onkeydown="if(event.key==='Enter') submitAdminAuth()" />
-        <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="authBtn" onclick="submitAdminAuth()">Mở Bảng Điều Khiển</button>
-        <div id="authMsg" class="alert"></div>
-      </div>
-    </div>
-
-    <!-- Giao diện App-Shell Quản trị viên sau khi đăng nhập -->
-    <div id="adminShell" class="admin-shell hidden">
-      <aside class="admin-sidebar" aria-label="Menu Quản trị">
-        <div class="brand" style="padding:4px 8px 14px;border-bottom:1px solid var(--color-border);margin-bottom:8px;">
-          <div class="brand-mark" style="width:34px;height:34px;border-radius:10px;">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          </div>
-          <div>
-            <div style="font-weight:800;font-size:14.5px;">SuperApp Admin</div>
-            <div style="font-size:11px;color:var(--color-success);">● Toàn quyền hệ thống</div>
-          </div>
-        </div>
-
-        <button class="side-nav-btn active" onclick="switchAdminTab('users', this)">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Thành viên (SĐT)</span>
+      <div class="nav-list">
+        <div class="nav-section-label">Trung tâm chính</div>
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Tổng quan &amp; Tải App</span>
         </button>
 
-        <button class="side-nav-btn" onclick="switchAdminTab('broadcast', this)">
-          <svg class="icon" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        <div class="nav-section-label">Điều khiển toàn bộ App</div>
+        <button class="nav-btn" data-tab="users" onclick="switchTab('users')">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Tài khoản SĐT</span>
+          <span class="nav-badge" id="navUsersCnt">0</span>
+        </button>
+        <button class="nav-btn" data-tab="chats" onclick="switchTab('chats')">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Nhóm &amp; Tin nhắn</span>
+          <span class="nav-badge" id="navGroupsCnt">0</span>
+        </button>
+        <button class="nav-btn" data-tab="feed" onclick="switchTab('feed')">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/></svg>
+          <span>Bảng tin Feed</span>
+          <span class="nav-badge" id="navPostsCnt">0</span>
+        </button>
+        <button class="nav-btn" data-tab="tiktok" onclick="switchTab('tiktok')">
+          <svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>TikTok &amp; Cache</span>
+          <span class="nav-badge" id="navTikTokCnt">0</span>
+        </button>
+        <button class="nav-btn" data-tab="broadcast" onclick="switchTab('broadcast')">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
           <span>Phát Thông báo</span>
         </button>
-
-        <button class="side-nav-btn" onclick="switchAdminTab('groups', this)">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Nhóm &amp; Squad</span>
+        <button class="nav-btn" data-tab="system" onclick="switchTab('system')">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Điều khiển Hệ thống</span>
         </button>
+      </div>
 
-        <button class="side-nav-btn" onclick="switchAdminTab('posts', this)">
-          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-          <span>Bảng tin Feed</span>
-        </button>
-
-        <button class="side-nav-btn" onclick="switchAdminTab('tiktok', this)">
-          <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Comment TikTok</span>
-        </button>
-
-        <button class="side-nav-btn" onclick="switchAdminTab('settings', this)">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Bảo mật &amp; Cache</span>
-        </button>
-
-        <div style="flex:1;"></div>
-
-        <button class="side-nav-btn" onclick="closeAdminConsole()">
-          <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-          <span>Về Trang chủ</span>
-        </button>
-        <button class="side-nav-btn" style="color:#fca5a5;" onclick="adminLogout()">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span>Đăng xuất Admin</span>
-        </button>
-      </aside>
-
-      <main class="admin-main">
-        <div class="admin-topbar">
-          <div>
-            <h2 style="font-size:22px;font-weight:800;">Bảng Điều Khiển Quản Trị Viên</h2>
-            <p style="font-size:13px;color:var(--color-text-secondary);">Quản lý trực tiếp toàn bộ máy Android &amp; iPhone theo thời gian thực.</p>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Làm mới dữ liệu</button>
-            <button class="btn btn-primary btn-sm" onclick="openCreateUserModal()">+ Tạo tài khoản mới</button>
-          </div>
+      <div class="sidebar-footer">
+        <div class="live-pill">
+          <span class="dot" id="sysDot"></span>
+          <span id="sysStatusLabel">Đang kết nối Cloud...</span>
         </div>
+        <button class="btn btn-ghost btn-sm hidden" id="sideLogoutBtn" onclick="adminLogout()">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Khoá phiên Quản trị</span>
+        </button>
+      </div>
+    </aside>
 
-        <!-- KPI STRIP -->
-        <div class="kpi-grid">
-          <div class="kpi-card"><div class="k-lbl">Tổng Thành viên</div><div class="k-val" id="stUsers">0</div><div class="k-sub" id="stOnline">0 đang online</div></div>
-          <div class="kpi-card"><div class="k-lbl">Đang bị khoá</div><div class="k-val" id="stBanned">0</div><div class="k-sub">Chặn đăng nhập</div></div>
-          <div class="kpi-card"><div class="k-lbl">Nhóm / Squad</div><div class="k-val" id="stGroups">0</div><div class="k-sub">Chat &amp; Gaming Voice</div></div>
-          <div class="kpi-card"><div class="k-lbl">Tin nhắn WAL</div><div class="k-val" id="stMessages">0</div><div class="k-sub">Đồng bộ tức thì</div></div>
-          <div class="kpi-card"><div class="k-lbl">Feed / TikTok</div><div class="k-val" id="stPosts">0</div><div class="k-sub" id="stTikTok">0 bình luận TikTok</div></div>
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title" id="pageHeading">Trung tâm Điều khiển SuperApp VN</h1>
+          <span class="ver-pill" id="topVersionBadge">v2.4.0 Official</span>
         </div>
+        <div class="topbar-actions">
+          <a class="btn btn-green btn-sm" id="topApkLink" href="https://github.com/tuandatz262-byte/super-app-ios/raw/feat/super-app-v23/android-app/releases/SuperApp-VN-Android-v2.4.0.apk" target="_blank" rel="noopener">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Tải APK</span>
+          </a>
+          <a class="btn btn-blue btn-sm" id="topIpaLink" href="https://github.com/tuandatz262-byte/super-app-ios/releases/download/v2.4.0/SuperApp-Unsigned.ipa" target="_blank" rel="noopener">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Tải IPA</span>
+          </a>
+          <button class="btn btn-ghost btn-sm" id="topRefreshBtn" onclick="refreshAll()">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Làm mới</span>
+          </button>
+        </div>
+      </header>
 
-        <!-- TAB: USERS -->
-        <section id="adm-users" class="panel-card">
-          <div class="toolbar">
-            <h3>Quản lý Thành viên (SĐT &amp; @username)</h3>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;min-width:260px;">
-              <input class="input" style="min-height:38px;padding:7px 12px;" type="text" id="userSearchInput"
-                     placeholder="Tìm nhanh theo SĐT, @username, tên..." oninput="renderUsersTable()" />
+      <main class="content">
+        <!-- KPI STRIP (Always visible across tabs) -->
+        <section class="kpi-grid" aria-label="Thống kê trực tiếp">
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span>Thành viên</span>
+              <svg class="ic ic-sm" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </div>
+            <div class="kpi-val" id="kpiUsers">--</div>
+            <div class="kpi-sub" id="kpiOnline">Đăng ký tức thì bằng SĐT</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span>Đang bị khoá</span>
+              <svg class="ic ic-sm" style="color:var(--danger);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="kpi-val" style="color:#fca5a5;" id="kpiBanned">0</div>
+            <div class="kpi-sub">Chặn đăng nhập tức thì</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span>Nhóm &amp; Squad</span>
+              <svg class="ic ic-sm" style="color:var(--info);" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="kpi-val" id="kpiGroups">--</div>
+            <div class="kpi-sub">Gaming Voice 20kbps · 10ms</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span>Tin nhắn</span>
+              <svg class="ic ic-sm" style="color:var(--success);" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="kpi-val" id="kpiMessages">--</div>
+            <div class="kpi-sub">Đồng bộ Android ↔ iPhone</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span>Feed &amp; TikTok</span>
+              <svg class="ic ic-sm" style="color:#f472b6;" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+            <div class="kpi-val" id="kpiPosts">--</div>
+            <div class="kpi-sub" id="kpiStorage">SQLite WAL · Rust Core v2.4</div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 1: OVERVIEW & OFFICIAL DOWNLOADS ==================== -->
+        <section id="tab-overview">
+          <div class="grid-2">
+            <!-- Official Download Center -->
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">
+                    <svg class="ic" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Bản Chính Thức SuperApp VN</span>
+                    <span class="ver-pill" id="hubVersionTag">v2.4.0 Official</span>
+                  </div>
+                  <div class="card-desc">Đồng bộ 100% Android &amp; iPhone · Rust Core v2.4 ẩn tuyệt đối API · TikTok 1-AVPlayer chống lọt tiếng &amp; chống reset.</div>
+                </div>
+              </div>
+
+              <div class="dl-cards">
+                <a class="dl-tile android" id="hubApkLink" href="https://github.com/tuandatz262-byte/super-app-ios/raw/feat/super-app-v23/android-app/releases/SuperApp-VN-Android-v2.4.0.apk" target="_blank" rel="noopener">
+                  <div class="dl-tile-icon">
+                    <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                  </div>
+                  <div>
+                    <strong>Tải Android (.APK)</strong>
+                    <span>Đã ký số v2/v3 · Cài trực tiếp</span>
+                  </div>
+                </a>
+
+                <a class="dl-tile ios" id="hubIpaLink" href="https://github.com/tuandatz262-byte/super-app-ios/releases/download/v2.4.0/SuperApp-Unsigned.ipa" target="_blank" rel="noopener">
+                  <div class="dl-tile-icon">
+                    <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>
+                  </div>
+                  <div>
+                    <strong>Tải iPhone (.IPA)</strong>
+                    <span>ESign / KSign / Sideloadly</span>
+                  </div>
+                </a>
+              </div>
+
+              <div class="qr-strip">
+                <div class="qr-box">
+                  <img id="hubQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Fgithub.com%2Ftuandatz262-byte%2Fsuper-app-ios%2Fraw%2Ffeat%2Fsuper-app-v23%2Fandroid-app%2Freleases%2FSuperApp-VN-Android-v2.4.0.apk" alt="Mã QR tải nhanh SuperApp Android APK" />
+                </div>
+                <div style="flex:1;min-width:190px;">
+                  <strong style="display:block;font-size:13.5px;">Quét mã QR cài nhanh Android (.APK)</strong>
+                  <span style="display:block;font-size:12px;color:var(--fg-secondary);margin-top:3px;">Đăng ký tài khoản tức thì bằng <strong>Số điện thoại + Tên + @username</strong> (không OTP, không cần Gmail).</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin Command Auth / Quick Actions Card -->
+            <div class="card" style="margin-bottom:0;" id="overviewAdminCard">
+              <!-- When LOCKED -->
+              <div id="adminLoginBox">
+                <div class="card-title">
+                  <svg class="ic" style="color:var(--accent);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <span id="authTitle">Mở khoá Trung tâm Điều khiển</span>
+                </div>
+                <p class="card-desc" id="authSubtitle" style="margin-top:6px;">
+                  Đăng nhập Quản trị viên để toàn quyền điều khiển tài khoản, nhóm chat, tin nhắn, bảng tin, TikTok, chế độ bảo trì và link tải ứng dụng.
+                </p>
+
+                <label class="field-label" for="adminPassword">Mật khẩu Quản trị viên</label>
+                <input class="input" type="password" id="adminPassword" placeholder="Nhập mật khẩu quản trị (tối thiểu 6 ký tự)..." onkeydown="if(event.key==='Enter')submitAdminAuth()" />
+                <button class="btn btn-primary" style="width:100%;margin-top:12px;" id="authBtn" onclick="submitAdminAuth()">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  <span>Đăng nhập Quản trị viên</span>
+                </button>
+                <div id="authMsg" class="alert"></div>
+              </div>
+
+              <!-- When UNLOCKED -->
+              <div id="adminUnlockedBox" class="hidden">
+                <div class="card-title">
+                  <svg class="ic" style="color:var(--success);" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>Phiên Quản trị đang hoạt động</span>
+                </div>
+                <p class="card-desc" style="margin-top:6px;">Anh đang có toàn quyền điều khiển mọi dữ liệu của SuperApp VN trên cả iPhone &amp; Android.</p>
+
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px;">
+                  <button class="btn btn-primary btn-sm" onclick="switchTab('users');openCreateUserModal()">+ Tạo tài khoản</button>
+                  <button class="btn btn-ghost btn-sm" onclick="switchTab('chats');openCreateGroupModal()">+ Tạo nhóm mới</button>
+                  <button class="btn btn-ghost btn-sm" onclick="switchTab('broadcast')">Phát thông báo</button>
+                  <button class="btn btn-warn btn-sm" onclick="clearTikTokCache()">Xoá cache TikTok</button>
+                  <button class="btn btn-ghost btn-sm" onclick="switchTab('system')">Bật/tắt bảo trì</button>
+                  <button class="btn btn-danger btn-sm" onclick="adminLogout()">Khoá quản trị</button>
+                </div>
+                <div id="quickActionMsg" class="alert"></div>
+              </div>
             </div>
           </div>
-          <div id="userActionMsg" class="alert" style="margin-bottom:12px;"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Thành viên</th><th>Số điện thoại</th><th>Trạng thái</th><th>Quyền điều khiển</th></tr>
-              </thead>
-              <tbody id="usersBody"></tbody>
-            </table>
+        </section>
+
+        <!-- ==================== TAB 2: USERS CONTROL ==================== -->
+        <section id="tab-users" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Quản trị Tài khoản Thành viên</div>
+                <div class="card-desc">Tạo mới, sửa hồ sơ, đặt lại mật khẩu, khoá đăng nhập ngay lập tức hoặc xoá vĩnh viễn.</div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openCreateUserModal()">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tạo tài khoản mới</span>
+              </button>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-wrap">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="input" id="userSearchInput" type="search" placeholder="Tìm theo SĐT, @username hoặc Họ tên..." oninput="renderUsersTable()" />
+              </div>
+              <div class="chip-group">
+                <button class="filter-chip active" data-ufilter="all" onclick="setUserFilter('all', this)">Tất cả</button>
+                <button class="filter-chip" data-ufilter="online" onclick="setUserFilter('online', this)">Đang Online</button>
+                <button class="filter-chip" data-ufilter="banned" onclick="setUserFilter('banned', this)">Bị khoá</button>
+              </div>
+            </div>
+
+            <div id="userActionMsg" class="alert" style="margin:0 0 12px;"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Thành viên</th>
+                    <th>Số điện thoại</th>
+                    <th>Trạng thái</th>
+                    <th>Hoạt động</th>
+                    <th>Điều khiển</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- TAB: SYSTEM BROADCAST -->
-        <section id="adm-broadcast" class="panel-card hidden" style="max-width:680px;">
-          <h3 style="margin-bottom:6px;">📢 Phát Thông Báo Hệ Thống Toàn Mạng</h3>
-          <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px;">
-            Tin nhắn được gửi dưới danh nghĩa <strong>SuperApp Official (@superapp_vn)</strong> tới mọi máy Android &amp; iPhone.
-          </p>
+        <!-- ==================== TAB 3: CHATS & MESSAGES CONTROL ==================== -->
+        <section id="tab-chats" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Nhóm Chat &amp; Phòng Gaming Voice (20kbps)</div>
+                <div class="card-desc">Tạo nhóm cộng đồng mới đẩy thẳng vào app mọi thành viên, hoặc xoá nhóm không phù hợp.</div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openCreateGroupModal()">+ Tạo nhóm / Squad mới</button>
+            </div>
+            <div id="groupActionMsg" class="alert" style="margin:0 0 12px;"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Tên nhóm</th><th>Loại phòng</th><th>Thống kê</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="groupsBody"></tbody>
+              </table>
+            </div>
+          </div>
 
-          <label class="field-label" for="bcTarget">Kênh nhận thông báo</label>
-          <select class="input" id="bcTarget">
-            <option value="both">Cả Phòng Chat Cộng Đồng + Bảng Tin (Khuyên dùng)</option>
-            <option value="chat">Chỉ gửi vào Phòng Chat Cộng Đồng (Squad Leo Rank 5v5)</option>
-            <option value="feed">Chỉ đăng lên Bảng Tin Mạng Xã Hội</option>
-          </select>
-
-          <label class="field-label" for="bcContent">Nội dung thông báo</label>
-          <textarea class="input" id="bcContent" placeholder="Nhập thông báo cập nhật phiên bản, sự kiện, bảo trì..."></textarea>
-
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="sendBroadcast()">🚀 Phát thông báo ngay</button>
-          <div id="bcMsg" class="alert"></div>
-        </section>
-
-        <!-- TAB: GROUPS -->
-        <section id="adm-groups" class="panel-card hidden">
-          <div class="toolbar"><h3>Danh sách Nhóm Chat &amp; Squad Gaming Voice</h3></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Tên nhóm</th><th>Chế độ</th><th>Quy mô</th><th>Hành động</th></tr>
-              </thead>
-              <tbody id="groupsBody"></tbody>
-            </table>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Giám sát &amp; Xoá Tin nhắn Toàn hệ thống (80 tin mới nhất)</div>
+                <div class="card-desc">Kiểm duyệt nội dung chat theo thời gian thực và xoá tức thì tin nhắn vi phạm.</div>
+              </div>
+              <div class="search-wrap" style="max-width:280px;">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="input" id="msgSearchInput" type="search" placeholder="Lọc tin nhắn hoặc nhóm..." oninput="renderMessagesTable()" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Người gửi</th><th>Phòng chat</th><th>Nội dung</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="messagesBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- TAB: POSTS -->
-        <section id="adm-posts" class="panel-card hidden">
-          <div class="toolbar"><h3>Kiểm duyệt Bài đăng trên Bảng tin</h3></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Tác giả</th><th>Nội dung bài đăng</th><th>Tương tác</th><th>Hành động</th></tr>
-              </thead>
-              <tbody id="postsBody"></tbody>
-            </table>
+        <!-- ==================== TAB 4: FEED POSTS CONTROL ==================== -->
+        <section id="tab-feed" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Kiểm duyệt Bảng tin Tường nhà (Social Feed)</div>
+                <div class="card-desc">Xem toàn bộ bài đăng kèm ảnh của thành viên và xoá bài vi phạm ngay lập tức.</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Tác giả</th><th>Nội dung bài đăng</th><th>Tương tác</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="postsBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- TAB: TIKTOK COMMENTS -->
-        <section id="adm-tiktok" class="panel-card hidden">
-          <div class="toolbar">
-            <h3>Bình luận Video TikTok từ Thành viên</h3>
-            <button class="btn btn-ghost btn-sm" onclick="clearTikTokCache()">🧹 Dọn Cache TikTok Server</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Người bình luận</th><th>Mã Video</th><th>Nội dung</th><th>Hành động</th></tr>
-              </thead>
-              <tbody id="tiktokBody"></tbody>
-            </table>
+        <!-- ==================== TAB 5: TIKTOK COMMENTS & CACHE ==================== -->
+        <section id="tab-tiktok" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Kiểm duyệt Bình luận TikTok &amp; Bộ nhớ đệm Video</div>
+                <div class="card-desc">Xoá bình luận không phù hợp hoặc làm mới kho nguồn video TikTok VN cho toàn bộ người dùng.</div>
+              </div>
+              <button class="btn btn-warn btn-sm" onclick="clearTikTokCache()">Làm mới Cache TikTok Server</button>
+            </div>
+            <div id="tiktokActionMsg" class="alert" style="margin:0 0 12px;"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Thành viên</th><th>Video ID</th><th>Nội dung bình luận</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="tiktokBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- TAB: SETTINGS -->
-        <section id="adm-settings" class="panel-card hidden" style="max-width:560px;">
-          <h3 style="margin-bottom:6px;">⚙ Bảo mật Quản trị &amp; Bộ nhớ đệm</h3>
-          <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:14px;">
-            Chế độ tài khoản hiện hành: <code>Đăng ký tức thì bằng Số điện thoại + Tên (Không cần OTP)</code>.
-          </p>
+        <!-- ==================== TAB 6: SYSTEM BROADCAST ==================== -->
+        <section id="tab-broadcast" class="hidden">
+          <div class="card" style="max-width:720px;">
+            <div class="card-title">Phát Thông báo Hệ thống Toàn ứng dụng</div>
+            <div class="card-desc" style="margin-top:4px;">Gửi thông báo chính thức từ SuperApp VN tới toàn bộ iPhone và Android đang sử dụng.</div>
 
-          <label class="field-label" for="cfgNewAdminPass">Đổi mật khẩu Quản trị viên mới</label>
-          <input class="input" type="password" id="cfgNewAdminPass" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
+            <label class="field-label" for="bcTarget">Nơi hiển thị thông báo</label>
+            <select class="select" id="bcTarget">
+              <option value="both">Cả Nhóm Chat chung &amp; Bảng tin Tường nhà</option>
+              <option value="chat">Chỉ gửi vào Nhóm Chat chung (Squad Global)</option>
+              <option value="feed">Chỉ đăng lên Bảng tin Tường nhà (Social Feed)</option>
+            </select>
 
-          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="saveSettings()">💾 Cập nhật mật khẩu</button>
-            <button class="btn btn-ghost" onclick="clearTikTokCache()">🧹 Xoá cache TikTok server</button>
+            <label class="field-label" for="bcContent">Nội dung thông báo</label>
+            <textarea class="textarea" id="bcContent" placeholder="Ví dụ: Đã cập nhật SuperApp VN v2.4.0 Official — Sửa hoàn chỉnh TikTok mượt không lọt tiếng!"></textarea>
+
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary" onclick="sendBroadcast()">Gửi thông báo ngay</button>
+            </div>
+            <div id="bcMsg" class="alert"></div>
           </div>
-          <div id="cfgMsg" class="alert"></div>
+        </section>
+
+        <!-- ==================== TAB 7: REMOTE SYSTEM & APP CONTROL ==================== -->
+        <section id="tab-system" class="hidden">
+          <div class="grid-equal">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title">Điều khiển Ứng dụng từ xa (Remote App Control)</div>
+              <div class="card-desc" style="margin-top:4px;">Bật/tắt chế độ bảo trì, khoá đăng ký mới và đổi link tải chính thức ngay lập tức.</div>
+
+              <div class="switch-row">
+                <div>
+                  <strong>Cho phép thành viên mới tự đăng ký SĐT</strong>
+                  <span>Tắt nếu chỉ muốn Quản trị viên tự cấp tài khoản từ web.</span>
+                </div>
+                <input type="checkbox" class="toggle" id="cfgAllowReg" checked />
+              </div>
+
+              <div class="switch-row">
+                <div>
+                  <strong>Chế độ Bảo trì Hệ thống (Maintenance Mode)</strong>
+                  <span>Tạm dừng đăng nhập &amp; đăng ký trên toàn bộ ứng dụng.</span>
+                </div>
+                <input type="checkbox" class="toggle" id="cfgMaintMode" />
+              </div>
+
+              <label class="field-label" for="cfgMaintMsg">Thông báo khi bật Bảo trì</label>
+              <input class="input" type="text" id="cfgMaintMsg" placeholder="Hệ thống đang bảo trì nâng cấp..." />
+
+              <label class="field-label" for="cfgAppVer">Phiên bản chính thức hiển thị</label>
+              <input class="input mono" type="text" id="cfgAppVer" placeholder="2.4.0" />
+
+              <label class="field-label" for="cfgApkUrl">Link tải trực tiếp Android (.APK)</label>
+              <input class="input mono" type="url" id="cfgApkUrl" />
+
+              <label class="field-label" for="cfgIpaUrl">Link tải trực tiếp iPhone (.IPA)</label>
+              <input class="input mono" type="url" id="cfgIpaUrl" />
+
+              <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="saveRemoteSettings()">Lưu cấu hình hệ thống</button>
+              </div>
+              <div id="cfgMsg" class="alert"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title">Bảo mật Quản trị &amp; Dung lượng Cloud</div>
+              <div class="card-desc" style="margin-top:4px;">Đổi mật khẩu truy cập Trung tâm Điều khiển và theo dõi dung lượng SQLite WAL.</div>
+
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;">
+                <div class="kpi-card">
+                  <div class="kpi-head"><span>SQLite WAL DB</span></div>
+                  <div class="kpi-val" style="font-size:20px;" id="stDbKb">-- KB</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-head"><span>Ảnh Uploads</span></div>
+                  <div class="kpi-val" style="font-size:20px;" id="stUploads">-- file</div>
+                </div>
+              </div>
+
+              <label class="field-label" for="cfgNewAdminPass">Đổi mật khẩu Quản trị viên mới</label>
+              <input class="input" type="password" id="cfgNewAdminPass" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
+              <button class="btn btn-ghost" style="margin-top:12px;" onclick="saveAdminPassword()">Cập nhật mật khẩu Quản trị</button>
+              <div id="passMsg" class="alert"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Locked fallback banner when switching to an admin tab before signing in -->
+        <section id="tab-locked" class="hidden">
+          <div class="lock-notice">
+            <svg class="ic ic-lg" style="color:var(--accent);margin-bottom:8px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <h2 style="font-size:18px;font-weight:800;">Khu vực Quản trị viên đang được bảo vệ</h2>
+            <p style="font-size:13.5px;color:var(--fg-secondary);margin:6px auto 16px;max-width:440px;">
+              Vui lòng đăng nhập mật khẩu Quản trị viên ở mục <strong>Tổng quan &amp; Tải App</strong> để điều khiển tài khoản, nhóm chat, tin nhắn và toàn bộ cấu hình ứng dụng.
+            </p>
+            <button class="btn btn-primary" onclick="switchTab('overview');document.getElementById('adminPassword')?.focus();">Mở khung đăng nhập Quản trị</button>
+          </div>
         </section>
       </main>
     </div>
@@ -774,22 +1030,48 @@
   <!-- ==================== MODAL: CREATE USER ==================== -->
   <div id="createUserModal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>+ Tạo tài khoản thành viên mới</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('createUserModal')">✕</button>
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">Tạo tài khoản thành viên mới</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('createUserModal')">Đóng</button>
       </div>
       <label class="field-label">Họ và tên hiển thị</label>
       <input class="input" type="text" id="cuName" placeholder="VD: Nguyễn Tuấn Đạt" />
       <label class="field-label">Tên tài khoản @username</label>
       <input class="input" type="text" id="cuUsername" placeholder="VD: tuandat_vip" />
-      <label class="field-label">Số điện thoại</label>
-      <input class="input" type="text" id="cuPhone" placeholder="VD: 0912345678" />
+      <label class="field-label">Số điện thoại (không cần OTP)</label>
+      <input class="input" type="text" id="cuPhone" placeholder="VD: 0397975142" />
       <label class="field-label">Mật khẩu khởi tạo</label>
       <input class="input" type="text" id="cuPass" placeholder="Tối thiểu 6 ký tự" />
       <div id="cuMsg" class="alert"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
         <button class="btn btn-ghost" onclick="closeModal('createUserModal')">Huỷ</button>
         <button class="btn btn-primary" onclick="submitCreateUser()">Tạo ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT USER ==================== -->
+  <div id="editUserModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">Chỉnh sửa hồ sơ thành viên</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('editUserModal')">Đóng</button>
+      </div>
+      <input type="hidden" id="euUserId" />
+      <label class="field-label">Họ và tên hiển thị</label>
+      <input class="input" type="text" id="euName" />
+      <label class="field-label">@username</label>
+      <input class="input" type="text" id="euUsername" />
+      <label class="field-label">Số điện thoại</label>
+      <input class="input" type="text" id="euPhone" />
+      <label class="field-label">Trạng thái hoạt động</label>
+      <input class="input" type="text" id="euStatus" placeholder="VD: Đang rảnh / Đang leo Rank" />
+      <label class="field-label">Tiểu sử (Bio)</label>
+      <input class="input" type="text" id="euBio" />
+      <div id="euMsg" class="alert"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-ghost" onclick="closeModal('editUserModal')">Huỷ</button>
+        <button class="btn btn-primary" onclick="submitEditUser()">Lưu thay đổi</button>
       </div>
     </div>
   </div>
@@ -797,18 +1079,44 @@
   <!-- ==================== MODAL: RESET PASSWORD ==================== -->
   <div id="resetPassModal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>🔑 Đặt lại mật khẩu thành viên</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('resetPassModal')">✕</button>
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">Đặt lại mật khẩu thành viên</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('resetPassModal')">Đóng</button>
       </div>
-      <p id="rpTargetLabel" style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px;"></p>
+      <p id="rpTargetLabel" style="font-size:13px;color:var(--fg-secondary);margin-bottom:8px;"></p>
       <input type="hidden" id="rpUserId" />
       <label class="field-label">Mật khẩu mới (tối thiểu 6 ký tự)</label>
-      <input class="input" type="text" id="rpNewPass" placeholder="Nhập mật khẩu mới cho thành viên..." />
+      <input class="input" type="text" id="rpNewPass" placeholder="Nhập mật khẩu mới..." />
       <div id="rpMsg" class="alert"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
         <button class="btn btn-ghost" onclick="closeModal('resetPassModal')">Huỷ</button>
         <button class="btn btn-primary" onclick="submitResetPass()">Lưu mật khẩu mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE GROUP ==================== -->
+  <div id="createGroupModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">Tạo Nhóm Chat / Phòng Voice mới</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('createGroupModal')">Đóng</button>
+      </div>
+      <label class="field-label">Tên nhóm</label>
+      <input class="input" type="text" id="cgName" placeholder="VD: Cộng đồng Liên Quân SuperApp" />
+      <label class="field-label">Mô tả ngắn</label>
+      <input class="input" type="text" id="cgDesc" placeholder="VD: Giao lưu Android & iPhone 24/7" />
+      <div class="switch-row">
+        <div>
+          <strong>Bật chế độ Phòng Gaming Voice (20kbps)</strong>
+          <span>Tối ưu đàm thoại khi chơi game không tụt FPS</span>
+        </div>
+        <input type="checkbox" class="toggle" id="cgVoice" checked />
+      </div>
+      <div id="cgMsg" class="alert"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-ghost" onclick="closeModal('createGroupModal')">Huỷ</button>
+        <button class="btn btn-primary" onclick="submitCreateGroup()">Tạo nhóm ngay</button>
       </div>
     </div>
   </div>
@@ -817,7 +1125,20 @@
     const API = '/superapp-api/index.php';
     let adminInitialized = true;
     let adminToken = localStorage.getItem('superapp_admin_token') || '';
+    let activeTab = 'overview';
+    let userFilter = 'all';
     let cachedUsers = [];
+    let cachedMessages = [];
+
+    const TAB_TITLES = {
+      overview: 'Trung tâm Điều khiển SuperApp VN',
+      users: 'Quản trị Tài khoản Thành viên (SĐT)',
+      chats: 'Quản trị Nhóm Chat & Tin nhắn',
+      feed: 'Kiểm duyệt Bảng tin Tường nhà',
+      tiktok: 'Kiểm duyệt TikTok & Bộ nhớ đệm',
+      broadcast: 'Phát Thông báo Toàn ứng dụng',
+      system: 'Điều khiển Hệ thống & Phiên bản App'
+    };
 
     async function apiCall(route, method = 'GET', body = null) {
       const headers = { 'Accept': 'application/json' };
@@ -844,40 +1165,78 @@
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
 
-    async function loadPublicStats() {
+    function fmtTime(ts) {
+      if (!ts) return '';
+      return new Date(Number(ts) * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+    }
+
+    function applyDownloadLinks(ver, apkUrl, ipaUrl) {
+      const vLabel = 'v' + String(ver || '2.4.0').replace(/^v/i, '') + ' Official';
+      document.getElementById('topVersionBadge').textContent = vLabel;
+      document.getElementById('hubVersionTag').textContent = vLabel;
+      if (apkUrl) {
+        document.getElementById('topApkLink').href = apkUrl;
+        document.getElementById('hubApkLink').href = apkUrl;
+        document.getElementById('hubQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(apkUrl);
+      }
+      if (ipaUrl) {
+        document.getElementById('topIpaLink').href = ipaUrl;
+        document.getElementById('hubIpaLink').href = ipaUrl;
+      }
+    }
+
+    async function loadPublicStatus() {
       try {
         const st = await apiCall('/admin/status');
         adminInitialized = !!st.initialized;
-        document.getElementById('pubUsersCount').textContent = st.users ?? 0;
-        document.getElementById('pubGroupsCount').textContent = st.groups ?? 0;
-        document.getElementById('publicStatusText').textContent = `Cloud Online · ${st.users ?? 0} thành viên`;
-        document.getElementById('publicDot').className = 'pulse-dot';
+        document.getElementById('kpiUsers').textContent = st.users ?? 0;
+        document.getElementById('kpiGroups').textContent = st.groups ?? 0;
+        document.getElementById('kpiMessages').textContent = st.messages ?? 0;
+        document.getElementById('kpiPosts').textContent = st.posts ?? 0;
+        document.getElementById('navUsersCnt').textContent = st.users ?? 0;
+        document.getElementById('navGroupsCnt').textContent = st.groups ?? 0;
+        document.getElementById('navPostsCnt').textContent = st.posts ?? 0;
+
+        applyDownloadLinks(st.app_version, st.apk_url, st.ipa_url);
+
+        if (st.maintenance_mode) {
+          document.getElementById('sysDot').className = 'dot err';
+          document.getElementById('sysStatusLabel').textContent = 'Đang bật Bảo trì';
+        } else {
+          document.getElementById('sysDot').className = 'dot';
+          document.getElementById('sysStatusLabel').textContent = `Cloud Online · ${st.users ?? 0} TV`;
+        }
 
         if (!adminInitialized) {
           document.getElementById('authTitle').textContent = 'Thiết lập Mật khẩu Quản trị lần đầu';
-          document.getElementById('authSubtitle').textContent = 'Tạo mật khẩu quản trị viên (tối thiểu 6 ký tự) để kích hoạt Admin Console.';
-          document.getElementById('authBtn').textContent = 'Tạo mật khẩu & Vào Quản trị';
+          document.getElementById('authSubtitle').textContent = 'Tạo mật khẩu quản trị viên (tối thiểu 6 ký tự) để kích hoạt toàn bộ Trung tâm Điều khiển.';
+          document.getElementById('authBtn').querySelector('span').textContent = 'Tạo mật khẩu & Mở Trung tâm';
         }
       } catch (_) {
-        document.getElementById('publicStatusText').textContent = 'SuperApp Cloud v2.4';
-        document.getElementById('publicDot').className = 'pulse-dot warn';
+        document.getElementById('sysDot').className = 'dot warn';
+        document.getElementById('sysStatusLabel').textContent = 'SuperApp Cloud v2.4';
       }
     }
 
-    function openAdminConsole() {
-      document.getElementById('adminOverlay').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-      if (adminToken) {
-        loadDashboard();
-      } else {
-        document.getElementById('adminAuthWrap').classList.remove('hidden');
-        document.getElementById('adminShell').classList.add('hidden');
-      }
+    function updateAuthUI(unlocked) {
+      document.getElementById('adminLoginBox').classList.toggle('hidden', unlocked);
+      document.getElementById('adminUnlockedBox').classList.toggle('hidden', !unlocked);
+      document.getElementById('sideLogoutBtn').classList.toggle('hidden', !unlocked);
     }
 
-    function closeAdminConsole() {
-      document.getElementById('adminOverlay').classList.add('hidden');
-      document.body.style.overflow = '';
+    function switchTab(name) {
+      activeTab = name;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.getElementById('pageHeading').textContent = TAB_TITLES[name] || TAB_TITLES.overview;
+
+      const allTabs = ['overview', 'users', 'chats', 'feed', 'tiktok', 'broadcast', 'system', 'locked'];
+      allTabs.forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+
+      if (name !== 'overview' && !adminToken) {
+        document.getElementById('tab-locked').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('tab-' + name).classList.remove('hidden');
     }
 
     async function submitAdminAuth() {
@@ -890,6 +1249,7 @@
         localStorage.setItem('superapp_admin_token', adminToken);
         document.getElementById('adminPassword').value = '';
         await loadDashboard();
+        switchTab('users');
       } catch (err) {
         showAlert('authMsg', false, err.message);
       }
@@ -898,57 +1258,95 @@
     function adminLogout() {
       adminToken = '';
       localStorage.removeItem('superapp_admin_token');
-      document.getElementById('adminShell').classList.add('hidden');
-      document.getElementById('adminAuthWrap').classList.remove('hidden');
+      updateAuthUI(false);
+      switchTab('overview');
+    }
+
+    async function refreshAll() {
+      await loadPublicStatus();
+      if (adminToken) await loadDashboard();
     }
 
     async function loadDashboard() {
       try {
         const d = await apiCall('/admin/dashboard');
-        document.getElementById('adminAuthWrap').classList.add('hidden');
-        document.getElementById('adminShell').classList.remove('hidden');
+        updateAuthUI(true);
 
-        document.getElementById('stUsers').textContent = d.stats.users ?? 0;
-        document.getElementById('stOnline').textContent = (d.stats.online ?? 0) + ' đang online';
-        document.getElementById('stBanned').textContent = d.stats.banned ?? 0;
-        document.getElementById('stGroups').textContent = d.stats.groups ?? 0;
-        document.getElementById('stMessages').textContent = d.stats.messages ?? 0;
-        document.getElementById('stPosts').textContent = d.stats.posts ?? 0;
-        document.getElementById('stTikTok').textContent = (d.stats.tiktok_comments ?? 0) + ' bình luận TikTok';
+        document.getElementById('kpiUsers').textContent = d.stats.users ?? 0;
+        document.getElementById('kpiOnline').textContent = (d.stats.online ?? 0) + ' đang hoạt động';
+        document.getElementById('kpiBanned').textContent = d.stats.banned ?? 0;
+        document.getElementById('kpiGroups').textContent = d.stats.groups ?? 0;
+        document.getElementById('kpiMessages').textContent = d.stats.messages ?? 0;
+        document.getElementById('kpiPosts').textContent = d.stats.posts ?? 0;
+        document.getElementById('kpiStorage').textContent = `${d.storage?.db_size_kb ?? 0} KB DB · ${d.stats.tiktok_comments ?? 0} cmt TikTok`;
+
+        document.getElementById('navUsersCnt').textContent = d.stats.users ?? 0;
+        document.getElementById('navGroupsCnt').textContent = d.stats.groups ?? 0;
+        document.getElementById('navPostsCnt').textContent = d.stats.posts ?? 0;
+        document.getElementById('navTikTokCnt').textContent = d.stats.tiktok_comments ?? 0;
+        document.getElementById('stDbKb').textContent = (d.storage?.db_size_kb ?? 0) + ' KB';
+        document.getElementById('stUploads').textContent = (d.storage?.uploads_count ?? 0) + ' file';
+
+        if (d.settings) {
+          document.getElementById('cfgAllowReg').checked = !!d.settings.allow_registration;
+          document.getElementById('cfgMaintMode').checked = !!d.settings.maintenance_mode;
+          document.getElementById('cfgMaintMsg').value = d.settings.maintenance_message || '';
+          document.getElementById('cfgAppVer').value = d.settings.app_version || '2.4.0';
+          document.getElementById('cfgApkUrl').value = d.settings.apk_url || '';
+          document.getElementById('cfgIpaUrl').value = d.settings.ipa_url || '';
+          applyDownloadLinks(d.settings.app_version, d.settings.apk_url, d.settings.ipa_url);
+        }
 
         cachedUsers = Array.isArray(d.users) ? d.users : [];
+        cachedMessages = Array.isArray(d.messages) ? d.messages : [];
         renderUsersTable();
+        renderMessagesTable();
 
         document.getElementById('groupsBody').innerHTML = (d.groups || []).map(g => `<tr>
-          <td><strong>${esc(g.name)}</strong><div style="font-size:12px;color:var(--color-text-secondary);">${esc(g.description)}</div></td>
-          <td>${Number(g.is_voice_squad) ? '<span class="chip" style="color:#fdba74;">Gaming Voice 20kbps</span>' : '<span class="chip">Nhóm Chat</span>'}</td>
-          <td>${g.member_count} TV · ${g.message_count} tin</td>
-          <td>${g.id === 'squad-global' ? '<span style="font-size:12px;color:var(--color-text-secondary);">Mặc định</span>' : `<button class="btn btn-danger btn-sm" onclick="deleteGroup('${esc(g.id)}')">Xoá nhóm</button>`}</td>
-        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--color-text-secondary);">Chưa có nhóm nào.</td></tr>';
+          <td><strong>${esc(g.name)}</strong><div style="font-size:12px;color:var(--fg-secondary);">${esc(g.description)}</div></td>
+          <td>${Number(g.is_voice_squad) ? '<span class="status-pill online">Gaming Voice 20kbps</span>' : '<span class="status-pill muted">Nhóm Chat</span>'}</td>
+          <td class="mono">${g.member_count} TV · ${g.message_count} tin</td>
+          <td>${g.id === 'squad-global'
+            ? '<span style="font-size:12px;color:var(--fg-muted);">Phòng mặc định</span>'
+            : `<button class="btn btn-danger btn-sm" onclick="deleteGroup('${esc(g.id)}')">Xoá nhóm</button>`}</td>
+        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--fg-secondary);">Chưa có nhóm nào.</td></tr>';
 
         document.getElementById('postsBody').innerHTML = (d.posts || []).map(p => `<tr>
-          <td><strong>${esc(p.display_name)}</strong><div style="font-size:11.5px;color:var(--color-brand);">@${esc(p.username)}</div></td>
-          <td style="max-width:440px;">${esc(p.content)}${p.image_url ? `<div style="margin-top:6px;"><a href="${esc(p.image_url)}" target="_blank" style="color:#60a5fa;font-weight:600;">Xem ảnh đính kèm ↗</a></div>` : ''}</td>
-          <td>❤ ${p.likes_count || 0} · 💬 ${p.comments_count || 0}</td>
+          <td><strong>${esc(p.display_name)}</strong><div class="mono" style="font-size:11.5px;color:var(--accent);">@${esc(p.username)}</div></td>
+          <td style="max-width:460px;">${esc(p.content)}${p.image_url ? `<div style="margin-top:6px;"><a href="${esc(p.image_url)}" target="_blank" style="color:#60a5fa;font-weight:700;">Xem ảnh đính kèm</a></div>` : ''}</td>
+          <td class="mono">${p.likes_count || 0} thích · ${p.comments_count || 0} cmt</td>
           <td><button class="btn btn-danger btn-sm" onclick="deletePost('${esc(p.id)}')">Xoá bài</button></td>
-        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--color-text-secondary);">Chưa có bài đăng nào.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--fg-secondary);">Chưa có bài đăng nào.</td></tr>';
 
         document.getElementById('tiktokBody').innerHTML = (d.tiktok_comments || []).map(c => `<tr>
-          <td><strong>${esc(c.author_name)}</strong><div style="font-size:11.5px;color:var(--color-brand);">@${esc(c.author_username)}</div></td>
-          <td><code>${esc(c.video_id)}</code></td>
-          <td style="max-width:420px;">${esc(c.content)}</td>
+          <td><strong>${esc(c.author_name)}</strong><div class="mono" style="font-size:11.5px;color:var(--accent);">@${esc(c.author_username)}</div></td>
+          <td class="mono">${esc(c.video_id)}</td>
+          <td style="max-width:440px;">${esc(c.content)}</td>
           <td><button class="btn btn-danger btn-sm" onclick="deleteTikTokComment('${esc(c.id)}')">Xoá</button></td>
-        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--color-text-secondary);">Chưa có bình luận TikTok nào từ thành viên.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--fg-secondary);">Chưa có bình luận TikTok nào.</td></tr>';
+
+        if (activeTab === 'locked') switchTab('users');
       } catch (err) {
         adminLogout();
         showAlert('authMsg', false, err.message);
       }
     }
 
+    function setUserFilter(mode, btn) {
+      userFilter = mode;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderUsersTable();
+    }
+
     function renderUsersTable() {
       const q = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
       const now = Math.floor(Date.now() / 1000);
       const filtered = cachedUsers.filter(u => {
+        const isBanned = Number(u.is_banned || 0) === 1;
+        const isOnline = !isBanned && (now - Number(u.last_seen || 0)) < 300;
+        if (userFilter === 'online' && !isOnline) return false;
+        if (userFilter === 'banned' && !isBanned) return false;
         if (!q) return true;
         const phone = u.phone || (String(u.email || '').endsWith('@phone.superapp.vn') ? String(u.email).replace('@phone.superapp.vn', '') : u.email);
         return String(u.display_name || '').toLowerCase().includes(q)
@@ -959,36 +1357,69 @@
       document.getElementById('usersBody').innerHTML = filtered.map(u => {
         const isSystem = (u.id === 'user_superbot' || u.id === 'user_squad_host');
         const isBanned = Number(u.is_banned || 0) === 1;
-        const online = !isBanned && (now - Number(u.last_seen || 0)) < 300;
-        const phoneDisplay = u.phone || (String(u.email || '').endsWith('@phone.superapp.vn') ? String(u.email).replace('@phone.superapp.vn', '') : u.email);
+        const isOnline = !isBanned && (now - Number(u.last_seen || 0)) < 300;
+        const phone = u.phone || (String(u.email || '').endsWith('@phone.superapp.vn') ? String(u.email).replace('@phone.superapp.vn', '') : u.email);
         const av = u.avatar_url
           ? `<img class="av" src="${esc(u.avatar_url)}" alt="" />`
           : `<div class="av">${esc((u.display_name || 'U').slice(0, 2).toUpperCase())}</div>`;
 
-        const statusBadge = isBanned
-          ? `<span class="chip" style="color:#fca5a5;border-color:rgba(239,68,68,0.4);">Đã bị khoá</span>`
-          : `<span class="chip" style="color:${online ? '#86efac' : '#cbd5e1'};">${online ? '● Online' : 'Offline'} · ${esc(u.status_text || 'Đang rảnh')}</span>`;
+        const pill = isBanned
+          ? `<span class="status-pill banned">Đã bị khoá</span>`
+          : isOnline
+            ? `<span class="status-pill online">Online · ${esc(u.status_text || 'Đang rảnh')}</span>`
+            : `<span class="status-pill muted">Offline · ${esc(u.status_text || 'Đang rảnh')}</span>`;
 
         const controls = isSystem
-          ? '<span style="font-size:12px;color:var(--color-text-secondary);">Tài khoản Hệ thống</span>'
+          ? '<span style="font-size:12px;color:var(--fg-muted);">Tài khoản Hệ thống</span>'
           : `<div class="row-actions">
-               <button class="btn btn-ghost btn-sm" onclick="openResetPassModal('${esc(u.id)}', '${esc(u.username)}')">Đặt lại MK</button>
-               <button class="btn ${isBanned ? 'btn-success' : 'btn-warn'} btn-sm" onclick="toggleBanUser('${esc(u.id)}')">${isBanned ? 'Mở khoá' : 'Khoá nick'}</button>
+               <button class="btn btn-ghost btn-sm" onclick="openEditUserModal('${esc(u.id)}')">Sửa</button>
+               <button class="btn btn-ghost btn-sm" onclick="openResetPassModal('${esc(u.id)}','${esc(u.username)}')">Đặt MK</button>
+               <button class="btn ${isBanned ? 'btn-success-soft' : 'btn-warn'} btn-sm" onclick="toggleBanUser('${esc(u.id)}')">${isBanned ? 'Mở khoá' : 'Khoá'}</button>
                <button class="btn btn-danger btn-sm" onclick="deleteUser('${esc(u.id)}')">Xoá</button>
              </div>`;
 
         return `<tr>
-          <td><div class="user-cell">${av}<div><strong>${esc(u.display_name)}</strong><div style="font-size:12px;color:var(--color-brand);">@${esc(u.username)}</div></div></div></td>
-          <td><code>${esc(phoneDisplay)}</code></td>
-          <td>${statusBadge}</td>
+          <td><div class="user-cell">${av}<div><strong>${esc(u.display_name)}</strong><div class="mono" style="font-size:11.5px;color:var(--accent);">@${esc(u.username)}</div></div></div></td>
+          <td class="mono">${esc(phone)}</td>
+          <td>${pill}</td>
+          <td class="mono" style="font-size:12px;color:var(--fg-secondary);">${u.messages_count ?? 0} tin · ${u.posts_count ?? 0} bài</td>
           <td>${controls}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="4" style="color:var(--color-text-secondary);">Không tìm thấy thành viên phù hợp.</td></tr>';
+      }).join('') || '<tr><td colspan="5" style="color:var(--fg-secondary);">Không tìm thấy tài khoản nào phù hợp.</td></tr>';
+    }
+
+    function renderMessagesTable() {
+      const q = (document.getElementById('msgSearchInput')?.value || '').trim().toLowerCase();
+      const list = cachedMessages.filter(m => !q
+        || String(m.content || '').toLowerCase().includes(q)
+        || String(m.chat_name || '').toLowerCase().includes(q)
+        || String(m.sender_name || '').toLowerCase().includes(q));
+
+      document.getElementById('messagesBody').innerHTML = list.map(m => `<tr>
+        <td><strong>${esc(m.sender_name)}</strong><div class="mono" style="font-size:11px;color:var(--fg-secondary);">@${esc(m.sender_username)}</div></td>
+        <td><span class="status-pill muted">${esc(m.chat_name)}</span><div style="font-size:11px;color:var(--fg-muted);margin-top:3px;">${fmtTime(m.created_at)}</div></td>
+        <td style="max-width:440px;">${esc(m.content)}${m.image_url ? ` <a href="${esc(m.image_url)}" target="_blank" style="color:#60a5fa;font-weight:700;">[Ảnh]</a>` : ''}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteMessage('${esc(m.id)}')">Xoá tin</button></td>
+      </tr>`).join('') || '<tr><td colspan="4" style="color:var(--fg-secondary);">Chưa có tin nhắn nào.</td></tr>';
     }
 
     function openCreateUserModal() {
       document.getElementById('cuMsg').className = 'alert';
       document.getElementById('createUserModal').classList.remove('hidden');
+    }
+
+    function openEditUserModal(uid) {
+      const u = cachedUsers.find(x => x.id === uid);
+      if (!u) return;
+      const phone = u.phone || (String(u.email || '').endsWith('@phone.superapp.vn') ? String(u.email).replace('@phone.superapp.vn', '') : '');
+      document.getElementById('euUserId').value = u.id;
+      document.getElementById('euName').value = u.display_name || '';
+      document.getElementById('euUsername').value = u.username || '';
+      document.getElementById('euPhone').value = phone;
+      document.getElementById('euStatus').value = u.status_text || '';
+      document.getElementById('euBio').value = u.bio || '';
+      document.getElementById('euMsg').className = 'alert';
+      document.getElementById('editUserModal').classList.remove('hidden');
     }
 
     function openResetPassModal(uid, uname) {
@@ -997,6 +1428,11 @@
       document.getElementById('rpNewPass').value = '';
       document.getElementById('rpMsg').className = 'alert';
       document.getElementById('resetPassModal').classList.remove('hidden');
+    }
+
+    function openCreateGroupModal() {
+      document.getElementById('cgMsg').className = 'alert';
+      document.getElementById('createGroupModal').classList.remove('hidden');
     }
 
     function closeModal(id) {
@@ -1011,16 +1447,30 @@
           phone: document.getElementById('cuPhone').value,
           password: document.getElementById('cuPass').value
         });
-        document.getElementById('cuName').value = '';
-        document.getElementById('cuUsername').value = '';
-        document.getElementById('cuPhone').value = '';
-        document.getElementById('cuPass').value = '';
+        ['cuName', 'cuUsername', 'cuPhone', 'cuPass'].forEach(id => document.getElementById(id).value = '');
         closeModal('createUserModal');
         showAlert('userActionMsg', true, res.message);
-        await loadDashboard();
-        await loadPublicStats();
+        await refreshAll();
       } catch (err) {
         showAlert('cuMsg', false, err.message);
+      }
+    }
+
+    async function submitEditUser() {
+      try {
+        const res = await apiCall('/admin/users/edit', 'POST', {
+          user_id: document.getElementById('euUserId').value,
+          display_name: document.getElementById('euName').value,
+          username: document.getElementById('euUsername').value,
+          phone: document.getElementById('euPhone').value,
+          status_text: document.getElementById('euStatus').value,
+          bio: document.getElementById('euBio').value
+        });
+        closeModal('editUserModal');
+        showAlert('userActionMsg', true, res.message);
+        await loadDashboard();
+      } catch (err) {
+        showAlert('euMsg', false, err.message);
       }
     }
 
@@ -1037,6 +1487,23 @@
       }
     }
 
+    async function submitCreateGroup() {
+      try {
+        const res = await apiCall('/admin/groups/create', 'POST', {
+          name: document.getElementById('cgName').value,
+          description: document.getElementById('cgDesc').value,
+          is_voice_squad: document.getElementById('cgVoice').checked
+        });
+        document.getElementById('cgName').value = '';
+        document.getElementById('cgDesc').value = '';
+        closeModal('createGroupModal');
+        showAlert('groupActionMsg', true, res.message);
+        await refreshAll();
+      } catch (err) {
+        showAlert('cgMsg', false, err.message);
+      }
+    }
+
     async function toggleBanUser(uid) {
       try {
         const res = await apiCall('/admin/users/toggle-ban', 'POST', { user_id: uid });
@@ -1044,6 +1511,69 @@
         await loadDashboard();
       } catch (err) {
         showAlert('userActionMsg', false, err.message);
+      }
+    }
+
+    async function deleteUser(uid) {
+      if (!confirm('Xoá vĩnh viễn tài khoản này khỏi hệ thống?')) return;
+      try {
+        await apiCall('/admin/users/delete', 'POST', { user_id: uid });
+        showAlert('userActionMsg', true, 'Đã xoá tài khoản thành công.');
+        await refreshAll();
+      } catch (err) {
+        showAlert('userActionMsg', false, err.message);
+      }
+    }
+
+    async function deleteGroup(cid) {
+      if (!confirm('Xoá nhóm chat và toàn bộ tin nhắn bên trong?')) return;
+      try {
+        await apiCall('/admin/groups/delete', 'POST', { chat_id: cid });
+        showAlert('groupActionMsg', true, 'Đã xoá nhóm chat.');
+        await refreshAll();
+      } catch (err) {
+        showAlert('groupActionMsg', false, err.message);
+      }
+    }
+
+    async function deleteMessage(mid) {
+      if (!confirm('Xoá tin nhắn này?')) return;
+      try {
+        await apiCall('/admin/messages/delete', 'POST', { message_id: mid });
+        await refreshAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deletePost(pid) {
+      if (!confirm('Xoá bài đăng này khỏi Bảng tin?')) return;
+      try {
+        await apiCall('/admin/posts/delete', 'POST', { post_id: pid });
+        await refreshAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteTikTokComment(cid) {
+      if (!confirm('Xoá bình luận TikTok này?')) return;
+      try {
+        await apiCall('/admin/tiktok-comments/delete', 'POST', { comment_id: cid });
+        await loadDashboard();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function clearTikTokCache() {
+      try {
+        const res = await apiCall('/admin/clear-tiktok-cache', 'POST', {});
+        showAlert('tiktokActionMsg', true, res.message);
+        showAlert('quickActionMsg', true, res.message);
+      } catch (err) {
+        showAlert('tiktokActionMsg', false, err.message);
+        showAlert('quickActionMsg', false, err.message);
       }
     }
 
@@ -1055,87 +1585,50 @@
         });
         document.getElementById('bcContent').value = '';
         showAlert('bcMsg', true, res.message);
-        await loadDashboard();
+        await refreshAll();
       } catch (err) {
         showAlert('bcMsg', false, err.message);
       }
     }
 
-    async function saveSettings() {
+    async function saveRemoteSettings() {
+      try {
+        const res = await apiCall('/admin/settings', 'POST', {
+          allow_registration: document.getElementById('cfgAllowReg').checked,
+          maintenance_mode: document.getElementById('cfgMaintMode').checked,
+          maintenance_message: document.getElementById('cfgMaintMsg').value,
+          app_version: document.getElementById('cfgAppVer').value,
+          apk_url: document.getElementById('cfgApkUrl').value,
+          ipa_url: document.getElementById('cfgIpaUrl').value
+        });
+        showAlert('cfgMsg', true, res.message);
+        await refreshAll();
+      } catch (err) {
+        showAlert('cfgMsg', false, err.message);
+      }
+    }
+
+    async function saveAdminPassword() {
       try {
         const res = await apiCall('/admin/settings', 'POST', {
           new_admin_password: document.getElementById('cfgNewAdminPass').value
         });
         document.getElementById('cfgNewAdminPass').value = '';
-        showAlert('cfgMsg', true, res.message);
+        showAlert('passMsg', true, res.message);
       } catch (err) {
-        showAlert('cfgMsg', false, err.message);
+        showAlert('passMsg', false, err.message);
       }
     }
 
-    async function clearTikTokCache() {
-      try {
-        const res = await apiCall('/admin/clear-tiktok-cache', 'POST', {});
-        showAlert('cfgMsg', true, res.message);
-        showAlert('userActionMsg', true, res.message);
-      } catch (err) {
-        showAlert('cfgMsg', false, err.message);
-      }
-    }
-
-    async function deleteUser(id) {
-      if (!confirm('Xoá vĩnh viễn tài khoản này?')) return;
-      try {
-        await apiCall('/admin/users/delete', 'POST', { user_id: id });
+    // Boot
+    (async function init() {
+      await loadPublicStatus();
+      if (adminToken) {
         await loadDashboard();
-        await loadPublicStats();
-      } catch (err) {
-        showAlert('userActionMsg', false, err.message);
+      } else {
+        updateAuthUI(false);
       }
-    }
-
-    async function deleteGroup(id) {
-      if (!confirm('Xoá nhóm chat này?')) return;
-      try {
-        await apiCall('/admin/groups/delete', 'POST', { chat_id: id });
-        await loadDashboard();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    async function deletePost(id) {
-      if (!confirm('Xoá bài đăng này?')) return;
-      try {
-        await apiCall('/admin/posts/delete', 'POST', { post_id: id });
-        await loadDashboard();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    async function deleteTikTokComment(id) {
-      if (!confirm('Xoá bình luận TikTok này?')) return;
-      try {
-        await apiCall('/admin/tiktok-comments/delete', 'POST', { comment_id: id });
-        await loadDashboard();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    function switchAdminTab(name, btn) {
-      document.querySelectorAll('.side-nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      ['users', 'broadcast', 'groups', 'posts', 'tiktok', 'settings'].forEach(t => {
-        document.getElementById('adm-' + t).classList.toggle('hidden', t !== name);
-      });
-    }
-
-    if (window.location.hash === '#admin') {
-      openAdminConsole();
-    }
-    loadPublicStats();
+    })();
   </script>
 </body>
 </html>
