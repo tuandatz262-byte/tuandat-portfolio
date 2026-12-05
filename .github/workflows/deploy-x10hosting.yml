@@ -1,4 +1,4 @@
-# SuperApp VN Web & API v2.5 Official — Smart DirectAdmin Deploy & Live E2E Verification (nexusaivn.site)
+# SuperApp VN Web & API v2.5 Official — Smart DirectAdmin FTPS Deploy & Live Verification (nexusaivn.site)
 name: Auto Deploy SuperApp Admin & API to x10Hosting (FTP)
 
 on:
@@ -18,105 +18,147 @@ jobs:
           php -l superapp-api/index.php
           php -l superapp-api/config.sample.php
 
-      - name: Install lftp & Discover DirectAdmin Webroot on x10Hosting
-        id: deploy
+      - name: Auto-Discover DirectAdmin Webroot, Upload via FTPS & Verify Live nexusaivn.site
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_DIR: ${{ secrets.FTP_DIR }}
         run: |
-          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
-            echo "::error::Missing FTP_SERVER, FTP_USERNAME, or FTP_PASSWORD in Repository Secrets."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import ftplib, os, re, socket, ssl, sys, time, urllib.request
 
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null
+          raw_host = os.environ.get("FTP_SERVER", "").strip()
+          user = os.environ.get("FTP_USERNAME", "").strip()
+          pw = os.environ.get("FTP_PASSWORD", "").strip()
+          explicit_dir = os.environ.get("FTP_DIR", "").strip()
 
-          CLEAN_HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
-          echo "::add-mask::$CLEAN_HOST"
-          if ! getent hosts "$CLEAN_HOST" >/dev/null 2>&1; then
-            STRIPPED_FTP=$(printf '%s' "$CLEAN_HOST" | sed -E 's#^ftp\.##')
-            if [ -n "$STRIPPED_FTP" ] && getent hosts "$STRIPPED_FTP" >/dev/null 2>&1; then
-              echo "::add-mask::$STRIPPED_FTP"
-              CLEAN_HOST="$STRIPPED_FTP"
-            elif getent hosts "nexusaivn.site" >/dev/null 2>&1; then
-              CLEAN_HOST="nexusaivn.site"
-            fi
-          fi
+          if not raw_host or not user or not pw:
+              print("::error::Missing FTP_SERVER, FTP_USERNAME, or FTP_PASSWORD secrets.")
+              sys.exit(1)
 
-          cat > /tmp/lftp_rc <<'EOF'
-          set ftp:ssl-allow yes
-          set ftp:ssl-force false
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate no
-          set net:max-retries 2
-          set net:timeout 15
-          set ftp:passive-mode on
-          EOF
+          host = re.sub(r"^[a-zA-Z]+://", "", raw_host).split("/")[0].split(":")[0].strip()
+          print(f"::add-mask::{host}")
+          candidates = [host]
+          if host.startswith("ftp."):
+              candidates.append(host[4:])
+          candidates.append("nexusaivn.site")
 
-          run_lftp() {
-            lftp -f <(cat /tmp/lftp_rc; echo "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$CLEAN_HOST\""; echo "$1")
-          }
+          resolved_host = None
+          for h in candidates:
+              try:
+                  socket.gethostbyname(h)
+                  resolved_host = h
+                  print(f"::add-mask::{h}")
+                  break
+              except Exception:
+                  continue
+          if not resolved_host:
+              print("::error::Could not resolve FTP_SERVER hostname via DNS.")
+              sys.exit(1)
 
-          ROOT_LIST=$(run_lftp "cls -1" 2>/dev/null || true)
-          DOMAINS_LIST=$(run_lftp "cls -1 domains/nexusaivn.site" 2>/dev/null || true)
+          ctx = ssl._create_unverified_context()
+          ftps = ftplib.FTP_TLS(context=ctx, timeout=25)
+          ftps.connect(resolved_host, 21)
+          ftps.login(user, pw)
+          ftps.prot_p()
+          ftps.set_pasv(True)
 
-          TARGETS=()
-          if [ -n "$FTP_DIR" ]; then
-            TARGETS+=("$FTP_DIR")
-          else
-            if printf '%s\n' "$DOMAINS_LIST" | grep -qx "public_html" || printf '%s\n' "$DOMAINS_LIST" | grep -qx "public_html/"; then
-              TARGETS+=("domains/nexusaivn.site/public_html")
-            fi
-            if printf '%s\n' "$ROOT_LIST" | grep -Eqx "domains/?|imap/?|Maildir/?|backups/?"; then
-              if printf '%s\n' "$ROOT_LIST" | grep -Eqx "public_html/?"; then
-                TARGETS+=("public_html")
-              fi
-            else
-              # FTP user is chrooted directly inside the domain folder or inside public_html itself!
-              if printf '%s\n' "$ROOT_LIST" | grep -Eqx "private_html/?"; then
-                TARGETS+=("public_html")
-              else
-                TARGETS+=(".")
-              fi
-            fi
-          fi
+          def list_names(path="."):
+              try:
+                  items = ftps.nlst(path)
+                  return [os.path.basename(x.rstrip("/")) for x in items if os.path.basename(x.rstrip("/")) not in ("", ".", "..")]
+              except Exception:
+                  return []
 
-          if [ "${#TARGETS[@]}" -eq 0 ]; then
-            TARGETS+=(".")
-          fi
+          def dir_exists(path):
+              cur = ftps.pwd()
+              try:
+                  ftps.cwd(path)
+                  ftps.cwd(cur)
+                  return True
+              except Exception:
+                  return False
 
-          SYNC_DIRS=""
-          for T in "${TARGETS[@]}"; do
-            SYNC_DIRS="$SYNC_DIRS [$T]"
-            run_lftp "
-              rm -f \"$T/index.php\" \"$T/default.html\" \"$T/index.htm\" 2>/dev/null || true;
-              mirror -R --only-newer=false --parallel=3 \
-                --exclude-glob .git* \
-                --exclude-glob .github* \
-                --exclude README.md \
-                --exclude superapp-api/config.php \
-                --exclude-glob superapp-api/data* \
-                --exclude-glob superapp-api/uploads* \
-                --exclude-glob superapp-api/cache* \
-                ./ \"$T\"
-            "
-          done
-          echo "::notice::Uploaded SuperApp Command Center v2.5 to x10Hosting target(s):$SYNC_DIRS"
+          def ensure_dir(path):
+              cur = ftps.pwd()
+              for part in [p for p in path.strip("/").split("/") if p and p != "."]:
+                  try:
+                      ftps.cwd(part)
+                  except Exception:
+                      ftps.mkd(part)
+                      ftps.cwd(part)
+              ftps.cwd(cur)
 
-      - name: Verify Live https://nexusaivn.site & PHP API Over Internet
-        run: |
-          sleep 2
-          TS=$(date +%s)
-          HTML_CODE=$(curl -sL -o /tmp/live_home.html -w "%{http_code}" "https://nexusaivn.site/?v=$TS" || echo "000")
-          API_CODE=$(curl -sL -o /tmp/live_api.json -w "%{http_code}" "https://nexusaivn.site/superapp-api/index.php?route=/health&v=$TS" || echo "000")
-          HEAD_SNIP=$(head -c 160 /tmp/live_home.html | tr '\n\r' '  ')
-          API_SNIP=$(head -c 220 /tmp/live_api.json | tr '\n\r' '  ')
+          root_entries = list_names(".")
+          targets = []
+          if explicit_dir:
+              targets.append(explicit_dir.strip("/"))
+          else:
+              if dir_exists("domains/nexusaivn.site/public_html"):
+                  targets.append("domains/nexusaivn.site/public_html")
+              if dir_exists("nexusaivn.site/public_html"):
+                  targets.append("nexusaivn.site/public_html")
+              if any(k in root_entries for k in ("domains", "imap", "Maildir", "backups", "private_html")):
+                  if dir_exists("public_html"):
+                      targets.append("public_html")
+              if not targets:
+                  # FTP user is already chrooted inside the domain's public_html!
+                  targets.append(".")
 
-          if [ "$HTML_CODE" = "200" ] && grep -q "Command Center" /tmp/live_home.html && [ "$API_CODE" = "200" ] && grep -q '"ok":true' /tmp/live_api.json; then
-            echo "::notice::LIVE VERIFIED OK! Home HTTP=$HTML_CODE (Command Center live) | API HTTP=$API_CODE ($API_SNIP)"
-          else
-            echo "::error::LIVE CHECK FAILED! Home HTTP=$HTML_CODE ($HEAD_SNIP) | API HTTP=$API_CODE ($API_SNIP)"
-            exit 1
-          fi
+          files_to_upload = [
+              ("index.html", "index.html"),
+              (".htaccess", ".htaccess"),
+              ("superapp-api/.htaccess", "superapp-api/.htaccess"),
+              ("superapp-api/index.php", "superapp-api/index.php"),
+              ("superapp-api/config.sample.php", "superapp-api/config.sample.php"),
+          ]
+
+          base_pwd = ftps.pwd()
+          for target in targets:
+              ftps.cwd(base_pwd)
+              if target not in ("", "."):
+                  ensure_dir(target)
+                  ftps.cwd(target)
+              # Remove any default DirectAdmin/x10 placeholder that shadows index.html (never touches superapp-api/)
+              for stale in ("index.php", "default.html", "index.htm", "index.shtml"):
+                  try:
+                      ftps.delete(stale)
+                  except Exception:
+                      pass
+              ensure_dir("superapp-api")
+              for local_rel, remote_rel in files_to_upload:
+                  if os.path.exists(local_rel):
+                      with open(local_rel, "rb") as f:
+                          ftps.storbinary(f"STOR {remote_rel}", f)
+
+          ftps.quit()
+
+          # Live HTTPS verification against https://nexusaivn.site
+          time.sleep(2)
+          ts = int(time.time())
+          ssl_web = ssl._create_unverified_context()
+
+          def fetch_url(u):
+              req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 SuperAppVerifier/2.5", "Cache-Control": "no-cache"})
+              try:
+                  with urllib.request.urlopen(req, timeout=15, context=ssl_web) as r:
+                      return r.status, r.read().decode("utf-8", "replace")
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode("utf-8", "replace")
+              except Exception as e:
+                  return 0, str(e)
+
+          h_code, h_body = fetch_url(f"https://nexusaivn.site/?cb={ts}")
+          a_code, a_body = fetch_url(f"https://nexusaivn.site/superapp-api/index.php?route=/health&cb={ts}")
+
+          root_summary = ",".join(root_entries[:12])
+          tgt_summary = ",".join(targets)
+          if h_code == 200 and "Command Center" in h_body and a_code == 200 and '"ok":true' in a_body:
+              print(f"::notice::LIVE 100% OK on nexusaivn.site! Targets=[{tgt_summary}] RootEntries=[{root_summary}] Home={h_code} API={a_code} ({a_body[:180]})")
+          else:
+              snip = re.sub(r"\s+", " ", h_body[:180])
+              asnp = re.sub(r"\s+", " ", a_body[:180])
+              print(f"::error::LIVE VERIFY MISMATCH! Targets=[{tgt_summary}] RootEntries=[{root_summary}] Home={h_code}({snip}) API={a_code}({asnp})")
+              sys.exit(1)
+          PY
