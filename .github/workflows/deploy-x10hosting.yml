@@ -113,8 +113,8 @@ jobs:
               ("superapp-api/index.php", "superapp-api/index.php"),
               ("superapp-api/config.sample.php", "superapp-api/config.sample.php"),
               ("downloads/.htaccess", "downloads/.htaccess"),
-              ("downloads/SuperApp-VN-Android-v2.8.0.apk", "downloads/SuperApp-VN-Android-v2.8.0.apk"),
-              ("downloads/SuperApp-VN-v2.8.0.ipa", "downloads/SuperApp-VN-v2.8.0.ipa"),
+              ("downloads/SuperApp-VN-Android-v2.9.0.apk", "downloads/SuperApp-VN-Android-v2.9.0.apk"),
+              ("downloads/SuperApp-VN-v2.9.0.ipa", "downloads/SuperApp-VN-v2.9.0.ipa"),
               ("downloads/SuperApp-Unsigned.ipa", "downloads/SuperApp-Unsigned.ipa"),
           ]
 
@@ -145,7 +145,7 @@ jobs:
           ssl_web = ssl._create_unverified_context()
 
           def fetch_url(u, method="GET"):
-              req = urllib.request.Request(u, method=method, headers={"User-Agent": "Mozilla/5.0 SuperAppVerifier/2.6", "Cache-Control": "no-cache"})
+              req = urllib.request.Request(u, method=method, headers={"User-Agent": "Mozilla/5.0 SuperAppVerifier/2.9", "Cache-Control": "no-cache"})
               try:
                   with urllib.request.urlopen(req, timeout=20, context=ssl_web) as r:
                       body = "" if method == "HEAD" else r.read().decode("utf-8", "replace")
@@ -157,8 +157,8 @@ jobs:
 
           h_code, h_body, _ = fetch_url(f"https://nexusaivn.site/?cb={ts}")
           a_code, a_body, _ = fetch_url(f"https://nexusaivn.site/superapp-api/index.php?route=/health&cb={ts}")
-          apk_code, _, apk_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-Android-v2.8.0.apk", "HEAD")
-          ipa_code, _, ipa_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-v2.8.0.ipa", "HEAD")
+          apk_code, _, apk_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-Android-v2.9.0.apk", "HEAD")
+          ipa_code, _, ipa_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-v2.9.0.ipa", "HEAD")
 
           root_summary = ",".join(root_entries[:12])
           tgt_summary = ",".join(targets)
