@@ -1,5 +1,5 @@
 .DS_Store
-superapp-api/config.php
-superapp-api/data/
-superapp-api/uploads/
-superapp-api/cache/
+.superpowers/
+api/config.php
+api/storage/
+api/uploads/
