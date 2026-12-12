@@ -1,365 +1,384 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NEXUSBLX.SITE — Shop Robux Chính Hãng · Cày Thuê Blox Fruits · Kho Acc Tự Động</title>
-  <meta name="description" content="NexusBlx — Shop Robux 120H tự tính thuế 30%, Cày thuê Blox Fruits bảo mật AES-256 có ảnh bằng chứng, Kho Acc & Key giao tự động 1s, thông báo duyệt đơn tức thì qua App iPhone." />
+  <meta name="description" content="NexusBlx — Shop Robux 120H tự tính thuế 30%, Cày thuê Blox Fruits bảo mật AES-256 có ảnh bằng chứng, Kho Acc & Key giao tự động 1s, nạp tiền VietQR tự động." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* ui-ux-pro-max Gaming Marketplace Design System Tokens */
+    /* Clean Executive Carbon Slate + Ocean Sky Blue + Robux Emerald (Dark & Light Themes) */
     :root {
-      --color-background: #0F0F23;
-      --color-bg-deep: #090916;
-      --color-card: #1E1C35;
-      --color-card-elevated: #262344;
-      --color-muted: #27273B;
-      --color-primary: #7C3AED;
-      --color-primary-hover: #6D28D9;
-      --color-secondary: #A78BFA;
-      --color-accent: #F43F5E;
-      --color-emerald: #10B981;
-      --color-amber: #F59E0B;
-      --color-cyan: #06B6D4;
-      --color-destructive: #EF4444;
-      --color-foreground: #E2E8F0;
-      --color-heading: #F8FAFC;
-      --color-muted-foreground: #94A3B8;
-      --color-border: #4C1D95;
-      --border-subtle: rgba(167, 139, 250, 0.18);
-      --border-strong: rgba(124, 58, 237, 0.48);
-      --font-heading: 'Chakra Petch', sans-serif;
+      --bg: #0B1120;
+      --bg-elevated: #0E1628;
+      --surface: #131C2E;
+      --surface-2: #1A253B;
+      --surface-hover: #1E2B45;
+      --header-bg: rgba(11, 17, 32, 0.86);
+      --border: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(14, 165, 233, 0.42);
+      --primary: #0EA5E9;
+      --primary-strong: #0284C7;
+      --primary-soft: rgba(14, 165, 233, 0.14);
+      --emerald: #10B981;
+      --emerald-text: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-text: #FBBF24;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --heading: #F8FAFC;
+      --text: #E2E8F0;
+      --muted: #94A3B8;
+      --hero-bg: linear-gradient(135deg, #0F1A2E 0%, #132038 55%, #0E192D 100%);
+      --shadow-card: 0 10px 28px rgba(2, 6, 23, 0.42);
+      --shadow-float: 0 18px 42px rgba(2, 6, 23, 0.62);
+      --font-heading: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
       --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
-      --radius-lg: 18px;
-      --radius-md: 13px;
-      --radius-sm: 9px;
-      --shadow-glow: 0 12px 38px -10px rgba(124, 58, 237, 0.42);
-      --shadow-card: 0 14px 34px rgba(4, 4, 14, 0.55);
+    }
+
+    html[data-theme="light"] {
+      --bg: #F1F5F9;
+      --bg-elevated: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --surface-hover: #EFF6FF;
+      --header-bg: rgba(255, 255, 255, 0.90);
+      --border: #E2E8F0;
+      --border-strong: rgba(2, 132, 199, 0.40);
+      --primary: #0284C7;
+      --primary-strong: #0369A1;
+      --primary-soft: rgba(2, 132, 199, 0.10);
+      --emerald: #059669;
+      --emerald-text: #047857;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #D97706;
+      --amber-text: #B45309;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.10);
+      --heading: #0F172A;
+      --text: #1E293B;
+      --muted: #64748B;
+      --hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 60%, #ECFDF5 100%);
+      --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.05);
+      --shadow-float: 0 18px 42px rgba(15, 23, 42, 0.16);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; background: var(--color-bg-deep); color: var(--color-foreground); }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
     body {
       font-family: var(--font-body);
-      font-size: 15px;
+      font-size: 14.5px;
       line-height: 1.55;
       min-height: 100vh;
-      background:
-        radial-gradient(circle at 14% 8%, rgba(124, 58, 237, 0.22), transparent 36%),
-        radial-gradient(circle at 86% 12%, rgba(244, 63, 94, 0.16), transparent 34%),
-        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.10), transparent 40%),
-        var(--color-background);
+      background: var(--bg);
+      color: var(--text);
       padding-bottom: 84px;
       overflow-x: hidden;
+      transition: background-color 180ms ease, color 180ms ease;
     }
 
     a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
-    :focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     .ic { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: none; flex-shrink: 0; }
     .ic-sm { width: 15px; height: 15px; }
-    .ic-lg { width: 22px; height: 22px; }
+    .ic-lg { width: 21px; height: 21px; }
     .mono { font-family: var(--font-mono); }
     .hidden { display: none !important; }
 
-    /* Top Announcement Ticker */
-    .announce-bar {
-      background: linear-gradient(90deg, rgba(124, 58, 237, 0.26), rgba(244, 63, 94, 0.24), rgba(16, 185, 129, 0.22));
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 8px 16px;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      text-align: center;
-    }
-    .pulse-dot {
-      width: 8px; height: 8px; border-radius: 999px; background: var(--color-emerald);
-      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22); flex-shrink: 0;
-    }
-
-    /* Sticky Glass Header */
+    /* Sticky Clean Header */
     .site-header {
       position: sticky; top: 0; z-index: 60;
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      background: rgba(15, 15, 35, 0.84);
-      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
     }
     .header-inner {
-      max-width: 1320px; margin: 0 auto; padding: 12px 18px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      max-width: 1280px; margin: 0 auto; padding: 11px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 11px; cursor: pointer; }
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .brand-mark {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
       display: grid; place-items: center; color: #fff;
-      box-shadow: var(--shadow-glow);
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
     }
     .brand-name {
-      font-family: var(--font-heading); font-weight: 700; font-size: 20px;
-      letter-spacing: 0.6px; color: var(--color-heading); line-height: 1.1;
+      font-family: var(--font-heading); font-weight: 800; font-size: 18.5px;
+      letter-spacing: -0.3px; color: var(--heading); line-height: 1.1;
     }
-    .brand-tag { font-size: 11.5px; color: var(--color-secondary); font-weight: 600; }
+    .brand-tag { font-size: 11.5px; color: var(--muted); font-weight: 500; }
 
-    .desktop-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .desktop-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .nav-pill {
-      min-height: 40px; padding: 8px 14px; border-radius: 11px;
-      font-weight: 600; font-size: 13.5px; color: var(--color-muted-foreground);
-      display: inline-flex; align-items: center; gap: 7px;
-      transition: background 180ms ease, color 180ms ease, transform 150ms ease;
+      min-height: 38px; padding: 7px 13px; border-radius: 10px;
+      font-weight: 600; font-size: 13.5px; color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 160ms ease, color 160ms ease;
     }
-    .nav-pill:hover { color: var(--color-heading); background: rgba(124, 58, 237, 0.15); }
+    .nav-pill:hover { color: var(--heading); background: var(--primary-soft); }
     .nav-pill.active {
-      color: #fff; background: linear-gradient(135deg, rgba(124, 58, 237, 0.92), rgba(109, 40, 217, 0.85));
-      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.36);
+      color: #fff; background: var(--primary);
     }
     .nav-pill.admin-pill {
-      border: 1px solid rgba(244, 63, 94, 0.5);
-      color: #FDA4AF; background: rgba(244, 63, 94, 0.13);
+      border: 1px solid var(--border-strong);
+      color: var(--primary); background: var(--primary-soft);
     }
     .nav-pill.admin-pill.active {
-      background: linear-gradient(135deg, #F43F5E, #E11D48); color: #fff;
+      background: var(--primary-strong); color: #fff;
     }
 
-    .header-actions { display: flex; align-items: center; gap: 9px; }
+    .header-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: inline-grid; place-items: center;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); transition: color 150ms ease, border-color 150ms ease;
+    }
+    .icon-btn:hover { color: var(--heading); border-color: var(--primary); }
+
     .wallet-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(16, 185, 129, 0.13); border: 1px solid rgba(16, 185, 129, 0.36);
-      padding: 7px 13px; border-radius: 11px; font-weight: 700; color: #34D399; font-size: 13.5px;
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.32);
+      padding: 7px 12px; border-radius: 10px; font-weight: 700; color: var(--emerald-text); font-size: 13px;
     }
 
     /* Buttons */
     .btn {
-      min-height: 44px; padding: 10px 16px; border-radius: 12px;
-      font-weight: 700; font-size: 14px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      transition: transform 140ms ease, opacity 160ms ease, box-shadow 180ms ease;
+      min-height: 42px; padding: 9px 16px; border-radius: 11px;
+      font-weight: 700; font-size: 13.5px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 160ms ease, opacity 150ms ease, border-color 160ms ease;
     }
     .btn:active { opacity: 0.88; }
-    .btn-sm { min-height: 38px; padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 9px; }
     .btn-primary {
-      background: linear-gradient(135deg, var(--color-primary), #9333EA);
-      color: #fff; box-shadow: var(--shadow-glow);
+      background: var(--primary); color: #fff;
     }
-    .btn-primary:hover { background: linear-gradient(135deg, #8B5CF6, var(--color-primary)); }
-    .btn-accent {
-      background: linear-gradient(135deg, var(--color-accent), #E11D48);
-      color: #fff; box-shadow: 0 10px 26px -8px rgba(244, 63, 94, 0.5);
-    }
+    .btn-primary:hover { background: var(--primary-strong); }
     .btn-emerald {
-      background: linear-gradient(135deg, var(--color-emerald), #059669);
-      color: #031B14; font-weight: 800;
+      background: var(--emerald); color: #fff; font-weight: 700;
     }
+    .btn-emerald:hover { filter: brightness(0.95); }
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle);
-      color: var(--color-foreground);
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--heading);
     }
-    .btn-ghost:hover { border-color: var(--color-secondary); background: rgba(124, 58, 237, 0.14); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #FCA5A5; }
+    .btn-ghost:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .btn-danger { background: var(--danger-soft); border: 1px solid rgba(239, 68, 68, 0.35); color: var(--danger); }
     .btn-block { width: 100%; }
 
     /* Layout Container */
-    .container { max-width: 1320px; margin: 0 auto; padding: 22px 18px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 22px 18px; }
     .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 
-    /* Cards & Badges */
+    /* Clean Cards & Badges */
     .card {
-      background: linear-gradient(180deg, rgba(30, 28, 53, 0.94), rgba(22, 20, 42, 0.96));
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
       padding: 20px;
       box-shadow: var(--shadow-card);
     }
-    .card-glow { border-color: var(--border-strong); }
+    .card-highlight { border-color: var(--border-strong); }
     .section-head {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
     }
     .section-title {
-      font-family: var(--font-heading); font-size: 21px; font-weight: 700;
-      color: var(--color-heading); display: flex; align-items: center; gap: 9px;
+      font-family: var(--font-heading); font-size: 19px; font-weight: 700;
+      color: var(--heading); display: flex; align-items: center; gap: 8px;
     }
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
-      background: rgba(124, 58, 237, 0.22); color: #DDD6FE; border: 1px solid rgba(167, 139, 250, 0.32);
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--primary-soft); color: var(--primary); border: 1px solid rgba(14, 165, 233, 0.25);
     }
-    .badge-hot { background: rgba(244, 63, 94, 0.2); color: #FDA4AF; border-color: rgba(244, 63, 94, 0.4); }
-    .badge-green { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; border-color: rgba(16, 185, 129, 0.38); }
-    .badge-amber { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border-color: rgba(245, 158, 11, 0.38); }
+    .badge-green { background: var(--emerald-soft); color: var(--emerald-text); border-color: rgba(16, 185, 129, 0.28); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber-text); border-color: rgba(245, 158, 11, 0.28); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.28); }
 
     /* Hero Showcase */
     .hero {
-      position: relative; overflow: hidden;
-      border-radius: 22px; padding: 28px;
-      background:
-        radial-gradient(circle at 85% 20%, rgba(244, 63, 94, 0.28), transparent 45%),
-        radial-gradient(circle at 15% 80%, rgba(16, 185, 129, 0.20), transparent 45%),
-        linear-gradient(135deg, #1B1638 0%, #121129 60%, #191332 100%);
-      border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow-glow);
-      margin-bottom: 22px;
+      border-radius: 18px; padding: 26px;
+      background: var(--hero-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 24px;
     }
     .hero-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: center; }
     .hero h1 {
-      font-family: var(--font-heading); font-size: clamp(26px, 3.4vw, 38px);
-      line-height: 1.15; color: #fff; margin: 10px 0 12px;
+      font-family: var(--font-heading); font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.2; color: var(--heading); margin: 10px 0; font-weight: 800; letter-spacing: -0.4px;
     }
-    .hero h1 span {
-      background: linear-gradient(90deg, #C4B5FD, #F43F5E, #34D399);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero-desc { color: var(--color-foreground); font-size: 15px; max-width: 600px; margin-bottom: 18px; }
+    .hero h1 span { color: var(--primary); }
+    .hero-desc { color: var(--muted); font-size: 14.5px; max-width: 590px; margin-bottom: 18px; }
     .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
-    .hero-stats {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px;
-    }
+    .hero-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .stat-tile {
-      background: rgba(15, 15, 35, 0.68); border: 1px solid var(--border-subtle);
-      border-radius: 14px; padding: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 13px 14px;
     }
-    .stat-val { font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: #fff; }
-    .stat-lbl { font-size: 12px; color: var(--color-muted-foreground); margin-top: 2px; }
+    .stat-val { font-family: var(--font-heading); font-size: 20px; font-weight: 800; color: var(--heading); }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
     /* Product & Package Cards */
     .pkg-card {
-      background: rgba(38, 35, 68, 0.62);
-      border: 1px solid var(--border-subtle);
-      border-radius: 15px; padding: 16px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-      transition: border-color 180ms ease, background 180ms ease;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 15px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+      transition: border-color 160ms ease, background 160ms ease;
     }
     .pkg-card:hover, .pkg-card.selected {
-      border-color: var(--color-primary);
-      background: rgba(124, 58, 237, 0.16);
+      border-color: var(--primary);
+      background: var(--surface-hover);
     }
-    .pkg-title { font-weight: 700; color: var(--color-heading); font-size: 15px; line-height: 1.35; }
-    .pkg-sub { font-size: 12.5px; color: var(--color-muted-foreground); margin-top: 4px; }
+    .pkg-title { font-weight: 700; color: var(--heading); font-size: 14.5px; line-height: 1.38; }
+    .pkg-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
     .pkg-req {
-      font-size: 12px; color: #FCD34D; background: rgba(245, 158, 11, 0.11);
-      border: 1px solid rgba(245, 158, 11, 0.25); padding: 6px 9px; border-radius: 8px;
+      font-size: 12px; color: var(--amber-text); background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.22); padding: 6px 9px; border-radius: 8px;
     }
-    .pkg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); }
-    .price-tag { font-family: var(--font-mono); font-size: 17px; font-weight: 700; color: #34D399; }
+    .pkg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .price-tag { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--emerald-text); }
 
     /* Forms */
     .field { margin-bottom: 13px; }
-    .label { display: block; font-size: 12.5px; font-weight: 700; color: #CBD5E1; margin-bottom: 6px; }
+    .label { display: block; font-size: 12.5px; font-weight: 600; color: var(--heading); margin-bottom: 6px; }
     .input, .select, .textarea {
-      width: 100%; min-height: 44px; padding: 10px 13px;
-      background: rgba(9, 9, 22, 0.78);
-      border: 1px solid var(--border-subtle);
-      border-radius: 11px; color: var(--color-heading);
+      width: 100%; min-height: 42px; padding: 9px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px; color: var(--heading);
       transition: border-color 150ms ease;
     }
-    .input:focus, .select:focus, .textarea:focus { border-color: var(--color-primary); outline: none; }
-    .textarea { min-height: 84px; resize: vertical; }
-    .hint { font-size: 12px; color: var(--color-muted-foreground); margin-top: 4px; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); outline: none; }
+    .textarea { min-height: 82px; resize: vertical; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
     /* Filter Chips */
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
     .chip {
-      min-height: 36px; padding: 6px 13px; border-radius: 999px;
-      font-size: 13px; font-weight: 600;
-      background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle);
-      color: var(--color-muted-foreground);
+      min-height: 35px; padding: 6px 13px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); transition: all 150ms ease;
     }
-    .chip.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .chip:hover { color: var(--heading); }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* Roblox Profile Box & Invoice Summary */
+    /* Roblox Profile & Invoice */
     .rbx-profile {
       display: flex; align-items: center; gap: 12px;
-      padding: 12px; border-radius: 13px;
-      background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 11px; border-radius: 12px;
+      background: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.30);
       margin-top: 10px;
     }
     .rbx-avatar {
-      width: 52px; height: 52px; border-radius: 999px;
-      background: var(--color-muted); object-fit: cover; border: 2px solid var(--color-emerald);
+      width: 48px; height: 48px; border-radius: 999px;
+      background: var(--surface-2); object-fit: cover; border: 2px solid var(--emerald);
     }
     .invoice-box {
-      background: rgba(9, 9, 22, 0.72); border: 1px solid var(--border-strong);
-      border-radius: 15px; padding: 16px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 13px; padding: 15px;
     }
-    .inv-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13.5px; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    .inv-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13.5px; border-bottom: 1px dashed var(--border); }
     .inv-row:last-child { border-bottom: none; }
-    .inv-total { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #34D399; }
+    .inv-total { font-family: var(--font-mono); font-size: 21px; font-weight: 800; color: var(--emerald-text); }
 
-    /* Tables & Lists */
+    /* Tables */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
-    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-muted-foreground); }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
 
-    /* Status Pills */
-    .st-pending { background: rgba(245, 158, 11, 0.18); color: #FCD34D; }
-    .st-processing { background: rgba(6, 182, 212, 0.20); color: #67E8F9; }
-    .st-completed, .st-approved { background: rgba(16, 185, 129, 0.20); color: #6EE7B7; }
-    .st-cancelled, .st-rejected { background: rgba(239, 68, 68, 0.20); color: #FCA5A5; }
+    /* Status Badges */
+    .st-pending { background: var(--amber-soft); color: var(--amber-text); }
+    .st-processing { background: var(--primary-soft); color: var(--primary); }
+    .st-completed, .st-approved { background: var(--emerald-soft); color: var(--emerald-text); }
+    .st-cancelled, .st-rejected { background: var(--danger-soft); color: var(--danger); }
 
     /* VietQR Box */
     .qr-card {
-      background: #fff; color: #0F172A; border-radius: 16px; padding: 14px;
-      max-width: 280px; margin: 0 auto; text-align: center;
+      background: #fff; color: #0F172A; border-radius: 14px; padding: 12px;
+      max-width: 260px; margin: 0 auto; text-align: center; border: 1px solid var(--border);
     }
-    .qr-card img { width: 100%; height: auto; border-radius: 10px; display: block; }
+    .qr-card img { width: 100%; height: auto; border-radius: 8px; display: block; }
 
-    /* Chat Box */
+    /* Chat */
     .chat-messages {
-      max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
-      padding: 12px; background: rgba(9, 9, 22, 0.65); border-radius: 13px; border: 1px solid var(--border-subtle);
+      max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 12px; background: var(--bg-elevated); border-radius: 12px; border: 1px solid var(--border);
       margin-bottom: 12px;
     }
-    .msg-bubble { max-width: 82%; padding: 10px 13px; border-radius: 13px; font-size: 13.5px; }
-    .msg-user { align-self: flex-end; background: var(--color-primary); color: #fff; }
-    .msg-admin { align-self: flex-start; background: var(--color-card-elevated); border: 1px solid var(--border-subtle); }
+    .msg-bubble { max-width: 82%; padding: 9px 13px; border-radius: 12px; font-size: 13.5px; }
+    .msg-user { align-self: flex-end; background: var(--primary); color: #fff; }
+    .msg-admin { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); color: var(--heading); }
 
-    /* Modals & Toast */
+    /* Modals, Toasts & Floating Live Pill */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 100;
-      background: rgba(5, 5, 15, 0.82); backdrop-filter: blur(8px);
+      background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px);
       display: grid; place-items: center; padding: 16px;
     }
     .modal {
-      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
-      background: var(--color-card); border: 1px solid var(--border-strong);
-      border-radius: 20px; padding: 22px; box-shadow: var(--shadow-glow);
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 18px; padding: 22px; box-shadow: var(--shadow-float);
     }
     .toast-stack {
-      position: fixed; top: 76px; right: 16px; z-index: 120;
-      display: flex; flex-direction: column; gap: 8px; max-width: 360px;
+      position: fixed; top: 72px; right: 16px; z-index: 120;
+      display: flex; flex-direction: column; gap: 8px; max-width: 350px;
     }
     .toast {
-      padding: 12px 15px; border-radius: 13px; font-size: 13.5px; font-weight: 600;
-      background: #191730; border: 1px solid var(--color-primary); color: #fff;
-      box-shadow: var(--shadow-card);
+      padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--primary); color: var(--heading);
+      box-shadow: var(--shadow-float);
     }
-    .toast.err { border-color: var(--color-destructive); color: #FECACA; }
-    .toast.ok { border-color: var(--color-emerald); color: #A7F3D0; }
+    .toast.err { border-color: var(--danger); color: var(--danger); }
+    .toast.ok { border-color: var(--emerald); }
+
+    /* Floating Live Order Toast (Bottom-Left Non-Intrusive Social Proof) */
+    .floating-live-pill {
+      position: fixed; left: 16px; bottom: 20px; z-index: 65;
+      max-width: 330px; padding: 10px 13px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 13px; box-shadow: var(--shadow-float);
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12.5px; transition: opacity 260ms ease, transform 260ms ease;
+    }
+    .floating-live-pill.hide-float { opacity: 0; pointer-events: none; transform: translateY(10px); }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 999px; background: var(--emerald);
+      box-shadow: 0 0 0 4px var(--emerald-soft); flex-shrink: 0;
+    }
 
     /* Mobile Bottom Tab Bar */
     .mobile-bottom-nav {
       display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 70;
-      background: rgba(12, 12, 28, 0.95); backdrop-filter: blur(16px);
-      border-top: 1px solid var(--border-subtle);
+      background: var(--header-bg); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
       grid-template-columns: repeat(5, 1fr); gap: 4px;
     }
     .mob-tab {
-      min-height: 48px; border-radius: 10px;
+      min-height: 46px; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 3px; font-size: 11px; font-weight: 600; color: var(--color-muted-foreground);
+      gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted);
     }
-    .mob-tab.active { color: #fff; background: rgba(124, 58, 237, 0.24); }
+    .mob-tab.active { color: var(--primary); background: var(--primary-soft); }
 
     @media (max-width: 1024px) {
       .hero-grid, .grid-2 { grid-template-columns: 1fr; }
@@ -367,10 +386,11 @@
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .desktop-nav { display: none; }
       .mobile-bottom-nav { display: grid; }
+      .floating-live-pill { bottom: 76px; left: 12px; right: 12px; max-width: none; }
     }
     @media (max-width: 600px) {
       .grid-3, .grid-4 { grid-template-columns: 1fr; }
-      .hero { padding: 20px; }
+      .hero { padding: 18px; }
       .brand-tag { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -379,36 +399,30 @@
   </style>
 </head>
 <body>
-  <!-- Top Live Announcement -->
-  <div class="announce-bar">
-    <span class="pulse-dot" aria-hidden="true"></span>
-    <span id="announceText">NexusBlx Official — Tự động tính thuế Robux 30%, Mã hoá bảo mật Acc/2FA AES-256 &amp; Chuông báo đơn tức thì trên App iOS!</span>
-  </div>
-
-  <!-- Sticky Header -->
+  <!-- Sticky Header (Zero Top Banner Clutter) -->
   <header class="site-header">
     <div class="header-inner">
       <div class="brand" onclick="switchView('home')" role="button" tabindex="0" aria-label="Về trang chủ NexusBlx">
         <div class="brand-mark" aria-hidden="true">
-          <svg class="ic ic-lg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <svg class="ic ic-lg" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/><polyline points="22 8.5 12 15.5 2 8.5"/></svg>
         </div>
         <div>
           <div class="brand-name" id="brandName">NEXUSBLX.SITE</div>
-          <div class="brand-tag">Robux · Blox Fruits · Kho Acc 1s</div>
+          <div class="brand-tag">Robux · Blox Fruits · Kho Acc Tự Động</div>
         </div>
       </div>
 
       <nav class="desktop-nav" aria-label="Điều hướng chính">
         <button class="nav-pill active" data-view="home" onclick="switchView('home')">
           <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span>Trang Chủ</span>
+          <span>Shop</span>
         </button>
         <button class="nav-pill" data-view="robux" onclick="switchView('robux')">
-          <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/><polyline points="22 8.5 12 15.5 2 8.5"/></svg>
+          <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
           <span>Mua Robux</span>
         </button>
         <button class="nav-pill" data-view="boost" onclick="switchView('boost')">
-          <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+          <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span>Cày Thuê</span>
         </button>
         <button class="nav-pill" data-view="vault" onclick="switchView('vault')">
@@ -426,14 +440,25 @@
         <button class="nav-pill admin-pill hidden" id="navAdminBtn" data-view="admin" onclick="switchView('admin')">
           <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span>Chủ Shop</span>
-          <span class="badge badge-hot" id="adminPendingBadge">0</span>
+          <span class="badge badge-danger" id="adminPendingBadge">0</span>
         </button>
       </nav>
 
       <div class="header-actions">
-        <button class="btn btn-ghost btn-sm" onclick="openAppModal()" title="Tải App iOS NexusBlx nhận thông báo đơn 24/7">
+        <!-- Re-open Floating Notice Popup -->
+        <button class="icon-btn" onclick="openWelcomePopup(true)" title="Xem thông báo & lưu ý của Shop" aria-label="Thông báo của Shop">
+          <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+
+        <!-- Clean Light / Dark Theme Switch -->
+        <button class="icon-btn" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <svg class="ic ic-sm" id="themeIcon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+        </button>
+
+        <!-- STRICT ADMIN-ONLY iOS APP DOWNLOAD BUTTON (Hidden for all guests & customers!) -->
+        <button class="btn btn-ghost btn-sm hidden" id="adminAppDownloadBtn" onclick="openAppModal()" title="Tải App iPhone báo đơn dành riêng cho Chủ Shop">
           <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-          <span>App iOS</span>
+          <span>Tải App Admin</span>
         </button>
 
         <div id="guestActions" style="display:flex;gap:8px;">
@@ -443,8 +468,8 @@
           </button>
         </div>
 
-        <div id="userActions" class="hidden" style="display:flex;align-items:center;gap:8px;">
-          <button class="wallet-chip mono" onclick="switchView('wallet')" title="Bấm để nạp thêm số dư">
+        <div id="userActions" class="hidden" style="display:flex;align-items:center;gap:7px;">
+          <button class="wallet-chip mono" onclick="switchView('wallet')" title="Số dư ví hiện tại">
             <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
             <span id="hdrBalance">0 ₫</span>
           </button>
@@ -459,143 +484,107 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+  <!-- FLOATING CORNER LIVE ORDER TOAST (Non-intrusive social proof) -->
+  <div id="floatingLiveActivity" class="floating-live-pill hide-float" role="status" aria-live="polite">
+    <span class="live-dot" aria-hidden="true"></span>
+    <div style="flex:1;min-width:0;">
+      <div id="floatActText" style="font-weight:600;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">--</div>
+      <div id="floatActTime" class="hint" style="margin-top:1px;">Vừa xong</div>
+    </div>
+    <button onclick="dismissFloatingActivity()" aria-label="Tắt thông báo nổi" style="color:var(--muted);padding:4px;">✕</button>
+  </div>
+
   <!-- MAIN CONTENT -->
   <main class="container">
-    <!-- First-time Owner Setup Notice (hidden once >= 1 user exists) -->
-    <div id="firstOwnerBanner" class="card card-glow hidden" style="margin-bottom:18px;border-color:var(--color-emerald);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
-        <div>
-          <span class="badge badge-green">Thiết Lập Chủ Shop Lần Đầu</span>
-          <h3 style="font-family:var(--font-heading);color:#fff;margin-top:6px;"> Shop vừa khởi tạo mới 100% — Hãy tạo tài khoản Chủ Shop đầu tiên!</h3>
-          <p class="hint">Tài khoản đầu tiên bấm Đăng Ký sẽ tự động nhận quyền <strong>Quản Trị Chủ Shop (Admin)</strong> trên cả Web và App iOS báo đơn 24/7.</p>
-        </div>
-        <button class="btn btn-emerald" onclick="openAuthModal('register')">Tạo Tài Khoản Chủ Shop Ngay</button>
-      </div>
-    </div>
-
-    <!-- ==================== VIEW 1: HOME ==================== -->
+    <!-- ==================== VIEW 1: CLEAN SHOP HOME ==================== -->
     <section id="view-home">
       <div class="hero">
         <div class="hero-grid">
           <div>
-            <span class="badge badge-hot">
+            <span class="badge badge-green">
               <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Bảo Mật AES-256 · Duyệt Đơn Thời Gian Thực Qua iPhone</span>
+              <span>Shop Roblox Tự Động · Bảo Mật AES-256 · Có Ảnh Bằng Chứng</span>
             </span>
-            <h1>Hệ Sinh Thái Roblox &amp; Blox Fruits <span>Chuẩn Thế Hệ Mới</span></h1>
-            <p class="hero-desc" id="heroTagline">
-              Mua Robux 120H &amp; Group tự tính thuế 30% không cần mật khẩu · Cày thuê Leviathan, Tộc V4, CDK có ảnh bằng chứng hoàn thành · Kho Acc &amp; Script Key giao tự động trong 1 giây.
+            <h1>Mua Robux &amp; Cày Thuê Blox Fruits <span>Nhanh, Sạch, Rõ Ràng</span></h1>
+            <p class="hero-desc">
+              Nạp Robux 120H &amp; Group tự tính chuẩn thuế 30% không cần mật khẩu · Cày thuê Leviathan, Tộc V4, CDK hoàn tiền tự động nếu huỷ · Kho Acc &amp; Key giao liền trong 1 giây.
             </p>
             <div class="hero-ctas">
               <button class="btn btn-primary" onclick="switchView('robux')">
                 <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
                 <span>Mua Robux 120H</span>
               </button>
-              <button class="btn btn-accent" onclick="switchView('boost')">
+              <button class="btn btn-emerald" onclick="switchView('boost')">
                 <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                <span>Đặt Cày Thuê Ngay</span>
+                <span>Đặt Cày Thuê</span>
               </button>
               <button class="btn btn-ghost" onclick="switchView('vault')">
                 <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <span>Kho Acc Giao 1s</span>
               </button>
-              <button class="btn btn-emerald" onclick="openAppModal()">
-                <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Tải App iOS (.IPA)</span>
+              <button class="btn btn-ghost" onclick="switchView('wallet')">
+                <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span>Nạp Ví VietQR</span>
               </button>
             </div>
           </div>
 
           <div class="hero-stats">
             <div class="stat-tile">
-              <div class="stat-val mono" id="stRobuxStock">48.500 R$</div>
+              <div class="stat-val mono" style="color:var(--emerald-text);" id="stRobuxStock">48.500 R$</div>
               <div class="stat-lbl">Kho Robux Sẵn Sàng</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-val mono" id="stRating">4.9 / 5.0 ★</div>
+              <div class="stat-val mono" style="color:var(--amber-text);" id="stRating">5.0 / 5.0 ★</div>
               <div class="stat-lbl" id="stReviewCnt">Đánh giá khách thật</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-val mono" style="color:#34D399;">&lt; 3 Phút</div>
-              <div class="stat-lbl">Chuông báo iPhone Chủ Shop</div>
+              <div class="stat-val mono" style="color:var(--primary);">1 Giây</div>
+              <div class="stat-lbl">Giao Acc &amp; Key tự động</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-val mono" style="color:#A78BFA;">AES-256</div>
-              <div class="stat-lbl">Mã hoá Acc &amp; 2FA tuyệt đối</div>
+              <div class="stat-val mono">100%</div>
+              <div class="stat-lbl">Ảnh bằng chứng sau cày</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Featured Categories Quick Grid -->
+      <!-- Product Grid 1: Hot Boosting -->
       <div class="section-head">
         <h2 class="section-title">
-          <svg class="ic" style="color:var(--color-accent);" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Dịch Vụ Cày Thuê Blox Fruits Nổi Bật</span>
+          <svg class="ic" style="color:var(--primary);" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Gói Cày Thuê Blox Fruits Nổi Bật</span>
         </h2>
-        <button class="btn btn-ghost btn-sm" onclick="switchView('boost')">Xem tất cả gói cày →</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchView('boost')">Xem tất cả →</button>
       </div>
       <div class="grid-4" id="homeBoostGrid" style="margin-bottom:26px;"></div>
 
+      <!-- Product Grid 2: Auto-Delivery Vault -->
       <div class="section-head">
         <h2 class="section-title">
-          <svg class="ic" style="color:var(--color-emerald);" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Kho Acc Roblox &amp; Key Script Giao Tự Động 24/7</span>
+          <svg class="ic" style="color:var(--emerald);" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Kho Acc Roblox &amp; Key Script Giao Tự Động</span>
         </h2>
-        <button class="btn btn-ghost btn-sm" onclick="switchView('vault')">Mở kho tự động →</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchView('vault')">Mở kho →</button>
       </div>
       <div class="grid-4" id="homeVaultGrid" style="margin-bottom:26px;"></div>
 
-      <!-- Live Activity + Top Depositors + Verified Reviews -->
-      <div class="grid-3" style="margin-bottom:24px;">
-        <div class="card">
-          <div class="section-head" style="margin-bottom:10px;">
-            <h3 class="section-title" style="font-size:17px;">Đơn Hàng Gần Đây</h3>
-            <span class="badge badge-green">Live</span>
-          </div>
-          <div id="homeRecentOrders" style="display:flex;flex-direction:column;gap:9px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-head" style="margin-bottom:10px;">
-            <h3 class="section-title" style="font-size:17px;">Top Đại Gia Nạp Tháng</h3>
-            <span class="badge badge-amber">VIP -7%</span>
-          </div>
-          <div id="homeTopDepositors" style="display:flex;flex-direction:column;gap:9px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-head" style="margin-bottom:10px;">
-            <h3 class="section-title" style="font-size:17px;">Đánh Giá Đã Xác Thực</h3>
-            <span class="badge" id="homeRevBadge">5.0 ★</span>
-          </div>
-          <div id="homeReviews" style="display:flex;flex-direction:column;gap:10px;"></div>
-        </div>
-      </div>
-
-      <!-- Transparent & Safe Rules Card -->
-      <div class="card">
-        <div class="section-head" style="margin-bottom:10px;">
-          <h3 class="section-title" style="font-size:18px;">
-            <svg class="ic" style="color:var(--color-secondary);" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <span>Cam Kết Bảo Mật &amp; Quy Định Đặt Đơn Minh Bạch</span>
+      <!-- SINGLE UNIFIED BOARD (1 Bảng Duy Nhất — Không Rối Mắt!) -->
+      <div class="card" id="shopUnifiedBoard">
+        <div class="section-head" style="margin-bottom:14px;">
+          <h3 class="section-title" style="font-size:17.5px;">
+            <svg class="ic" style="color:var(--primary);" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+            <span>Bảng Trung Tâm Hoạt Động &amp; Lưu Ý Đặt Đơn</span>
           </h3>
-          <span class="badge" id="workingHoursBadge">08:30 - 23:30</span>
-        </div>
-        <div class="grid-3" style="font-size:13.5px;color:var(--color-muted-foreground);">
-          <div>
-            <strong style="color:var(--color-heading);display:block;margin-bottom:4px;">1. Bảo Mật AES-256 &amp; Không Mất Đồ</strong>
-            Mật khẩu và Mã dự phòng 2FA được mã hoá chuẩn quân sự AES-256-GCM. Shop cam kết giữ nguyên 100% Trái Ác Quỷ và vật phẩm trong rương, kèm ảnh chụp bằng chứng khi hoàn tất.
-          </div>
-          <div>
-            <strong style="color:var(--color-heading);display:block;margin-bottom:4px;">2. Khi Đơn Đang Ở Trạng Thái "Đang Cày"</strong>
-            Vui lòng không đăng nhập đè vào game khi đơn đang hiện <em>Đang Cày</em> để tránh văng phiên săn Leviathan / Mirage Island. Ngay khi xong bạn sẽ thấy ảnh xác nhận để vào đổi mật khẩu.
-          </div>
-          <div>
-            <strong style="color:var(--color-heading);display:block;margin-bottom:4px;">3. Hoàn Tiền Ví Tự Động 100% Nếu Huỷ</strong>
-            Không có chính sách phạt vô lý: bất kỳ đơn nào chưa đủ điều kiện Level hoặc cần đặt lại đều được hoàn 100% số dư về ví tự động trong 1 giây.
+          <div class="chips" style="margin-bottom:0;" id="unifiedBoardTabs">
+            <button class="chip active" data-ub="recent" onclick="switchUnifiedBoard('recent')">Đơn Gần Đây</button>
+            <button class="chip" data-ub="reviews" onclick="switchUnifiedBoard('reviews')">Đánh Giá Khách</button>
+            <button class="chip" data-ub="top" onclick="switchUnifiedBoard('top')">Top Nạp Tháng</button>
+            <button class="chip" data-ub="rules" onclick="switchUnifiedBoard('rules')">Lưu Ý Quan Trọng</button>
           </div>
         </div>
+        <div id="unifiedBoardBody"></div>
       </div>
     </section>
 
@@ -604,7 +593,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Mua Robux Chính Hãng &amp; Gift Gamepass</h2>
-          <p class="hint">Không bao giờ yêu cầu mật khẩu Roblox · Tự động tính chính xác giá Gamepass sau thuế 30% của Roblox.</p>
+          <p class="hint">Không cần mật khẩu Roblox · Tự động tính chuẩn giá đặt Gamepass bù 30% thuế Roblox.</p>
         </div>
       </div>
 
@@ -612,7 +601,7 @@
 
       <div class="grid-2">
         <div class="card">
-          <h3 class="section-title" style="font-size:18px;margin-bottom:14px;">Bước 1 · Xác Minh Tài Khoản &amp; Số Lượng Robux</h3>
+          <h3 class="section-title" style="font-size:17px;margin-bottom:14px;">Bước 1 · Xác Minh Tài Khoản &amp; Số Lượng Robux</h3>
 
           <div class="field">
             <label class="label" for="rbxUsername">Username Roblox (Không nhập link profile)</label>
@@ -635,31 +624,31 @@
           </div>
 
           <div class="field">
-            <label class="label" for="rbxGamepassName">Tên Gamepass hoặc Link Server / Ghi chú (Tuỳ chọn)</label>
+            <label class="label" for="rbxGamepassName">Tên Gamepass hoặc Link Place / Ghi chú (Tuỳ chọn)</label>
             <input class="input" id="rbxGamepassName" type="text" placeholder="Ví dụ: 2x Mastery hoặc tên Gamepass bạn vừa tạo" />
           </div>
 
-          <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(124,58,237,0.12);border:1px solid var(--border-subtle);cursor:pointer;">
-            <input type="checkbox" id="rbxPreorder" onchange="recalcRobux('robux')" style="width:18px;height:18px;accent-color:var(--color-primary);" />
+          <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:11px;background:var(--primary-soft);border:1px solid var(--border);cursor:pointer;">
+            <input type="checkbox" id="rbxPreorder" onchange="recalcRobux('robux')" style="width:18px;height:18px;accent-color:var(--primary);" />
             <div>
-              <strong style="font-size:13.5px;color:#fff;">Đặt trước (Pre-order) — Giảm thêm <span id="rbxPrePctLbl">8</span>%</strong>
-              <span class="hint" style="display:block;">Áp dụng khi bạn không vội, Shop duyệt trong 12h–24h với tỷ giá ưu đãi hơn thị trường.</span>
+              <strong style="font-size:13.5px;color:var(--heading);">Đặt trước (Pre-order) — Giảm thêm <span id="rbxPrePctLbl">8</span>%</strong>
+              <span class="hint" style="display:block;">Shop xử lý trong 12h–24h với tỷ giá rẻ hơn mua liền.</span>
             </div>
           </label>
         </div>
 
-        <div class="card card-glow">
-          <h3 class="section-title" style="font-size:18px;margin-bottom:14px;">Bước 2 · Hoá Đơn &amp; Giá Đặt Gamepass</h3>
-          <div class="invoice-box" style="margin-bottom:16px;">
+        <div class="card card-highlight">
+          <h3 class="section-title" style="font-size:17px;margin-bottom:14px;">Bước 2 · Hoá Đơn &amp; Giá Đặt Gamepass</h3>
+          <div class="invoice-box" style="margin-bottom:15px;">
             <div class="inv-row"><span>Gói đang chọn</span><strong id="invTierName">--</strong></div>
             <div class="inv-row"><span>Tài khoản nhận</span><strong class="mono" id="invRbxUser">--</strong></div>
-            <div class="inv-row"><span>Robux thực nhận về ví</span><strong class="mono" style="color:#34D399;" id="invNetRobux">350 R$</strong></div>
+            <div class="inv-row"><span>Robux thực nhận về ví</span><strong class="mono" style="color:var(--emerald-text);" id="invNetRobux">350 R$</strong></div>
             <div class="inv-row">
-              <span>Giá Gamepass cần đặt trên Roblox (Bù thuế 30%)</span>
-              <strong class="mono" style="color:#FCD34D;font-size:15px;" id="invGrossRobux">500 R$</strong>
+              <span>Giá Gamepass cần đặt (Bù thuế 30%)</span>
+              <strong class="mono" style="color:var(--amber-text);font-size:15px;" id="invGrossRobux">500 R$</strong>
             </div>
             <div class="inv-row"><span>Tỷ giá áp dụng</span><span class="mono" id="invRate">--</span></div>
-            <div class="inv-row"><span>Ưu đãi VIP + Pre-order</span><span class="mono" style="color:#FDA4AF;" id="invDiscount">0%</span></div>
+            <div class="inv-row"><span>Ưu đãi VIP + Pre-order</span><span class="mono" style="color:var(--primary);" id="invDiscount">0%</span></div>
             <div class="inv-row" style="padding-top:12px;">
               <strong>TỔNG THANH TOÁN</strong>
               <span class="inv-total" id="invTotalVnd">0 ₫</span>
@@ -667,7 +656,7 @@
           </div>
 
           <p class="hint" style="margin-bottom:14px;">
-            Hướng dẫn nhanh: Vào Roblox Creator Dashboard → Tạo Pass trong Place của bạn → Tắt <em>Regional Pricing</em> → Đặt giá đúng bằng <strong class="mono" id="invHintGross" style="color:#FCD34D;">500 R$</strong> rồi bấm Mua Ngay!
+            Tạo Gamepass trong Place của bạn → Tắt <em>Regional Pricing</em> → Đặt giá đúng <strong class="mono" id="invHintGross" style="color:var(--amber-text);">500 R$</strong> rồi bấm xác nhận!
           </p>
 
           <button class="btn btn-emerald btn-block" onclick="submitRobuxOrder()">
@@ -682,10 +671,10 @@
     <section id="view-boost" class="hidden">
       <div class="section-head">
         <div>
-          <h2 class="section-title">Đặt Đơn Cày Thuê Blox Fruits Chuẩn 4 Bước</h2>
-          <p class="hint">Chọn gói cần cày ở cột trái → Điền thông tin bảo mật AES-256 ở cột phải → Chủ Shop nhận thông báo trên iPhone ngay lập tức.</p>
+          <h2 class="section-title">Đặt Đơn Cày Thuê Blox Fruits</h2>
+          <p class="hint">Chọn gói cần cày bên trái → Điền thông tin mã hoá AES-256 bên phải để đặt đơn.</p>
         </div>
-        <input class="input" id="boostSearch" type="search" placeholder="Tìm nhanh: CDK, Leviathan, Tộc V4, Mỏ Neo..." style="max-width:310px;" oninput="renderBoostList()" />
+        <input class="input" id="boostSearch" type="search" placeholder="Tìm nhanh: CDK, Leviathan, Tộc V4, Mỏ Neo..." style="max-width:300px;" oninput="renderBoostList()" />
       </div>
 
       <div class="chips" id="boostCatChips"></div>
@@ -693,9 +682,9 @@
       <div class="grid-2">
         <div class="grid-3" style="grid-template-columns:repeat(2,minmax(0,1fr));" id="boostCatalogGrid"></div>
 
-        <div class="card card-glow" style="position:sticky;top:84px;">
-          <span class="badge badge-hot" style="margin-bottom:8px;"> Mã Hoá AES-256-GCM Đầu Cuối</span>
-          <h3 class="section-title" style="font-size:18px;margin-bottom:10px;" id="selBoostTitle">Chọn gói dịch vụ</h3>
+        <div class="card card-highlight" style="position:sticky;top:78px;">
+          <span class="badge badge-green" style="margin-bottom:8px;">Bảo Mật AES-256-GCM</span>
+          <h3 class="section-title" style="font-size:17.5px;margin-bottom:10px;" id="selBoostTitle">Chọn gói dịch vụ</h3>
           <div class="pkg-req" id="selBoostReq" style="margin-bottom:14px;">Yêu cầu sẽ hiển thị tại đây</div>
 
           <div class="field">
@@ -703,27 +692,27 @@
             <input class="input mono" id="bstUser" type="text" placeholder="Nhập đúng Username Roblox" />
           </div>
           <div class="field">
-            <label class="label" for="bstPass">2. Mật khẩu Roblox (Chỉ dùng để cày đơn này)</label>
+            <label class="label" for="bstPass">2. Mật khẩu Roblox</label>
             <input class="input mono" id="bstPass" type="password" placeholder="••••••••••••" />
           </div>
           <div class="field">
-            <label class="label" for="bst2fa">3. Mã Dự Phòng 2FA (Backup Code 9 chữ số — Khuyên dùng)</label>
-            <input class="input mono" id="bst2fa" type="text" placeholder="Ví dụ: ab12-cd34-ef56 (giúp vào cày ngay không chờ mã mail)" />
+            <label class="label" for="bst2fa">3. Mã Dự Phòng 2FA (Backup Code — Khuyên dùng)</label>
+            <input class="input mono" id="bst2fa" type="text" placeholder="Ví dụ: ab12-cd34-ef56" />
           </div>
           <div class="field">
-            <label class="label" for="bstNote">4. Ghi chú thêm cho Chủ Shop</label>
-            <textarea class="textarea" id="bstNote" placeholder="Ví dụ: Giữ nguyên trái Kitsune đang ăn, nâng chỉ số Melee + Sword..."></textarea>
+            <label class="label" for="bstNote">4. Ghi chú thêm cho Shop</label>
+            <textarea class="textarea" id="bstNote" placeholder="Ví dụ: Giữ nguyên trái đang ăn, nâng chỉ số Melee + Sword..."></textarea>
           </div>
 
           <div class="invoice-box" style="margin-bottom:14px;">
             <div class="inv-row"><span>Giá gốc gói cày</span><span class="mono" id="bstBasePrice">0 ₫</span></div>
-            <div class="inv-row"><span>Chiết khấu cấp bậc VIP</span><span class="mono" style="color:#FDA4AF;" id="bstVipDisc">0%</span></div>
+            <div class="inv-row"><span>Chiết khấu VIP</span><span class="mono" style="color:var(--primary);" id="bstVipDisc">0%</span></div>
             <div class="inv-row"><strong>Tổng thanh toán</strong><span class="inv-total" id="bstFinalPrice">0 ₫</span></div>
           </div>
 
-          <button class="btn btn-accent btn-block" onclick="submitBoostOrder()">
+          <button class="btn btn-primary btn-block" onclick="submitBoostOrder()">
             <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Thanh Toán &amp; Báo Chuông Chủ Shop</span>
+            <span>Thanh Toán &amp; Đặt Đơn Ngay</span>
           </button>
         </div>
       </div>
@@ -734,7 +723,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Kho Acc Roblox &amp; Key Script Giao Tự Động 1 Giây</h2>
-          <p class="hint">Thanh toán xong hệ thống trích xuất ngay Tài khoản / Mật khẩu / Key từ két mã hoá mà không cần chờ duyệt.</p>
+          <p class="hint">Thanh toán xong hệ thống trả ngay Tài khoản / Mật khẩu / Key không cần chờ duyệt.</p>
         </div>
       </div>
       <div class="grid-3" id="vaultFullGrid"></div>
@@ -743,10 +732,9 @@
     <!-- ==================== VIEW 5: WALLET & VIETQR TOP-UP ==================== -->
     <section id="view-wallet" class="hidden">
       <div class="grid-2" style="margin-bottom:22px;">
-        <!-- VietQR Bank Transfer -->
-        <div class="card card-glow">
+        <div class="card card-highlight">
           <div class="section-head">
-            <h2 class="section-title" style="font-size:19px;">Nạp Ngân Hàng VietQR Tự Động Tạo Mã</h2>
+            <h2 class="section-title" style="font-size:18px;">Nạp Ngân Hàng VietQR Tự Động Tạo Mã</h2>
             <span class="badge badge-green">Nhận 100% · 0% Phí</span>
           </div>
 
@@ -781,23 +769,22 @@
             <div class="inv-row">
               <span>Nội dung bắt buộc</span>
               <span style="display:flex;align-items:center;gap:6px;">
-                <strong class="mono" style="color:#34D399;" id="bkMemo">NEXUS KHACH</strong>
+                <strong class="mono" style="color:var(--emerald-text);" id="bkMemo">NEXUS KHACH</strong>
                 <button class="btn btn-ghost btn-sm" style="min-height:28px;padding:3px 8px;" onclick="copyText(document.getElementById('bkMemo').textContent)">Copy</button>
               </span>
             </div>
           </div>
 
           <button class="btn btn-emerald btn-block" onclick="submitBankDeposit()">
-            <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
-            <span>Tôi Đã Chuyển Khoản — Báo Chuông Chủ Shop Duyệt</span>
+            <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Tôi Đã Chuyển Khoản — Xác Nhận Đã Nạp</span>
           </button>
         </div>
 
-        <!-- Scratch Card Top-Up -->
         <div class="card">
           <div class="section-head">
-            <h2 class="section-title" style="font-size:19px;">Nạp Thẻ Cào Điện Thoại / Game</h2>
-            <span class="badge badge-amber" id="cardFeeBadge">Chiết khấu gạch thẻ 15%</span>
+            <h2 class="section-title" style="font-size:18px;">Nạp Thẻ Cào Điện Thoại / Game</h2>
+            <span class="badge badge-amber" id="cardFeeBadge">Phí gạch thẻ 15%</span>
           </div>
 
           <div class="field">
@@ -812,7 +799,7 @@
           </div>
 
           <div class="field">
-            <label class="label" for="cardAmount">Mệnh giá thẻ (Chọn sai mệnh giá có thể mất thẻ)</label>
+            <label class="label" for="cardAmount">Mệnh giá thẻ</label>
             <select class="select mono" id="cardAmount">
               <option value="10000">10.000 ₫</option>
               <option value="20000">20.000 ₫</option>
@@ -829,7 +816,7 @@
           </div>
 
           <div class="field">
-            <label class="label" for="cardPin">Mã nạp thẻ (PIN dưới lớp tráng bạc)</label>
+            <label class="label" for="cardPin">Mã nạp thẻ (PIN)</label>
             <input class="input mono" id="cardPin" type="text" placeholder="Nhập chính xác dãy mã thẻ" />
           </div>
 
@@ -840,10 +827,9 @@
         </div>
       </div>
 
-      <!-- Immutable Wallet Ledger -->
       <div class="card">
         <div class="section-head">
-          <h3 class="section-title" style="font-size:18px;">Sổ Phụ Biến Động Số Dư &amp; Lịch Sử Nạp</h3>
+          <h3 class="section-title" style="font-size:17.5px;">Sổ Phụ Biến Động Số Dư</h3>
           <button class="btn btn-ghost btn-sm" onclick="loadWalletHistory()">Làm mới</button>
         </div>
         <div class="table-wrap">
@@ -864,7 +850,7 @@
       <div class="grid-2">
         <div class="card">
           <div class="section-head">
-            <h2 class="section-title" style="font-size:19px;">Đơn Hàng Của Tôi &amp; Ảnh Bằng Chứng</h2>
+            <h2 class="section-title" style="font-size:18px;">Đơn Hàng Của Tôi &amp; Ảnh Bằng Chứng</h2>
             <button class="btn btn-ghost btn-sm" onclick="loadMyOrders()">Làm mới</button>
           </div>
           <div id="myOrdersList" style="display:flex;flex-direction:column;gap:12px;">
@@ -874,11 +860,11 @@
 
         <div class="card">
           <div class="section-head">
-            <h2 class="section-title" style="font-size:19px;">Chat Trực Tiếp Với Chủ Shop</h2>
-            <span class="badge badge-green">Báo về iPhone Admin</span>
+            <h2 class="section-title" style="font-size:18px;">Hỗ Trợ Trực Tuyến Với Shop</h2>
+            <span class="badge badge-green">Trực tuyến</span>
           </div>
           <div class="chat-messages" id="custChatBox">
-            <div class="hint">Đăng nhập để nhắn tin trực tiếp với Chủ Shop khi cần hỗ trợ đơn hàng.</div>
+            <div class="hint">Đăng nhập để nhắn tin trực tiếp với Shop khi cần hỗ trợ đơn hàng.</div>
           </div>
           <div style="display:flex;gap:8px;">
             <input class="input" id="custChatInput" type="text" placeholder="Nhập câu hỏi hoặc mã đơn cần hỗ trợ..." onkeydown="if(event.key==='Enter')sendSupportMsg()" />
@@ -888,47 +874,50 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 7: ADMIN COMMAND CENTER ==================== -->
+    <!-- ==================== VIEW 7: ADMIN COMMAND CENTER (STRICTLY ADMIN-ONLY) ==================== -->
     <section id="view-admin" class="hidden">
-      <div class="card card-glow" style="margin-bottom:18px;">
+      <div class="card card-highlight" style="margin-bottom:18px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div>
-            <span class="badge badge-hot">Trung Tâm Điều Hành Chủ Shop · Đồng Bộ App iOS 24/7</span>
-            <h2 class="section-title" style="margin-top:6px;">Quản Trị Đơn Hàng, Duyệt Nạp &amp; Kho Tự Động</h2>
+            <span class="badge">Trung Tâm Điều Hành Chủ Shop · Bảo Mật Riêng Tư</span>
+            <h2 class="section-title" style="margin-top:6px;">Quản Trị Đơn Hàng, Duyệt Nạp &amp; App iPhone Báo Đơn 24/7</h2>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-accent btn-sm" onclick="triggerTestAlert()">
-              <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
-              <span>Thử Chuông Báo Đơn (Web + iOS)</span>
+            <button class="btn btn-emerald btn-sm" onclick="openAppModal()">
+              <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Tải App iOS Báo Đơn (.IPA)</span>
             </button>
-            <button class="btn btn-ghost btn-sm" onclick="loadAdminDashboard()">Làm mới dữ liệu</button>
+            <button class="btn btn-primary btn-sm" onclick="triggerTestAlert()">
+              <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+              <span>Thử Chuông Báo Đơn</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="loadAdminDashboard()">Làm mới</button>
           </div>
         </div>
 
         <div class="grid-4" style="margin-top:16px;">
-          <div class="stat-tile"><div class="stat-val mono" style="color:#34D399;" id="admRev">0 ₫</div><div class="stat-lbl">Doanh thu hoàn thành</div></div>
-          <div class="stat-tile"><div class="stat-val mono" style="color:#FCD34D;" id="admPendOrd">0</div><div class="stat-lbl">Đơn đang chờ / đang cày</div></div>
-          <div class="stat-tile"><div class="stat-val mono" style="color:#FDA4AF;" id="admPendDep">0</div><div class="stat-lbl">Lệnh nạp chờ duyệt</div></div>
+          <div class="stat-tile"><div class="stat-val mono" style="color:var(--emerald-text);" id="admRev">0 ₫</div><div class="stat-lbl">Doanh thu hoàn thành</div></div>
+          <div class="stat-tile"><div class="stat-val mono" style="color:var(--amber-text);" id="admPendOrd">0</div><div class="stat-lbl">Đơn đang chờ / đang cày</div></div>
+          <div class="stat-tile"><div class="stat-val mono" style="color:var(--danger);" id="admPendDep">0</div><div class="stat-lbl">Lệnh nạp chờ duyệt</div></div>
           <div class="stat-tile"><div class="stat-val mono" id="admUsersCnt">0</div><div class="stat-lbl">Tổng thành viên</div></div>
         </div>
       </div>
 
-      <!-- Admin Sub-Tabs -->
       <div class="chips">
         <button class="chip active" data-adm="orders" onclick="switchAdminSub('orders')">1. Duyệt Đơn &amp; Up Bằng Chứng</button>
         <button class="chip" data-adm="deposits" onclick="switchAdminSub('deposits')">2. Duyệt Nạp Tiền</button>
         <button class="chip" data-adm="catalog" onclick="switchAdminSub('catalog')">3. Gói Cày · Tỷ Giá Robux · Kho Acc</button>
         <button class="chip" data-adm="support" onclick="switchAdminSub('support')">4. Chat Khách &amp; Thành Viên</button>
-        <button class="chip" data-adm="settings" onclick="switchAdminSub('settings')">5. Cấu Hình VietQR &amp; Shop</button>
+        <button class="chip" data-adm="settings" onclick="switchAdminSub('settings')">5. Cấu Hình VietQR &amp; Thông Báo Nổi</button>
       </div>
 
       <div id="adm-sub-orders" class="card">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:12px;">Danh Sách Đơn Hàng (Giải Mã Acc/Pass/2FA 1 Chạm)</h3>
+        <h3 class="section-title" style="font-size:17.5px;margin-bottom:12px;">Danh Sách Đơn Hàng (Giải Mã Acc/Pass/2FA 1 Chạm)</h3>
         <div id="admOrdersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
 
       <div id="adm-sub-deposits" class="card hidden">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:12px;">Yêu Cầu Nạp Tiền VietQR &amp; Thẻ Cào</h3>
+        <h3 class="section-title" style="font-size:17.5px;margin-bottom:12px;">Yêu Cầu Nạp Tiền VietQR &amp; Thẻ Cào</h3>
         <div id="admDepositsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
@@ -946,7 +935,7 @@
               <select class="select" id="vaultImportProd"></select>
             </div>
             <div class="field">
-              <label class="label" for="vaultImportLines">Danh sách Acc / Key (Mỗi dòng 1 sản phẩm — Tự mã hoá AES-256)</label>
+              <label class="label" for="vaultImportLines">Danh sách Acc / Key (Mỗi dòng 1 sản phẩm — Mã hoá AES-256)</label>
               <textarea class="textarea mono" id="vaultImportLines" placeholder="taikhoan1|matkhau1|Sea 3 Full CDK&#10;taikhoan2|matkhau2|Trắng thông tin"></textarea>
             </div>
             <button class="btn btn-emerald btn-block" onclick="importVaultLines()">Mã Hoá &amp; Nạp Vào Kho</button>
@@ -1020,16 +1009,16 @@
       </div>
 
       <div id="adm-sub-settings" class="card hidden">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:14px;">Cấu Hình Thương Hiệu, VietQR Ngân Hàng &amp; Link Tải App iOS</h3>
+        <h3 class="section-title" style="font-size:17.5px;margin-bottom:14px;">Cấu Hình Thương Hiệu, VietQR &amp; Nội Dung Thông Báo Nổi</h3>
         <div class="grid-2">
           <div>
             <div class="field"><label class="label">Tên Shop</label><input class="input" id="st_shop_name" /></div>
-            <div class="field"><label class="label">Dòng thông báo chạy đầu trang</label><input class="input" id="st_announcement" /></div>
+            <div class="field"><label class="label">Nội dung Thông Báo Nổi khi khách vào Shop</label><input class="input" id="st_announcement" /></div>
             <div class="field"><label class="label">Khung giờ làm việc</label><input class="input" id="st_working_hours" /></div>
             <div class="field"><label class="label">Link Discord Hỗ Trợ</label><input class="input" id="st_discord_url" /></div>
           </div>
           <div>
-            <div class="field"><label class="label">Mã Ngân Hàng VietQR (MB, VCB, ACB, TCB, BIDV, ICB...)</label><input class="input mono" id="st_bank_code" /></div>
+            <div class="field"><label class="label">Mã Ngân Hàng VietQR (MB, VCB, ACB, TCB, BIDV...)</label><input class="input mono" id="st_bank_code" /></div>
             <div class="field"><label class="label">Tên Ngân Hàng Hiển Thị</label><input class="input" id="st_bank_name" /></div>
             <div class="field"><label class="label">Số Tài Khoản Nhận Tiền</label><input class="input mono" id="st_bank_account" /></div>
             <div class="field"><label class="label">Tên Chủ Tài Khoản (Không dấu)</label><input class="input mono" id="st_bank_owner" /></div>
@@ -1064,6 +1053,38 @@
     </button>
   </nav>
 
+  <!-- ==================== FLOATING WELCOME / NOTICE POPUP MODAL ==================== -->
+  <div id="welcomePopupModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('welcomePopupModal')">
+    <div class="modal">
+      <div class="section-head" style="margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge badge-green">Thông Báo Chính Thức</span>
+          <span class="hint mono" id="popupHoursBadge">08:30 - 23:30</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('welcomePopupModal')">✕</button>
+      </div>
+
+      <h3 class="section-title" style="margin-bottom:8px;" id="popupShopTitle">Thông Báo Từ NEXUSBLX.SITE</h3>
+      <p id="popupAnnouncementText" style="font-size:13.5px;color:var(--text);padding:11px 13px;border-radius:11px;background:var(--primary-soft);border:1px solid var(--border-strong);margin-bottom:14px;">
+        Chào mừng bạn đến với NexusBlx — Hệ thống mua Robux 120H, Cày thuê Blox Fruits có ảnh bằng chứng &amp; Kho Acc tự động.
+      </p>
+
+      <div style="display:flex;flex-direction:column;gap:9px;font-size:13px;color:var(--muted);margin-bottom:16px;">
+        <div><strong style="color:var(--heading);">1. Trước khi đặt Cày Thuê:</strong> Gửi kèm <em>Mã Dự Phòng 2FA</em> để Shop vào cày ngay không bị kẹt xác minh thiết bị.</div>
+        <div><strong style="color:var(--heading);">2. Trong lúc đơn "Đang Cày":</strong> Không đăng nhập đè vào game cho tới khi đơn báo Hoàn Thành kèm ảnh bằng chứng.</div>
+        <div><strong style="color:var(--heading);">3. Mua Robux &amp; Kho Acc:</strong> Không bao giờ cần mật khẩu khi mua Robux; đơn huỷ được hoàn 100% về ví tự động.</div>
+        <div id="popupOwnerSetupHint" class="hidden" style="color:var(--emerald-text);font-weight:600;">
+          ★ Hệ thống mới khởi tạo: Tài khoản đầu tiên bấm Đăng Ký sẽ tự động nhận quyền Chủ Shop (Admin) &amp; mở nút tải App iPhone báo đơn!
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" style="flex:1;" onclick="snoozeWelcomePopup()">Tắt trong 2 giờ</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="closeModal('welcomePopupModal')">Đã Hiểu</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== AUTH MODAL ==================== -->
   <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('authModal')">
     <div class="modal">
@@ -1091,20 +1112,20 @@
     </div>
   </div>
 
-  <!-- ==================== iOS APP DOWNLOAD MODAL ==================== -->
+  <!-- ==================== ADMIN-ONLY iOS APP DOWNLOAD MODAL ==================== -->
   <div id="appModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('appModal')">
     <div class="modal" style="text-align:center;">
-      <span class="badge badge-green">Bản Chính Thức iOS arm64 · Báo Đơn 24/7</span>
-      <h3 class="section-title" style="justify-content:center;margin:10px 0 6px;">NexusBlx iPhone App (.IPA)</h3>
+      <span class="badge badge-green">Dành Riêng Cho Chủ Shop (Admin Only)</span>
+      <h3 class="section-title" style="justify-content:center;margin:10px 0 6px;">App iPhone Báo Đơn NexusBlx (.IPA)</h3>
       <p class="hint" style="margin-bottom:14px;">
-        Ứng dụng 2-trong-1 dành cho cả <strong>Khách mua Robux / Cày thuê</strong> và <strong>Chủ Shop nhận chuông báo đơn hàng &amp; lệnh nạp mới tức thì 24/7</strong> (kể cả khi khoá màn hình iPhone).
+        Ứng dụng nội bộ chỉ hiển thị cho <strong>Admin</strong>: Đổ chuông + Đẩy thông báo ngay trên màn hình khoá iPhone mỗi khi khách đặt đơn hoặc nạp tiền, hỗ trợ duyệt đơn &amp; up ảnh bằng chứng 1 chạm.
       </p>
-      <div class="qr-card" style="max-width:200px;margin-bottom:16px;">
-        <img id="ipaQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fnexusaivn.site%2Fdownloads%2FNexusBlx-iOS-v1.0.0.ipa" alt="Mã QR tải NexusBlx iOS IPA" />
+      <div class="qr-card" style="max-width:195px;margin-bottom:16px;">
+        <img id="ipaQrImg" src="" alt="Mã QR tải App Admin iOS IPA" />
       </div>
-      <a class="btn btn-emerald btn-block" id="ipaDirectLink" href="https://nexusaivn.site/downloads/NexusBlx-iOS-v1.0.0.ipa" download="NexusBlx-iOS-v1.0.0.ipa">
+      <a class="btn btn-emerald btn-block" id="ipaDirectLink" href="#" download="NexusBlx-iOS-v1.0.0.ipa">
         <svg class="ic ic-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Tải File NexusBlx-iOS-v1.0.0.ipa (ESign / KSign / TrollStore)</span>
+        <span>Tải File IPA Chủ Shop (ESign / KSign / TrollStore)</span>
       </a>
       <button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="closeModal('appModal')">Đóng</button>
     </div>
@@ -1123,9 +1144,27 @@
     let selectedTier = null;
     let selectedBoost = null;
     let activeBoostCat = 'Tất cả';
+    let activeUnifiedTab = 'recent';
     let authMode = 'login';
+    let adminIpaUrl = '';
     let lastAdminAlertId = Number(localStorage.getItem('nexusblx_last_alert_id') || 0);
     let adminAlertTimer = null;
+    let floatTickerTimer = null;
+    let floatDismissed = false;
+    let floatIndex = 0;
+
+    // Theme Setup (Clean Dark Carbon Slate default + Crisp Light Pearl Slate toggle)
+    (function initTheme() {
+      const saved = localStorage.getItem('nexusblx_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const next = cur === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('nexusblx_theme', next);
+    }
 
     function esc(v) {
       return String(v ?? '')
@@ -1161,7 +1200,6 @@
       navigator.clipboard?.writeText(String(txt || '')).then(() => toast('Đã sao chép: ' + txt));
     }
 
-    // Synthesized "Ting-Ting!" Cash Register Chime for Admin Web Alerts
     function playOrderChime() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1173,7 +1211,7 @@
           osc.type = 'triangle';
           osc.frequency.value = freq;
           const start = ctx.currentTime + idx * 0.14;
-          gain.gain.setValueAtTime(0.26, start);
+          gain.gain.setValueAtTime(0.24, start);
           gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1201,6 +1239,7 @@
     }
 
     function switchView(name) {
+      if (name === 'admin' && currentUser?.role !== 'admin') return;
       const views = ['home', 'robux', 'boost', 'vault', 'wallet', 'orders', 'admin'];
       views.forEach(v => document.getElementById('view-' + v)?.classList.toggle('hidden', v !== name));
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -1212,7 +1251,66 @@
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function openAppModal() { openModal('appModal'); }
+
+    // Floating Welcome Notice Popup
+    function openWelcomePopup(force = false) {
+      if (!force) {
+        const snoozeUntil = Number(localStorage.getItem('nexusblx_popup_snooze') || 0);
+        if (Date.now() < snoozeUntil) return;
+      }
+      openModal('welcomePopupModal');
+    }
+
+    function snoozeWelcomePopup() {
+      localStorage.setItem('nexusblx_popup_snooze', String(Date.now() + 2 * 3600 * 1000));
+      closeModal('welcomePopupModal');
+    }
+
+    // Floating Live Corner Toast (Non-intrusive social proof)
+    function startFloatingActivityCycle() {
+      if (floatTickerTimer) clearInterval(floatTickerTimer);
+      const runStep = () => {
+        if (floatDismissed) return;
+        const pool = [];
+        (storeData.recent_orders || []).forEach(o => {
+          pool.push({ text: `${o.user_masked} vừa đặt ${o.item_title}`, time: timeAgo(o.created_at) });
+        });
+        (storeData.reviews || []).forEach(r => {
+          pool.push({ text: `${r.username_masked} đánh giá ${r.rating}★: "${r.comment}"`, time: r.item_title });
+        });
+        if (!pool.length) return;
+        const item = pool[floatIndex % pool.length];
+        floatIndex++;
+        const pill = document.getElementById('floatingLiveActivity');
+        document.getElementById('floatActText').textContent = item.text;
+        document.getElementById('floatActTime').textContent = item.time;
+        pill.classList.remove('hide-float');
+        setTimeout(() => pill.classList.add('hide-float'), 4600);
+      };
+      setTimeout(runStep, 3200);
+      floatTickerTimer = setInterval(runStep, 11500);
+    }
+
+    function dismissFloatingActivity() {
+      floatDismissed = true;
+      document.getElementById('floatingLiveActivity').classList.add('hide-float');
+    }
+
+    // STRICT ADMIN-ONLY APP DOWNLOAD MODAL
+    async function openAppModal() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      if (!adminIpaUrl) {
+        try {
+          const d = await api('/admin/dashboard');
+          adminIpaUrl = d.settings?.ipa_url || '';
+        } catch (_) {}
+      }
+      if (adminIpaUrl) {
+        document.getElementById('ipaDirectLink').href = adminIpaUrl;
+        document.getElementById('ipaQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(adminIpaUrl);
+      }
+      openModal('appModal');
+    }
 
     function openAuthModal(mode = 'login') {
       setAuthMode(mode);
@@ -1239,9 +1337,9 @@
         localStorage.setItem('nexusblx_token', authToken);
         currentUser = res.user;
         closeModal('authModal');
-        document.getElementById('firstOwnerBanner').classList.add('hidden');
+        document.getElementById('popupOwnerSetupHint').classList.add('hidden');
         syncUserUI();
-        toast(currentUser.role === 'admin' ? 'Xin chào Chủ Shop! Đã bật chế độ báo đơn trực tiếp.' : 'Đăng nhập thành công!');
+        toast(currentUser.role === 'admin' ? 'Xin chào Chủ Shop! Đã mở trung tâm Admin & nút tải App iOS.' : 'Đăng nhập thành công!');
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -1250,8 +1348,10 @@
     function logoutUser() {
       authToken = '';
       currentUser = null;
+      adminIpaUrl = '';
       localStorage.removeItem('nexusblx_token');
       if (adminAlertTimer) { clearInterval(adminAlertTimer); adminAlertTimer = null; }
+      closeModal('appModal');
       syncUserUI();
       switchView('home');
       toast('Đã đăng xuất tài khoản.');
@@ -1259,10 +1359,11 @@
 
     function syncUserUI() {
       const logged = !!currentUser;
+      const isAdmin = currentUser?.role === 'admin';
       document.getElementById('guestActions').classList.toggle('hidden', logged);
       document.getElementById('userActions').classList.toggle('hidden', !logged);
-      const isAdmin = currentUser?.role === 'admin';
       document.getElementById('navAdminBtn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('adminAppDownloadBtn').classList.toggle('hidden', !isAdmin);
 
       const mobFifth = document.getElementById('mobFifthTab');
       if (isAdmin) {
@@ -1299,22 +1400,22 @@
       }
     }
 
-    // ==================== BOOTSTRAP & RENDERING ====================
-    async function loadBootstrap() {
+    // ==================== BOOTSTRAP & UNIFIED BOARD ====================
+    async function loadBootstrap(isInitial = false) {
       try {
         const [health, boot] = await Promise.all([api('/health'), api('/store/bootstrap')]);
         storeData = boot;
-        document.getElementById('firstOwnerBanner').classList.toggle('hidden', (health.users || 0) > 0);
+        document.getElementById('popupOwnerSetupHint').classList.toggle('hidden', (health.users || 0) > 0);
 
         if (boot.shop) {
-          document.getElementById('brandName').textContent = boot.shop.name || 'NEXUSBLX.SITE';
-          document.getElementById('announceText').textContent = boot.shop.announcement || '';
-          document.getElementById('workingHoursBadge').textContent = boot.shop.working_hours || '08:30 - 23:30';
-          document.getElementById('cardFeeBadge').textContent = `Phí gạch thẻ ${boot.shop.card_fee_pct ?? 15}%`;
-          if (boot.shop.ipa_url) {
-            document.getElementById('ipaDirectLink').href = boot.shop.ipa_url;
-            document.getElementById('ipaQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(boot.shop.ipa_url);
+          const sName = boot.shop.name || 'NEXUSBLX.SITE';
+          document.getElementById('brandName').textContent = sName;
+          document.getElementById('popupShopTitle').textContent = 'Thông Báo Từ ' + sName;
+          if (boot.shop.announcement) {
+            document.getElementById('popupAnnouncementText').textContent = boot.shop.announcement;
           }
+          document.getElementById('popupHoursBadge').textContent = boot.shop.working_hours || '08:30 - 23:30';
+          document.getElementById('cardFeeBadge').textContent = `Phí gạch thẻ ${boot.shop.card_fee_pct ?? 15}%`;
         }
         if (boot.bank_config) {
           document.getElementById('bkName').textContent = boot.bank_config.bank_name || boot.bank_config.bank_code;
@@ -1327,28 +1428,33 @@
         if (boot.review_summary) {
           document.getElementById('stRating').textContent = `${boot.review_summary.average} / 5.0 ★`;
           document.getElementById('stReviewCnt').textContent = `${boot.review_summary.count} đánh giá xác thực`;
-          document.getElementById('homeRevBadge').textContent = `${boot.review_summary.average} ★`;
         }
 
-        renderHomeSections();
+        renderHomeProducts();
+        renderUnifiedBoard();
         renderRobuxTiers();
         renderBoostCategories();
         renderBoostList();
         renderVaultCatalog();
         refreshVietQrPreview();
+
+        if (isInitial) {
+          openWelcomePopup(false);
+          startFloatingActivityCycle();
+        }
       } catch (e) {
         toast('Không thể tải dữ liệu cửa hàng: ' + e.message, 'err');
       }
     }
 
-    function renderHomeSections() {
+    function renderHomeProducts() {
       const boosts = (storeData.boost_packages || []).slice(0, 4);
       document.getElementById('homeBoostGrid').innerHTML = boosts.map(p => `
         <div class="pkg-card">
           <div>
             <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:8px;">
               <span class="badge">${esc(p.category)}</span>
-              ${p.badge ? `<span class="badge badge-hot">${esc(p.badge)}</span>` : ''}
+              ${p.badge ? `<span class="badge badge-amber">${esc(p.badge)}</span>` : ''}
             </div>
             <div class="pkg-title">${esc(p.title)}</div>
             <div class="pkg-sub">${esc(p.subtitle)}</div>
@@ -1365,36 +1471,69 @@
 
       const vaults = (storeData.vault_products || []).slice(0, 4);
       document.getElementById('homeVaultGrid').innerHTML = vaults.map(v => renderVaultCardHtml(v)).join('');
+    }
 
-      const recOrd = storeData.recent_orders || [];
-      document.getElementById('homeRecentOrders').innerHTML = recOrd.length
-        ? recOrd.slice(0, 6).map(o => `
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.03);">
-              <div><strong>${esc(o.user_masked)}</strong> <span class="hint">đặt</span> ${esc(o.item_title)}</div>
-              <span class="hint mono">${timeAgo(o.created_at)}</span>
-            </div>`).join('')
-        : '<div class="hint"> Sẵn sàng ghi nhận các đơn hàng đầu tiên trên hệ thống!</div>';
+    function switchUnifiedBoard(tab) {
+      activeUnifiedTab = tab;
+      document.querySelectorAll('#unifiedBoardTabs .chip').forEach(c => c.classList.toggle('active', c.dataset.ub === tab));
+      renderUnifiedBoard();
+    }
 
-      const tops = storeData.top_depositors || [];
-      document.getElementById('homeTopDepositors').innerHTML = tops.length
-        ? tops.slice(0, 6).map((t, i) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.03);">
-              <div><span class="badge badge-amber">#${i + 1}</span> <strong>${esc(t.user_masked)}</strong></div>
-              <strong class="mono" style="color:#34D399;">+${vnd(t.total_deposited)}</strong>
-            </div>`).join('')
-        : '<div class="hint">Nạp tiền tích luỹ để lên bảng vàng Đại Gia nhận giảm giá tới 7% trọn đời!</div>';
+    function renderUnifiedBoard() {
+      const box = document.getElementById('unifiedBoardBody');
+      if (!box) return;
 
-      const revs = storeData.reviews || [];
-      document.getElementById('homeReviews').innerHTML = revs.slice(0, 4).map(r => `
-        <div style="padding:9px 11px;border-radius:11px;background:rgba(255,255,255,0.03);font-size:13px;">
-          <div style="display:flex;justify-content:space-between;">
-            <strong>${esc(r.username_masked)}</strong>
-            <span style="color:#FCD34D;">${'★'.repeat(Math.max(1, Number(r.rating || 5)))}</span>
-          </div>
-          <div class="hint" style="font-size:11.5px;">Đơn: ${esc(r.item_title)}</div>
-          <div style="margin-top:4px;color:var(--color-foreground);">${esc(r.comment)}</div>
-        </div>
-      `).join('');
+      if (activeUnifiedTab === 'recent') {
+        const list = storeData.recent_orders || [];
+        box.innerHTML = list.length
+          ? `<div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;">` +
+            list.slice(0, 8).map(o => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 13px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);font-size:13px;">
+                <div style="min-width:0;padding-right:8px;">
+                  <strong>${esc(o.user_masked)}</strong> <span class="hint">đặt</span> <span>${esc(o.item_title)}</span>
+                </div>
+                <span class="mono" style="color:var(--emerald-text);font-weight:700;white-space:nowrap;">${vnd(o.price_vnd)}</span>
+              </div>`).join('') + `</div>`
+          : '<p class="hint">Các đơn đặt mới sẽ cập nhật trực tiếp tại bảng này.</p>';
+      } else if (activeUnifiedTab === 'reviews') {
+        const revs = storeData.reviews || [];
+        box.innerHTML = `<div class="grid-3">` + revs.slice(0, 6).map(r => `
+          <div style="padding:12px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);font-size:13px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <strong>${esc(r.username_masked)}</strong>
+              <span style="color:var(--amber-text);">${'★'.repeat(Math.max(1, Number(r.rating || 5)))}</span>
+            </div>
+            <div class="hint" style="font-size:11.5px;margin-bottom:5px;">Đơn: ${esc(r.item_title)}</div>
+            <div>${esc(r.comment)}</div>
+          </div>`).join('') + `</div>`;
+      } else if (activeUnifiedTab === 'top') {
+        const tops = storeData.top_depositors || [];
+        box.innerHTML = tops.length
+          ? `<div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">` +
+            tops.slice(0, 8).map((t, i) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 13px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);font-size:13px;">
+                <div><span class="badge badge-amber">#${i + 1}</span> <strong>${esc(t.user_masked)}</strong> <span class="hint">(${esc(t.vip_tier)})</span></div>
+                <strong class="mono" style="color:var(--emerald-text);">+${vnd(t.total_deposited)}</strong>
+              </div>`).join('') + `</div>`
+          : '<p class="hint">Nạp tích luỹ để nhận hạng VIP giảm giá tự động tới 7% cho mọi đơn hàng.</p>';
+      } else {
+        const hrs = esc(storeData.shop?.working_hours || '08:30 - 23:30');
+        box.innerHTML = `
+          <div class="grid-3" style="font-size:13.5px;color:var(--muted);">
+            <div style="padding:12px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);">
+              <strong style="color:var(--heading);display:block;margin-bottom:4px;">1. Bảo Mật AES-256 &amp; Giữ Nguyên Đồ</strong>
+              Thông tin Acc &amp; Mã dự phòng 2FA được mã hoá chuẩn AES-256-GCM. Shop giữ nguyên 100% vật phẩm/trái trong acc và chụp ảnh bằng chứng sau khi xong.
+            </div>
+            <div style="padding:12px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);">
+              <strong style="color:var(--heading);display:block;margin-bottom:4px;">2. Không Vào Đè Khi "Đang Cày"</strong>
+              Khi trạng thái đơn chuyển sang <em>Đang Cày</em>, vui lòng chờ tới khi hoàn thành để không làm gián đoạn quá trình săn Boss / Mirage Island.
+            </div>
+            <div style="padding:12px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);">
+              <strong style="color:var(--heading);display:block;margin-bottom:4px;">3. Khung Giờ &amp; Hoàn Tiền Tự Động</strong>
+              Hoạt động: <strong>${hrs}</strong>. Mọi đơn chưa đủ điều kiện hoặc cần huỷ đều được hoàn 100% tiền về ví tự động.
+            </div>
+          </div>`;
+      }
     }
 
     // ==================== ROBUX 120H & TAX 30% ====================
@@ -1408,7 +1547,7 @@
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <span class="badge badge-green">Kho: ${Number(t.stock_robux).toLocaleString('vi-VN')} R$</span>
-              <span class="mono" style="font-size:12.5px;color:#A78BFA;">${vnd(t.rate_per_1000)} / 1.000 R$</span>
+              <span class="mono" style="font-size:12.5px;color:var(--primary);font-weight:700;">${vnd(t.rate_per_1000)} / 1k R$</span>
             </div>
             <div class="pkg-title">${esc(t.title)}</div>
             <div class="pkg-sub">${esc(t.subtitle)}</div>
@@ -1444,7 +1583,6 @@
         netEl.value = net;
       }
 
-      // Exact integer-safe 30% Roblox tax formula (e.g. 350 net -> 500 gross Gamepass)
       const gross = selectedTier.requires_tax_30 ? Math.ceil((net * 10) / 7) : net;
       const baseVnd = Math.ceil((net / 1000) * rate);
       const finalVnd = Math.max(1000, Math.round(baseVnd * (100 - discPct) / 100));
@@ -1477,7 +1615,7 @@
           <div class="rbx-profile">
             ${p.avatar_url ? `<img class="rbx-avatar" src="${esc(p.avatar_url)}" alt="Avatar Roblox" />` : `<div class="rbx-avatar" style="display:grid;place-items:center;font-weight:800;">R$</div>`}
             <div>
-              <strong style="color:#fff;font-size:15px;">${esc(p.display_name)}</strong>
+              <strong style="color:var(--heading);font-size:14.5px;">${esc(p.display_name)}</strong>
               <div class="mono hint">@${esc(p.username)} ${p.roblox_id ? `· ID #${Number(p.roblox_id)}` : ''}</div>
               <span class="badge badge-green" style="margin-top:4px;">${p.verified_live ? 'Đã xác thực Roblox Live' : 'Đã ghi nhận Username'}</span>
             </div>
@@ -1505,8 +1643,8 @@
         });
         currentUser.balance = res.new_balance;
         syncUserUI();
-        toast(`Đặt thành công đơn ${res.order.order_code}! Đã báo chuông tới iPhone Chủ Shop.`);
-        await loadBootstrap();
+        toast(`Đặt thành công đơn #${res.order.order_code}!`);
+        await loadBootstrap(false);
         switchView('orders');
       } catch (e) {
         toast(e.message, 'err');
@@ -1551,7 +1689,7 @@
             <div class="pkg-req" style="margin-bottom:8px;">${esc(p.requirement)}</div>
             <div class="pkg-foot">
               <span class="price-tag">${vnd(p.price_vnd)}</span>
-              <span class="badge ${selectedBoost?.id === p.id ? 'badge-hot' : ''}">${selectedBoost?.id === p.id ? 'Đang chọn' : 'Chọn gói'}</span>
+              <span class="badge ${selectedBoost?.id === p.id ? 'badge-green' : ''}">${selectedBoost?.id === p.id ? 'Đang chọn' : 'Chọn gói'}</span>
             </div>
           </div>
         </div>
@@ -1600,8 +1738,8 @@
         document.getElementById('bstPass').value = '';
         document.getElementById('bst2fa').value = '';
         syncUserUI();
-        toast(`Đặt đơn cày #${res.order.order_code} thành công! iPhone Chủ Shop đã nhận chuông.`);
-        await loadBootstrap();
+        toast(`Đặt đơn cày #${res.order.order_code} thành công!`);
+        await loadBootstrap(false);
         switchView('orders');
       } catch (e) {
         toast(e.message, 'err');
@@ -1616,7 +1754,7 @@
           <div>
             <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:8px;">
               <span class="badge">${esc(v.category)}</span>
-              <span class="badge ${stock > 0 ? 'badge-green' : 'badge-hot'}">${stock > 0 ? `Còn ${stock} trong kho` : 'Tạm hết kho'}</span>
+              <span class="badge ${stock > 0 ? 'badge-green' : 'badge-amber'}">${stock > 0 ? `Còn ${stock}` : 'Tạm hết'}</span>
             </div>
             <div class="pkg-title">${esc(v.title)}</div>
             <div class="pkg-sub">${esc(v.subtitle)}</div>
@@ -1626,7 +1764,7 @@
             <div class="pkg-foot">
               <span class="price-tag">${vnd(v.price_vnd)}</span>
               <button class="btn ${stock > 0 ? 'btn-emerald' : 'btn-ghost'} btn-sm" ${stock > 0 ? '' : 'disabled'} onclick="buyVaultProduct(${Number(v.id)}, '${esc(v.title)}')">
-                ${stock > 0 ? 'Mua Nhận Ngay' : 'Chờ Bổ Sung'}
+                ${stock > 0 ? 'Mua Nhận Ngay' : 'Hết Kho'}
               </button>
             </div>
           </div>
@@ -1644,7 +1782,7 @@
         const res = await api('/orders/vault', 'POST', { product_id: productId });
         currentUser.balance = res.new_balance;
         syncUserUI();
-        await loadBootstrap();
+        await loadBootstrap(false);
         showSecretModal(res.order);
       } catch (e) {
         toast(e.message, 'err');
@@ -1656,7 +1794,7 @@
         <span class="badge badge-green">Giao Hàng Tự Động Thành Công</span>
         <h3 class="section-title" style="margin:10px 0 8px;">${esc(order.item_title)}</h3>
         <p class="hint" style="margin-bottom:12px;">Thông tin Tài khoản / Key của bạn (Hãy sao chép và đổi mật khẩu ngay):</p>
-        <div class="invoice-box mono" style="word-break:break-all;color:#34D399;font-size:15px;margin-bottom:14px;">
+        <div class="invoice-box mono" style="word-break:break-all;color:var(--emerald-text);font-size:15px;margin-bottom:14px;">
           ${esc(order.delivered_secret)}
         </div>
         <div style="display:flex;gap:8px;">
@@ -1690,7 +1828,7 @@
       const sender_note = document.getElementById('bkMemo').textContent;
       try {
         const res = await api('/wallet/deposit', 'POST', { method: 'bank', amount, sender_note });
-        toast(`Đã tạo lệnh nạp #${res.deposit.deposit_code}! Chủ Shop đã nhận chuông báo trên iPhone.`);
+        toast(`Đã tạo lệnh nạp #${res.deposit.deposit_code}! Shop sẽ kiểm tra và cộng ví ngay.`);
         loadWalletHistory();
       } catch (e) {
         toast(e.message, 'err');
@@ -1707,7 +1845,7 @@
         const res = await api('/wallet/deposit', 'POST', { method: 'card', amount, card_telco, card_serial, card_pin });
         document.getElementById('cardSerial').value = '';
         document.getElementById('cardPin').value = '';
-        toast(`Đã gửi thẻ #${res.deposit.deposit_code} thành công! Chờ duyệt trong giây lát.`);
+        toast(`Đã gửi thẻ #${res.deposit.deposit_code} thành công!`);
         loadWalletHistory();
       } catch (e) {
         toast(e.message, 'err');
@@ -1725,7 +1863,7 @@
                 <td class="hint">${timeAgo(t.created_at)}</td>
                 <td class="mono">${esc(t.ref_code)}</td>
                 <td>${esc(t.reason)}</td>
-                <td class="mono" style="color:${Number(t.delta) >= 0 ? '#34D399' : '#FDA4AF'};font-weight:700;">
+                <td class="mono" style="color:${Number(t.delta) >= 0 ? 'var(--emerald-text)' : 'var(--danger)'};font-weight:700;">
                   ${Number(t.delta) >= 0 ? '+' : ''}${vnd(t.delta)}
                 </td>
                 <td class="mono">${vnd(t.balance_after)}</td>
@@ -1737,7 +1875,7 @@
     // ==================== CUSTOMER ORDERS, PROOF & CHAT ====================
     function statusLabel(st) {
       const map = {
-        pending: ['Chờ Chủ Shop Duyệt', 'st-pending'],
+        pending: ['Chờ Duyệt', 'st-pending'],
         processing: ['Đang Cày — Không Vào Acc!', 'st-processing'],
         completed: ['Hoàn Thành', 'st-completed'],
         cancelled: ['Đã Huỷ & Hoàn Tiền 100%', 'st-cancelled'],
@@ -1755,13 +1893,13 @@
           ? list.map(o => `
               <div class="pkg-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                  <strong class="mono" style="color:#A78BFA;">#${esc(o.order_code)}</strong>
+                  <strong class="mono" style="color:var(--primary);">#${esc(o.order_code)}</strong>
                   ${statusLabel(o.status)}
                 </div>
                 <div class="pkg-title">${esc(o.item_title)}</div>
                 ${o.roblox_username ? `<div class="hint mono">Roblox: @${esc(o.roblox_username)} ${o.gross_robux ? `· Gamepass ${o.gross_robux} R$` : ''}</div>` : ''}
                 ${o.delivered_secret ? `
-                  <div class="invoice-box mono" style="color:#34D399;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div class="invoice-box mono" style="color:var(--emerald-text);display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <span style="word-break:break-all;">${esc(o.delivered_secret)}</span>
                     <button class="btn btn-ghost btn-sm" onclick="copyText('${esc(o.delivered_secret)}')">Copy</button>
                   </div>` : ''}
@@ -1774,7 +1912,7 @@
                   </div>
                 </div>
               </div>`).join('')
-          : '<p class="hint">Bạn chưa có đơn hàng nào. Hãy chọn Mua Robux, Cày Thuê hoặc Kho Acc để trải nghiệm!</p>';
+          : '<p class="hint">Bạn chưa có đơn hàng nào.</p>';
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -1786,7 +1924,7 @@
           <h3 class="section-title">Ảnh Bằng Chứng Hoàn Thành #${esc(code)}</h3>
           <button class="btn btn-ghost btn-sm" onclick="closeModal('detailModal')">Đóng</button>
         </div>
-        <img src="${esc(url)}" alt="Bằng chứng hoàn thành đơn" style="width:100%;border-radius:14px;border:1px solid var(--border-subtle);" />`;
+        <img src="${esc(url)}" alt="Bằng chứng hoàn thành đơn" style="width:100%;border-radius:13px;border:1px solid var(--border);" />`;
       openModal('detailModal');
     }
 
@@ -1797,7 +1935,7 @@
         await api('/orders/review', 'POST', { order_id: orderId, rating: 5, comment });
         toast('Cảm ơn bạn đã gửi đánh giá 5 sao!');
         loadMyOrders();
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -1813,9 +1951,9 @@
           ? msgs.map(m => `
               <div class="msg-bubble ${m.sender_role === 'user' ? 'msg-user' : 'msg-admin'}">
                 <div>${esc(m.message)}</div>
-                <div style="font-size:10.5px;opacity:0.72;margin-top:3px;">${m.sender_role === 'admin' ? 'Chủ Shop' : 'Bạn'} · ${timeAgo(m.created_at)}</div>
+                <div style="font-size:10.5px;opacity:0.75;margin-top:3px;">${m.sender_role === 'admin' ? 'Shop' : 'Bạn'} · ${timeAgo(m.created_at)}</div>
               </div>`).join('')
-          : '<div class="hint">Hãy để lại lời nhắn, iPhone của Chủ Shop sẽ nhận thông báo ngay!</div>';
+          : '<div class="hint">Để lại tin nhắn tại đây nếu bạn cần hỗ trợ đơn hàng.</div>';
         box.scrollTop = box.scrollHeight;
       } catch (_) {}
     }
@@ -1877,18 +2015,18 @@
       if (currentUser?.role !== 'admin') return;
       try {
         const d = await api('/admin/dashboard');
+        adminIpaUrl = d.settings?.ipa_url || adminIpaUrl;
         document.getElementById('admRev').textContent = vnd(d.stats.revenue_completed);
         document.getElementById('admPendOrd').textContent = d.stats.pending_orders;
         document.getElementById('admPendDep').textContent = d.stats.pending_deposits;
         document.getElementById('admUsersCnt').textContent = d.stats.total_users;
         document.getElementById('adminPendingBadge').textContent = Number(d.stats.pending_orders) + Number(d.stats.pending_deposits);
 
-        // 1. Orders with decrypted credentials + proof upload
         document.getElementById('admOrdersContainer').innerHTML = (d.orders || []).map(o => `
           <div class="pkg-card">
             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
               <div>
-                <strong class="mono" style="color:#A78BFA;">#${esc(o.order_code)}</strong>
+                <strong class="mono" style="color:var(--primary);">#${esc(o.order_code)}</strong>
                 <span class="badge">${esc(o.order_type.toUpperCase())}</span>
                 <span class="hint">Khách: <strong>${esc(o.username)}</strong> · ${timeAgo(o.created_at)}</span>
               </div>
@@ -1906,12 +2044,12 @@
                 </div>
                 ${o.roblox_password ? `
                   <div style="display:flex;justify-content:space-between;">
-                    <span>Pass: <strong style="color:#FCD34D;">${esc(o.roblox_password)}</strong></span>
+                    <span>Pass: <strong style="color:var(--amber-text);">${esc(o.roblox_password)}</strong></span>
                     <button class="btn btn-ghost btn-sm" style="min-height:26px;padding:2px 8px;" onclick="copyText('${esc(o.roblox_password)}')">Copy Pass</button>
                   </div>` : ''}
                 ${o.backup_code_2fa ? `
                   <div style="display:flex;justify-content:space-between;">
-                    <span>2FA Backup: <strong style="color:#34D399;">${esc(o.backup_code_2fa)}</strong></span>
+                    <span>2FA Backup: <strong style="color:var(--emerald-text);">${esc(o.backup_code_2fa)}</strong></span>
                     <button class="btn btn-ghost btn-sm" style="min-height:26px;padding:2px 8px;" onclick="copyText('${esc(o.backup_code_2fa)}')">Copy 2FA</button>
                   </div>` : ''}
               </div>` : ''}
@@ -1919,10 +2057,10 @@
 
             ${o.status !== 'cancelled' ? `
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
-                <input class="input" id="admNote_${o.id}" type="text" value="${esc(o.admin_note)}" placeholder="Ghi chú trả khách (VD: Đã cày xong, đổi pass ngay!)" style="flex:1;min-width:200px;min-height:38px;" />
+                <input class="input" id="admNote_${o.id}" type="text" value="${esc(o.admin_note)}" placeholder="Ghi chú trả khách..." style="flex:1;min-width:200px;min-height:36px;" />
                 <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
                   <input type="file" accept="image/*" class="hidden" onchange="uploadProofAndComplete(${o.id}, this)" />
-                  <span>Chụp/Up Bằng Chứng &amp; Hoàn Thành</span>
+                  <span>Up Bằng Chứng &amp; Xong</span>
                 </label>
                 <button class="btn btn-primary btn-sm" onclick="adminSetOrderStatus(${o.id}, 'processing')">Nhận Đang Cày</button>
                 <button class="btn btn-emerald btn-sm" onclick="adminSetOrderStatus(${o.id}, 'completed')">Hoàn Thành</button>
@@ -1931,14 +2069,13 @@
           </div>
         `).join('') || '<p class="hint">Chưa có đơn hàng nào.</p>';
 
-        // 2. Deposits
         document.getElementById('admDepositsContainer').innerHTML = (d.deposits || []).map(dep => `
           <div class="pkg-card" style="flex-direction:row;align-items:center;flex-wrap:wrap;">
             <div style="flex:1;min-width:220px;">
               <strong class="mono">#${esc(dep.deposit_code)}</strong> · <strong>${esc(dep.username)}</strong>
               <span class="badge">${dep.method === 'bank' ? 'VietQR' : esc(dep.card_telco)}</span>
-              <div style="margin-top:4px;">Mệnh giá: <strong class="mono">${vnd(dep.amount)}</strong> → Thực cộng: <strong class="mono" style="color:#34D399;">${vnd(dep.net_amount)}</strong></div>
-              ${dep.method === 'card' ? `<div class="mono hint">Seri: ${esc(dep.card_serial)} | Mã thẻ: <strong style="color:#FCD34D;">${esc(dep.card_pin)}</strong></div>` : `<div class="hint">Nội dung CK: ${esc(dep.sender_note)}</div>`}
+              <div style="margin-top:4px;">Mệnh giá: <strong class="mono">${vnd(dep.amount)}</strong> → Thực cộng: <strong class="mono" style="color:var(--emerald-text);">${vnd(dep.net_amount)}</strong></div>
+              ${dep.method === 'card' ? `<div class="mono hint">Seri: ${esc(dep.card_serial)} | Mã thẻ: <strong style="color:var(--amber-text);">${esc(dep.card_pin)}</strong></div>` : `<div class="hint">Nội dung CK: ${esc(dep.sender_note)}</div>`}
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               ${dep.status === 'pending' ? `
@@ -1949,12 +2086,11 @@
           </div>
         `).join('') || '<p class="hint">Chưa có yêu cầu nạp tiền nào.</p>';
 
-        // 3. Robux tiers & Products & Vault selector
         document.getElementById('admRobuxTiersBox').innerHTML = (d.robux_tiers || []).map(t => `
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:11px;background:rgba(255,255,255,0.03);">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);">
             <strong style="min-width:160px;">${esc(t.title)}</strong>
-            <input class="input mono" id="rtRate_${t.id}" type="number" value="${Number(t.rate_per_1000)}" style="max-width:130px;min-height:38px;" title="Tỷ giá VNĐ / 1000 R$" />
-            <input class="input mono" id="rtStock_${t.id}" type="number" value="${Number(t.stock_robux)}" style="max-width:120px;min-height:38px;" title="Kho Robux" />
+            <input class="input mono" id="rtRate_${t.id}" type="number" value="${Number(t.rate_per_1000)}" style="max-width:130px;min-height:36px;" title="Tỷ giá VNĐ / 1000 R$" />
+            <input class="input mono" id="rtStock_${t.id}" type="number" value="${Number(t.stock_robux)}" style="max-width:120px;min-height:36px;" title="Kho Robux" />
             <button class="btn btn-primary btn-sm" onclick="saveRobuxTier(${t.id})">Lưu</button>
           </div>
         `).join('');
@@ -1974,12 +2110,11 @@
           </tr>
         `).join('');
 
-        // 4. Support & Users
         document.getElementById('admSupportThreads').innerHTML = (d.support_threads || []).map(th => `
           <div class="pkg-card">
             <strong>Khách hàng: @${esc(th.username)}</strong>
             <div style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:13px;">
-              ${(th.messages || []).slice(-6).map(m => `<div><strong style="color:${m.sender_role==='admin'?'#34D399':'#A78BFA'};">${m.sender_role==='admin'?'Shop':'Khách'}:</strong> ${esc(m.message)}</div>`).join('')}
+              ${(th.messages || []).slice(-6).map(m => `<div><strong style="color:${m.sender_role==='admin'?'var(--emerald-text)':'var(--primary)'};">${m.sender_role==='admin'?'Shop':'Khách'}:</strong> ${esc(m.message)}</div>`).join('')}
             </div>
             <div style="display:flex;gap:6px;">
               <input class="input" id="admRep_${th.user_id}" type="text" placeholder="Nhập câu trả lời..." style="min-height:36px;" />
@@ -1991,15 +2126,14 @@
         document.getElementById('admUsersBody').innerHTML = (d.users || []).map(u => `
           <tr>
             <td><strong>${esc(u.username)}</strong> <span class="badge">${esc(u.role)}</span></td>
-            <td class="mono" style="color:#34D399;">${vnd(u.balance)}</td>
+            <td class="mono" style="color:var(--emerald-text);">${vnd(u.balance)}</td>
             <td class="mono">${vnd(u.total_deposited)}</td>
             <td><button class="btn btn-ghost btn-sm" onclick="adjustUserBal(${u.id}, '${esc(u.username)}')">+/- Tiền</button></td>
           </tr>
         `).join('');
 
-        // 5. Settings
         const s = d.settings || {};
-        document.getElementById(' st_shop_name').value = s.shop_name || '';
+        document.getElementById('st_shop_name').value = s.shop_name || '';
         document.getElementById('st_announcement').value = s.announcement || '';
         document.getElementById('st_working_hours').value = s.working_hours || '';
         document.getElementById('st_discord_url').value = s.discord_url || '';
@@ -2019,7 +2153,7 @@
         await api('/admin/orders/update', 'POST', { order_id, status, admin_note, proof_image_b64 });
         toast('Đã cập nhật trạng thái đơn hàng!');
         loadAdminDashboard();
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -2050,7 +2184,7 @@
       try {
         await api('/admin/robux-tiers/save', 'POST', { id, rate_per_1000, stock_robux });
         toast('Đã cập nhật tỷ giá & kho Robux!');
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -2064,7 +2198,7 @@
         document.getElementById('vaultImportLines').value = '';
         toast(`Đã mã hoá AES-256 và nạp thành công ${res.imported} sản phẩm vào kho!`);
         loadAdminDashboard();
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -2085,7 +2219,7 @@
         document.getElementById('npTitle').value = '';
         toast('Đã thêm sản phẩm lên cửa hàng!');
         loadAdminDashboard();
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
@@ -2095,7 +2229,7 @@
       if (!confirm('Ẩn sản phẩm này khỏi cửa hàng?')) return;
       await api('/admin/products/delete', 'POST', { id });
       loadAdminDashboard();
-      loadBootstrap();
+      loadBootstrap(false);
     }
 
     async function replySupport(user_id) {
@@ -2126,7 +2260,7 @@
     async function saveShopSettings() {
       try {
         await api('/admin/settings/save', 'POST', {
-          shop_name: document.getElementById(' st_shop_name').value,
+          shop_name: document.getElementById('st_shop_name').value,
           announcement: document.getElementById('st_announcement').value,
           working_hours: document.getElementById('st_working_hours').value,
           discord_url: document.getElementById('st_discord_url').value,
@@ -2136,14 +2270,14 @@
           bank_owner: document.getElementById('st_bank_owner').value,
         });
         toast('Đã lưu cấu hình toàn cửa hàng!');
-        loadBootstrap();
+        loadBootstrap(false);
       } catch (e) {
         toast(e.message, 'err');
       }
     }
 
     (async function init() {
-      await loadBootstrap();
+      await loadBootstrap(true);
       await refreshMe();
     })();
   </script>

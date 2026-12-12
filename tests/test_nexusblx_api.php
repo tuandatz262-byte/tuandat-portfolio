@@ -72,6 +72,7 @@ assert_true(count($boot['body']['boost_packages'] ?? []) >= 8, 'Suite 1d: seeded
 assert_true(count($boot['body']['robux_tiers'] ?? []) >= 3, 'Suite 1e: seeded robux_tiers >= 3');
 assert_true(count($boot['body']['vault_products'] ?? []) >= 3, 'Suite 1f: seeded vault_products >= 3');
 assert_true(!empty($boot['body']['bank_config']['bank_code'] ?? ''), 'Suite 1g: bank_config present');
+assert_true(!isset($h['body']['ipa_url']) && !isset($boot['body']['shop']['ipa_url']), 'Suite 1h: ipa_url MUST NOT be exposed to non-admin public API');
 
 // Suite 2: Auth — First registered account becomes Admin; second account is Customer
 $adminReg = req('POST', '/auth/register', [
@@ -190,6 +191,7 @@ foreach (($dash['body']['orders'] ?? []) as $o) {
 }
 assert_true(($foundAdminBoost['roblox_password'] ?? '') === $secretPass, 'Suite 6e: admin dashboard decrypts boosting password');
 assert_true(($foundAdminBoost['backup_code_2fa'] ?? '') === $secret2fa, 'Suite 6f: admin dashboard decrypts 2FA backup code');
+assert_true(str_contains($dash['body']['settings']['ipa_url'] ?? '', '.ipa'), 'Suite 6f2: admin dashboard provides ipa_url exclusively to admin');
 
 // Admin marks processing, then completed with 1x1 PNG proof image
 $tinyPngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';

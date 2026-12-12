@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TDD verification suite for NexusBlx Gaming OLED Web Storefront & Admin Center (index.html)."""
+"""TDD verification suite for NexusBlx Clean Slate/Sky/Emerald Web Storefront & Admin-Only IPA."""
 
 from pathlib import Path
 import re
@@ -18,30 +18,52 @@ def main() -> None:
         fail("index.html missing")
     html = HTML_PATH.read_text(encoding="utf-8")
 
-    # 1. Zero legacy SuperApp leftovers
-    if "SuperApp" in html or "superapp-api" in html:
-        fail("Legacy SuperApp strings still present in index.html")
+    # 1. Zero legacy SuperApp leftovers & zero ugly purple/pink neon hexes
+    for forbidden in ("SuperApp", "superapp-api", "#7C3AED", "#F43F5E", "#4C1D95", "#0F0F23"):
+        if forbidden.lower() in html.lower():
+            fail(f"Forbidden legacy or purple/pink token still present: {forbidden}")
 
-    # 2. ui-ux-pro-max Gaming OLED Design System tokens & typography
+    # 2. Clean Executive Carbon Slate + Ocean Sky Blue + Robux Emerald + Light/Dark theme
     required_tokens = [
-        "#0F0F23",
-        "#1E1C35",
-        "#7C3AED",
-        "#F43F5E",
+        "#0B1120",
+        "#131C2E",
+        "#0EA5E9",
         "#10B981",
-        "Chakra+Petch",
+        'data-theme="light"',
+        "Plus+Jakarta+Sans",
         "prefers-reduced-motion",
     ]
     for tok in required_tokens:
         if tok.lower() not in html.lower():
-            fail(f"Missing ui-ux-pro-max design token or rule: {tok}")
+            fail(f"Missing clean Slate/Sky/Emerald design token or rule: {tok}")
 
-    # 3. Vector SVG icons (must have rich inline SVGs, zero emoji structural nav icons)
+    # 3. Single Unified Notice/Activity Board on Shop + Floating Popup Notice & Floating Live Toast
+    for unwanted_clutter in ("announce-bar", "firstOwnerBanner", "homeRecentOrders", "homeTopDepositors", "homeReviews"):
+        if unwanted_clutter in html:
+            fail(f"Scattered multi-box clutter still in Shop view: {unwanted_clutter}")
+
+    for required_ui in ("shopUnifiedBoard", "welcomePopupModal", "floatingLiveActivity"):
+        if required_ui not in html:
+            fail(f"Missing unified board or floating notification element: {required_ui}")
+
+    # 4. Strict Admin-Only iOS App Download Button (never visible to guests or regular users)
+    if 'id="adminAppDownloadBtn"' not in html:
+        fail("Missing id='adminAppDownloadBtn'")
+    btn_match = re.search(r'<button[^>]*id="adminAppDownloadBtn"[^>]*>', html)
+    if not btn_match or "hidden" not in btn_match.group(0):
+        fail("adminAppDownloadBtn must carry class 'hidden' by default so non-admins never see it")
+    if "currentUser?.role !== 'admin'" not in html and "currentUser.role !== 'admin'" not in html:
+        fail("openAppModal must strictly enforce admin role check")
+    # Ensure hero CTAs have NO public IPA download button
+    hero_block = re.search(r'<div class="hero-ctas">(.*?)</div>', html, re.S)
+    if not hero_block or "openAppModal" in hero_block.group(1) or ".ipa" in hero_block.group(1).lower():
+        fail("Public hero-ctas MUST NOT contain any iOS App / IPA download button")
+
+    # 5. Vector SVG icons & all 24 API routes + exact 30% tax math + XSS escaping
     svg_count = len(re.findall(r"<svg\b", html))
     if svg_count < 18:
         fail(f"Expected >= 18 vector <svg> icons, found {svg_count}")
 
-    # 4. Complete API route wiring for Customer Storefront + Admin Command Center
     required_routes = [
         "/store/bootstrap",
         "/roblox/lookup",
@@ -72,15 +94,12 @@ def main() -> None:
         if r not in html:
             fail(f"Missing required API route wiring: {r}")
 
-    # 5. Exact integer-safe 30% Roblox tax formula & iOS IPA download integration
     if "Math.ceil((net * 10) / 7)" not in html:
         fail("Missing exact integer-safe 30% Roblox tax calculation Math.ceil((net * 10) / 7)")
-    if "NexusBlx-iOS-v1.0.0.ipa" not in html:
-        fail("Missing direct iOS IPA download link NexusBlx-iOS-v1.0.0.ipa")
     if "function esc(" not in html:
         fail("Missing XSS HTML-escaping helper esc()")
 
-    print(f"ALL NEXUSBLX WEB UI & CONTRACT CHECKS PASSED ({svg_count} SVG icons, 24 API routes)!")
+    print(f"ALL NEXUSBLX v1.1 CLEAN PALETTE, UNIFIED BOARD, FLOATING NOTICE & ADMIN-ONLY IPA CHECKS PASSED ({svg_count} SVGs)!")
 
 
 if __name__ == "__main__":
