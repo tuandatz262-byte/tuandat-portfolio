@@ -1,4 +1,4 @@
-# SuperApp VN Web & API v2.5 Official — Smart DirectAdmin FTPS Deploy & Live Verification (nexusaivn.site)
+# NexusBlx Official Web, API & iOS IPA — DirectAdmin FTPS Deploy & Live Verification (nexusaivn.site)
 name: Auto Deploy SuperApp Admin & API to x10Hosting (FTP)
 
 on:
@@ -13,12 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Lint PHP 8 Backend
+      - name: Lint PHP 8 Backend & Run Web UI Contract Suite
         run: |
-          php -l superapp-api/index.php
-          php -l superapp-api/config.sample.php
+          php -l api/index.php
+          php -l api/config.sample.php
+          python3 tests/test_nexusblx_web.py
 
-      - name: Auto-Discover DirectAdmin Webroot, Upload via FTPS & Verify Live nexusaivn.site
+      - name: Auto-Discover DirectAdmin Webroot, Clean Legacy Files, Upload via FTPS & Verify Live nexusaivn.site
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -103,19 +104,30 @@ jobs:
                   if dir_exists("public_html"):
                       targets.append("public_html")
               if not targets:
-                  # FTP user is already chrooted inside the domain's public_html!
                   targets.append(".")
 
           files_to_upload = [
               ("index.html", "index.html"),
               (".htaccess", ".htaccess"),
-              ("superapp-api/.htaccess", "superapp-api/.htaccess"),
-              ("superapp-api/index.php", "superapp-api/index.php"),
-              ("superapp-api/config.sample.php", "superapp-api/config.sample.php"),
+              ("api/.htaccess", "api/.htaccess"),
+              ("api/index.php", "api/index.php"),
+              ("api/config.sample.php", "api/config.sample.php"),
               ("downloads/.htaccess", "downloads/.htaccess"),
-              ("downloads/SuperApp-VN-Android-v2.9.0.apk", "downloads/SuperApp-VN-Android-v2.9.0.apk"),
-              ("downloads/SuperApp-VN-v2.9.0.ipa", "downloads/SuperApp-VN-v2.9.0.ipa"),
-              ("downloads/SuperApp-Unsigned.ipa", "downloads/SuperApp-Unsigned.ipa"),
+              ("downloads/NexusBlx-iOS-v1.0.0.ipa", "downloads/NexusBlx-iOS-v1.0.0.ipa"),
+          ]
+
+          legacy_files_to_purge = [
+              "index.php",
+              "default.html",
+              "index.htm",
+              "index.shtml",
+              "superapp-api/index.php",
+              "superapp-api/.htaccess",
+              "downloads/SuperApp-Unsigned.ipa",
+              "downloads/SuperApp-VN-v2.8.0.ipa",
+              "downloads/SuperApp-VN-v2.9.0.ipa",
+              "downloads/SuperApp-VN-Android-v2.8.0.apk",
+              "downloads/SuperApp-VN-Android-v2.9.0.apk",
           ]
 
           base_pwd = ftps.pwd()
@@ -124,13 +136,12 @@ jobs:
               if target not in ("", "."):
                   ensure_dir(target)
                   ftps.cwd(target)
-              # Remove any default DirectAdmin/x10 placeholder that shadows index.html (never touches superapp-api/)
-              for stale in ("index.php", "default.html", "index.htm", "index.shtml"):
+              for stale in legacy_files_to_purge:
                   try:
                       ftps.delete(stale)
                   except Exception:
                       pass
-              ensure_dir("superapp-api")
+              ensure_dir("api")
               ensure_dir("downloads")
               for local_rel, remote_rel in files_to_upload:
                   if os.path.exists(local_rel):
@@ -139,13 +150,13 @@ jobs:
 
           ftps.quit()
 
-          # Live HTTPS verification against https://nexusaivn.site (Home + API + APK + IPA)
+          # Live HTTPS verification against https://nexusaivn.site (Home + NexusBlx API + iOS IPA)
           time.sleep(2)
           ts = int(time.time())
           ssl_web = ssl._create_unverified_context()
 
           def fetch_url(u, method="GET"):
-              req = urllib.request.Request(u, method=method, headers={"User-Agent": "Mozilla/5.0 SuperAppVerifier/2.9", "Cache-Control": "no-cache"})
+              req = urllib.request.Request(u, method=method, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) NexusBlxVerifier/1.0", "Cache-Control": "no-cache"})
               try:
                   with urllib.request.urlopen(req, timeout=20, context=ssl_web) as r:
                       body = "" if method == "HEAD" else r.read().decode("utf-8", "replace")
@@ -156,17 +167,15 @@ jobs:
                   return 0, str(e), ""
 
           h_code, h_body, _ = fetch_url(f"https://nexusaivn.site/?cb={ts}")
-          a_code, a_body, _ = fetch_url(f"https://nexusaivn.site/superapp-api/index.php?route=/health&cb={ts}")
-          apk_code, _, apk_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-Android-v2.9.0.apk", "HEAD")
-          ipa_code, _, ipa_len = fetch_url("https://nexusaivn.site/downloads/SuperApp-VN-v2.9.0.ipa", "HEAD")
+          a_code, a_body, _ = fetch_url(f"https://nexusaivn.site/api/index.php?route=/store/bootstrap&cb={ts}")
+          ipa_code, _, ipa_len = fetch_url("https://nexusaivn.site/downloads/NexusBlx-iOS-v1.0.0.ipa", "HEAD")
 
-          root_summary = ",".join(root_entries[:12])
           tgt_summary = ",".join(targets)
-          if h_code == 200 and "Command Center" in h_body and a_code == 200 and '"ok":true' in a_body and apk_code == 200 and ipa_code == 200:
-              print(f"::notice::LIVE 100% OK on nexusaivn.site! Targets=[{tgt_summary}] Home={h_code} API={a_code} APK={apk_code}({apk_len}B) IPA={ipa_code}({ipa_len}B)")
+          if h_code == 200 and "NEXUSBLX.SITE" in h_body and a_code == 200 and '"robux_tiers"' in a_body and ipa_code == 200:
+              print(f"::notice::NEXUSBLX LIVE 100% OK on nexusaivn.site! Targets=[{tgt_summary}] Home={h_code} API={a_code} IPA={ipa_code}({ipa_len}B)")
           else:
               snip = re.sub(r"\s+", " ", h_body[:140])
               asnp = re.sub(r"\s+", " ", a_body[:140])
-              print(f"::error::LIVE VERIFY MISMATCH! Home={h_code}({snip}) API={a_code}({asnp}) APK={apk_code} IPA={ipa_code}")
+              print(f"::error::LIVE VERIFY MISMATCH! Home={h_code}({snip}) API={a_code}({asnp}) IPA={ipa_code}")
               sys.exit(1)
           PY
