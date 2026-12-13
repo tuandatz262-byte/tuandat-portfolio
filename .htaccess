@@ -1,11 +1,10 @@
 Options -Indexes
-DirectoryIndex index.html index.php
+DirectoryIndex index.php index.html
 
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>
 
-# Luôn tải bản HTML mới nhất (iPhone Safari không giữ bản cũ)
 <IfModule mod_headers.c>
     <FilesMatch "\.(html|htm)$">
         Header set Cache-Control "no-cache, no-store, must-revalidate"
