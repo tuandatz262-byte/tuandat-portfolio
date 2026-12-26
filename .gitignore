@@ -1,6 +1,6 @@
 .DS_Store
-.superpowers/
-api/config.php
-api/storage/
-api/uploads/
+storage/
 graphify-out/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

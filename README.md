@@ -1,3 +1,3 @@
-# nexusaivn.site — Clean Web Repository
+# APEX AI · Telegram Bot & Fome 100% Admin Studio (`nexusaivn.site`)
 
-Toàn bộ mã nguồn web cũ đã được xoá sạch. Các thông tin kết nối FTPS (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`) trong GitHub Actions Secrets vẫn được giữ nguyên để tự động đồng bộ khi push code lên nhánh `feat/web-v24` hoặc `main`.
+Hệ thống chạy Bot Telegram 24/7 qua Webhook kết hợp giao diện quản trị Fome bắt buộc 100% (hỗ trợ tải tệp `.txt` / `.md`, dán trực tiếp, lưu lịch sử phiên bản Fome, khung chat test trực tiếp và tích hợp AI qua cổng `Codex API Fosta`).

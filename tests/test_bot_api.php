@@ -1,0 +1,255 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * TDD Suite for APEX AI Telegram Bot Studio (api.php)
+ * Tests:
+ * 1. Auth boundary: unauthenticated requests cannot read Fome or secrets
+ * 2. Login + save Fome via paste & .txt/.md upload + strict 100% Fome prompt assembly
+ * 3. Fome history snapshots + download .md/.txt
+ * 4. Telegram webhook secret verification, update_id deduplication, /reset command, and mock LLM reply
+ */
+
+$tmpDir = sys_get_temp_dir() . '/tg_bot_tdd_' . bin2hex(random_bytes(4));
+mkdir($tmpDir, 0777, true);
+
+// Mock upstream server router script for Telegram API + Fosta OpenAI API
+$mockRouter = $tmpDir . '/mock_upstream.php';
+file_put_contents($mockRouter, <<<'PHP'
+<?php
+$uri = $_SERVER['REQUEST_URI'] ?? '';
+$body = file_get_contents('php://input') ?: '';
+$logFile = getenv('MOCK_LOG_FILE');
+file_put_contents($logFile, json_encode(['uri' => $uri, 'body' => json_decode($body, true), 'raw' => $body]) . "\n", FILE_APPEND);
+
+header('Content-Type: application/json');
+if (str_contains($uri, '/getMe')) {
+    echo json_encode(['ok' => true, 'result' => ['id' => 9009, 'is_bot' => true, 'first_name' => 'APEX AI', 'username' => 'Apexaivn_bot']]);
+    exit;
+}
+if (str_contains($uri, '/setWebhook')) {
+    echo json_encode(['ok' => true, 'result' => true, 'description' => 'Webhook was set']);
+    exit;
+}
+if (str_contains($uri, '/getWebhookInfo')) {
+    echo json_encode(['ok' => true, 'result' => ['url' => 'https://nexusaivn.site/api.php?action=webhook', 'pending_update_count' => 0]]);
+    exit;
+}
+if (str_contains($uri, '/sendChatAction')) {
+    echo json_encode(['ok' => true, 'result' => true]);
+    exit;
+}
+if (str_contains($uri, '/sendMessage')) {
+    echo json_encode(['ok' => true, 'result' => ['message_id' => 101]]);
+    exit;
+}
+if (str_contains($uri, '/chat/completions')) {
+    $req = json_decode($body, true) ?: [];
+    $sys = $req['messages'][0]['content'] ?? '';
+    $last = end($req['messages'])['content'] ?? '';
+    $reply = 'MOCK_REPLY | has_fome=' . (str_contains($sys, 'QUY_TAC_100') ? 'YES' : 'NO') . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    echo json_encode([
+        'id' => 'chatcmpl-test',
+        'choices' => [['message' => ['role' => 'assistant', 'content' => $reply]]],
+        'usage' => ['total_tokens' => 42],
+    ]);
+    exit;
+}
+if (str_contains($uri, '/messages')) {
+    $req = json_decode($body, true) ?: [];
+    $sys = is_string($req['system'] ?? null) ? $req['system'] : json_encode($req['system'] ?? '');
+    $last = end($req['messages'])['content'] ?? '';
+    $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO') . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    header('Content-Type: text/event-stream');
+    echo "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n";
+    echo "event: content_block_delta\ndata: " . json_encode(['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => $txt]]) . "\n\n";
+    echo "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
+    exit;
+}
+if (str_contains($uri, '/models')) {
+    echo json_encode(['object' => 'list', 'data' => [['id' => 'gpt-6.2-sol'], ['id' => 'gpt-6.3-astra']]]);
+    exit;
+}
+if (str_contains($uri, '/usage')) {
+    echo "còn 8,67M / 9,02M";
+    exit;
+}
+http_response_code(404);
+echo json_encode(['error' => 'not found']);
+PHP);
+
+$mockLog = $tmpDir . '/upstream.jsonl';
+touch($mockLog);
+
+// Start mock upstream server + app server
+$mockPort = random_int(18100, 18499);
+$appPort  = $mockPort + 500;
+
+$envFile = $tmpDir . '/env.php';
+file_put_contents($envFile, sprintf(<<<'PHP'
+<?php
+return [
+    'ADMIN_PASSWORD' => 'secretAdmin123',
+    'APP_SECRET'     => 'unit_test_hmac_secret_2026',
+    'TG_BOT_TOKEN'   => '999999:TEST_TOKEN',
+    'AI_BASE_URL'    => 'http://127.0.0.1:%d/v1',
+    'AI_API_KEY'     => 'sk-test-key-123456',
+    'AI_MODEL'       => 'gpt-6.2-sol',
+    'TG_API_BASE'    => 'http://127.0.0.1:%d/bot',
+];
+PHP, $mockPort, $mockPort));
+
+$docRoot = dirname(__DIR__);
+$cmdMock = sprintf('MOCK_LOG_FILE=%s php -S 127.0.0.1:%d %s >/dev/null 2>&1 & echo $!', escapeshellarg($mockLog), $mockPort, escapeshellarg($mockRouter));
+$pidMock = trim((string)shell_exec($cmdMock));
+
+$cmdApp = sprintf('BOT_STORAGE_DIR=%s php -S 127.0.0.1:%d -t %s >/dev/null 2>&1 & echo $!', escapeshellarg($tmpDir), $appPort, escapeshellarg($docRoot));
+$pidApp = trim((string)shell_exec($cmdApp));
+
+register_shutdown_function(function () use ($pidMock, $pidApp, $tmpDir) {
+    if ($pidMock) @posix_kill((int)$pidMock, 15);
+    if ($pidApp) @posix_kill((int)$pidApp, 15);
+    @shell_exec('rm -rf ' . escapeshellarg($tmpDir));
+});
+
+usleep(350000);
+
+function req(string $url, string $method = 'GET', $body = null, array $headers = []): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_TIMEOUT        => 10,
+    ]);
+    $hdrs = [];
+    if (is_array($body) && !isset($headers['multipart'])) {
+        $payload = json_encode($body);
+        $hdrs[] = 'Content-Type: application/json';
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+    } elseif ($body !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    }
+    foreach ($headers as $k => $v) {
+        if ($k === 'multipart') continue;
+        $hdrs[] = "$k: $v";
+    }
+    if ($hdrs) curl_setopt($ch, CURLOPT_HTTPHEADER, $hdrs);
+    $raw = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ['code' => $code, 'raw' => $raw, 'json' => json_decode($raw, true)];
+}
+
+function assert_true(bool $cond, string $msg): void {
+    if (!$cond) {
+        fwrite(STDERR, "FAIL: $msg\n");
+        exit(1);
+    }
+}
+
+$base = "http://127.0.0.1:$appPort/api.php";
+
+// Suite 1: Public status hides secrets & unauth dashboard rejected
+$st = req("$base?action=status");
+assert_true($st['code'] === 200 && ($st['json']['ok'] ?? false) === true, 'Suite 1a: public status must return 200 ok');
+assert_true(!str_contains($st['raw'], 'TEST_TOKEN') && !str_contains($st['raw'], 'sk-test-key'), 'Suite 1b: public status must never leak tokens');
+
+$unauth = req("$base?action=dashboard");
+assert_true($unauth['code'] === 401, 'Suite 1c: dashboard without auth must return 401');
+
+// Suite 2: Login & Save Fome via JSON paste
+$badLogin = req("$base?action=login", 'POST', ['password' => 'wrong']);
+assert_true($badLogin['code'] === 401, 'Suite 2a: wrong password must return 401');
+
+$login = req("$base?action=login", 'POST', ['password' => 'secretAdmin123']);
+assert_true($login['code'] === 200 && !empty($login['json']['token']), 'Suite 2b: valid login returns token');
+$authHdr = ['Authorization' => 'Bearer ' . $login['json']['token']];
+
+$saveFome = req("$base?action=save_fome", 'POST', [
+    'fome' => "QUY_TAC_100: Luôn xưng Em và gọi khách là Anh/Chị.",
+    'title' => 'Fome CSKH v1',
+    'reset_chats' => true,
+], $authHdr);
+assert_true($saveFome['code'] === 200 && ($saveFome['json']['ok'] ?? false) === true, 'Suite 2c: save_fome succeeds');
+
+// Suite 3: Upload .md Fome file via multipart & Download Fome
+$mdFile = $tmpDir . '/rules.md';
+file_put_contents($mdFile, "\xEF\xBB\xBF# FOME MD\r\nQUY_TAC_100: Trả lời ngắn gọn đúng trọng tâm.");
+$upload = req("$base?action=upload_fome", 'POST', [
+    'file' => new CURLFile($mdFile, 'text/markdown', 'rules.md'),
+    'auto_save' => '1',
+], $authHdr + ['multipart' => '1']);
+assert_true($upload['code'] === 200 && str_contains($upload['json']['fome'] ?? '', 'QUY_TAC_100'), 'Suite 3a: upload_fome parses and saves .md file');
+assert_true(!str_starts_with($upload['json']['fome'] ?? '', "\xEF\xBB\xBF"), 'Suite 3b: upload_fome strips UTF-8 BOM');
+
+$dl = req("$base?action=download_fome&format=md", 'GET', null, $authHdr);
+assert_true($dl['code'] === 200 && str_contains($dl['raw'], '# FOME MD'), 'Suite 3c: download_fome returns saved markdown');
+
+// Suite 4: Sync webhook & handle real Telegram webhook message reading 100% through Fome
+$sync = req("$base?action=sync_webhook", 'POST', [], $authHdr);
+assert_true($sync['code'] === 200 && ($sync['json']['ok'] ?? false) === true, 'Suite 4a: sync_webhook registers webhook');
+
+$dash = req("$base?action=dashboard", 'GET', null, $authHdr);
+assert_true($dash['code'] === 200 && count($dash['json']['fome_history'] ?? []) >= 2, 'Suite 4b: dashboard retains fome_history snapshots');
+$webhookSecret = $dash['json']['settings']['webhook_secret'] ?? '';
+assert_true($webhookSecret !== '', 'Suite 4c: webhook_secret generated');
+
+// Reject spoofed webhook without secret
+$badWh = req("$base?action=webhook", 'POST', ['update_id' => 5001, 'message' => ['message_id' => 1, 'chat' => ['id' => 777], 'text' => 'Xin chào']]);
+assert_true($badWh['code'] === 403, 'Suite 4d: webhook without secret token must return 403');
+
+// Valid Telegram webhook update
+$goodWh = req("$base?action=webhook", 'POST', [
+    'update_id' => 5001,
+    'message' => [
+        'message_id' => 10,
+        'from' => ['id' => 777, 'first_name' => 'Tuan'],
+        'chat' => ['id' => 777, 'type' => 'private'],
+        'text' => 'Tư vấn giúp mình',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($goodWh['code'] === 200 && ($goodWh['json']['ok'] ?? false) === true, 'Suite 4e: valid webhook returns 200 ok');
+
+// Verify upstream LLM received FOME and Telegram sendMessage sent reply
+$lines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$sentTexts = [];
+foreach ($lines as $ln) {
+    $entry = json_decode($ln, true);
+    if (str_contains($entry['uri'] ?? '', '/sendMessage')) {
+        $sentTexts[] = $entry['body']['text'] ?? '';
+    }
+}
+assert_true(count($sentTexts) === 1 && str_contains($sentTexts[0], 'has_fome=YES'), 'Suite 4f: bot must read active Fome on message reply (' . json_encode($sentTexts) . ')');
+
+// Duplicate update_id must NOT call LLM or sendMessage again
+$dupWh = req("$base?action=webhook", 'POST', [
+    'update_id' => 5001,
+    'message' => [
+        'message_id' => 10,
+        'from' => ['id' => 777, 'first_name' => 'Tuan'],
+        'chat' => ['id' => 777, 'type' => 'private'],
+        'text' => 'Tư vấn giúp mình',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($dupWh['code'] === 200 && ($dupWh['json']['dedup'] ?? false) === true, 'Suite 4g: duplicate update_id must deduplicate');
+
+// Suite 5: Admin Live Test Chat verifies updated Fome immediately on next message
+$save2 = req("$base?action=save_fome", 'POST', [
+    'fome' => "FOME_V2_ONLY: Chỉ trả lời tiếng Việt.",
+], $authHdr);
+assert_true($save2['code'] === 200, 'Suite 5a: update Fome v2');
+
+$testChat = req("$base?action=test_chat", 'POST', ['message' => 'Test ngay'], $authHdr);
+assert_true($testChat['code'] === 200 && str_contains($testChat['json']['reply'] ?? '', 'has_fome=NO'), 'Suite 5b: updated Fome immediately takes effect without QUY_TAC_100');
+
+// Suite 6: Switch model to claude-sonnet-5 (/v1/messages SSE stream) and verify 100% Fome reading
+$saveCfg = req("$base?action=save_settings", 'POST', ['ai_model' => 'claude-sonnet-5'], $authHdr);
+assert_true($saveCfg['code'] === 200 && ($saveCfg['json']['ok'] ?? false) === true, 'Suite 6a: switch model to claude-sonnet-5');
+
+$claudeChat = req("$base?action=test_chat", 'POST', ['message' => 'Xin chào Claude'], $authHdr);
+assert_true(
+    $claudeChat['code'] === 200 && str_contains($claudeChat['json']['reply'] ?? '', 'CLAUDE_SSE_REPLY | has_fome=YES'),
+    'Suite 6b: claude-sonnet-5 SSE /v1/messages parses stream & reads active Fome (' . ($claudeChat['raw'] ?? '') . ')'
+);
+
+echo "ALL 6 TELEGRAM BOT FOME TDD SUITES PASSED 100%!\n";

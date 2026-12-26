@@ -1,4 +1,4 @@
-name: Auto Deploy to x10Hosting (FTPS)
+name: Auto Deploy Telegram Bot Studio to x10Hosting (FTPS)
 
 on:
   push:
@@ -12,19 +12,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Lint PHP files if present
+      - name: Run PHP Syntax Check, Backend TDD Suites & UI Security Contract
         run: |
-          find . -maxdepth 3 -name "*.php" -not -path "./.git/*" -print0 | xargs -0 -r -n1 php -l
+          php -l api.php
+          php tests/test_bot_api.php
+          python3 tests/test_bot_ui.py
 
-      - name: Clean Legacy Webroot & Sync Repository Files via FTPS
+      - name: Deploy via FTPS, Preserve Storage, Register Telegram Webhook & Verify Live
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_DIR: ${{ secrets.FTP_DIR }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          BOT_ADMIN_PASSWORD: ${{ secrets.BOT_ADMIN_PASSWORD }}
+          BOT_APP_SECRET: ${{ secrets.BOT_APP_SECRET }}
         run: |
           python3 - <<'PY'
-          import ftplib, os, re, socket, ssl, sys, time, urllib.request
+          import ftplib, io, json, os, re, socket, ssl, sys, time, urllib.request
 
           raw_host = os.environ.get("FTP_SERVER", "").strip()
           user = os.environ.get("FTP_USERNAME", "").strip()
@@ -93,10 +100,10 @@ jobs:
                       ftps.cwd(part)
               ftps.cwd(cur)
 
-          PROTECTED_NAMES = {".well-known", "cgi-bin"}
+          # Preserve SSL (.well-known), cgi-bin, and persistent bot database/Fome (storage)
+          PROTECTED_NAMES = {".well-known", "cgi-bin", "storage"}
 
           def rmtree_remote(rel_path):
-              """Recursively remove a file or directory on FTPS, including hidden .htaccess files."""
               cur = ftps.pwd()
               try:
                   ftps.delete(rel_path)
@@ -137,21 +144,34 @@ jobs:
               if not targets:
                   targets.append(".")
 
-          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out"}
+          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out", "tests", "storage"}
           local_files = []
           for root, dirs, files in os.walk("."):
               dirs[:] = [d for d in dirs if d not in SKIP_LOCAL]
               rel_root = os.path.relpath(root, ".")
               for fn in files:
-                  if rel_root == "." and fn in SKIP_LOCAL:
+                  if fn in SKIP_LOCAL:
                       continue
                   local_path = os.path.join(root, fn) if rel_root != "." else fn
                   remote_path = local_path.lstrip("./")
-                  if remote_path.startswith("/"):
-                      remote_path = remote_path[1:]
-                  if fn in SKIP_LOCAL:
-                      continue
                   local_files.append((local_path, remote_path))
+
+          def php_str(s):
+              return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+          app_secret = os.environ.get("BOT_APP_SECRET", "").strip()
+          env_php = (
+              "<?php\nreturn [\n"
+              f"    'ADMIN_PASSWORD' => {php_str(os.environ.get('BOT_ADMIN_PASSWORD', 'admin@2026'))},\n"
+              f"    'APP_SECRET'     => {php_str(app_secret)},\n"
+              f"    'TG_BOT_TOKEN'   => {php_str(os.environ.get('TG_BOT_TOKEN', '').strip())},\n"
+              f"    'AI_BASE_URL'    => {php_str(os.environ.get('AI_BASE_URL', 'https://codex.fosta.app/v1').strip())},\n"
+              f"    'AI_API_KEY'     => {php_str(os.environ.get('AI_API_KEY', '').strip())},\n"
+              "    'AI_MODEL'       => 'claude-sonnet-5',\n"
+              "];\n"
+          ).encode("utf-8")
+
+          storage_htaccess = b"Options -Indexes\nRequire all denied\n"
 
           base_pwd = ftps.pwd()
           for target in targets:
@@ -160,13 +180,11 @@ jobs:
                   ensure_dir(target)
                   ftps.cwd(target)
 
-              # Purge all existing webroot items except SSL/system protected folders
               for entry in list_names("."):
                   if entry in PROTECTED_NAMES:
                       continue
                   rmtree_remote(entry)
 
-              # Upload current repository web files
               for local_rel, remote_rel in local_files:
                   parent = os.path.dirname(remote_rel)
                   if parent:
@@ -174,31 +192,64 @@ jobs:
                   with open(local_rel, "rb") as f:
                       ftps.storbinary(f"STOR {remote_rel}", f)
 
+              ensure_dir("storage")
+              ftps.storbinary("STOR storage/.htaccess", io.BytesIO(storage_htaccess))
+              ftps.storbinary("STOR storage/index.html", io.BytesIO(b""))
+              ftps.storbinary("STOR storage/env.php", io.BytesIO(env_php))
+
           ftps.quit()
 
-          # Verify live site is reachable and legacy /api/index.php is removed
           time.sleep(2)
           ts = int(time.time())
           ssl_web = ssl._create_unverified_context()
 
-          def fetch_status(u):
-              req = urllib.request.Request(
-                  u,
-                  headers={"User-Agent": "Mozilla/5.0 HostingVerifier/1.0", "Cache-Control": "no-cache"},
-              )
+          def http_call(url, method="GET", headers=None, data=None):
+              hdrs = {"User-Agent": "TelegramBot (like TwitterBot)", "Cache-Control": "no-cache"}
+              if headers:
+                  hdrs.update(headers)
+              req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
               try:
-                  with urllib.request.urlopen(req, timeout=20, context=ssl_web) as r:
-                      return r.status
+                  with urllib.request.urlopen(req, timeout=25, context=ssl_web) as r:
+                      return r.status, r.read().decode("utf-8", "replace")
               except urllib.error.HTTPError as e:
-                  return e.code
-              except Exception:
-                  return 0
+                  return e.code, e.read().decode("utf-8", "replace")
+              except Exception as e:
+                  return 0, str(e)
 
-          home_code = fetch_status(f"https://nexusaivn.site/?cb={ts}")
-          old_api_code = fetch_status(f"https://nexusaivn.site/api/index.php?cb={ts}")
-          old_ipa_code = fetch_status(f"https://nexusaivn.site/downloads/NexusBlx-iOS-v1.0.0.ipa?cb={ts}")
-          print(f"::notice::Clean deploy complete! Targets={targets} Home={home_code} OldAPI={old_api_code} OldIPA={old_ipa_code}")
-          if home_code != 200:
-              print(f"::error::Expected Home=200 on nexusaivn.site, got {home_code}")
+          h_code, h_body = http_call(f"https://nexusaivn.site/?cb={ts}")
+          s_code, s_body = http_call(f"https://nexusaivn.site/api.php?action=status&cb={ts}")
+          st_code, _ = http_call(f"https://nexusaivn.site/storage/env.php?cb={ts}")
+
+          sync_code, sync_body = http_call(
+              "https://nexusaivn.site/api.php?action=deploy_sync",
+              method="POST",
+              headers={"X-Deploy-Secret": app_secret, "Content-Type": "application/json"},
+              data=b"{}",
+          )
+          sync_json = {}
+          try:
+              sync_json = json.loads(sync_body)
+          except Exception:
+              pass
+
+          wh_probe_code, wh_probe_body = http_call(
+              "https://nexusaivn.site/api.php?action=webhook",
+              method="POST",
+              headers={"Content-Type": "application/json"},
+              data=b'{"update_id":1}',
+          )
+
+          bot_user = sync_json.get("bot_username", "")
+          wh_url = (sync_json.get("webhook_info") or {}).get("url", "")
+          wh_err = (sync_json.get("webhook_info") or {}).get("last_error_message", "")
+
+          print(
+              f"::notice::TELEGRAM BOT STUDIO LIVE! Home={h_code} Status={s_code} "
+              f"StorageBlocked={st_code} DeploySync={sync_code} Bot=@{bot_user} "
+              f"WebhookProbe={wh_probe_code} WebhookURL={wh_url} LastErr={wh_err}"
+          )
+
+          if h_code != 200 or "fomeEditor" not in h_body or s_code != 200 or sync_code != 200 or st_code == 200:
+              print(f"::error::Live verification failed! Home={h_code} Status={s_code}({s_body[:160]}) Sync={sync_code}({sync_body[:220]}) Storage={st_code}")
               sys.exit(1)
           PY

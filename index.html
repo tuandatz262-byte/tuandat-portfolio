@@ -3,44 +3,1190 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>nexusaivn.site — Hosting Ready</title>
+  <title>APEX AI · Quản Trị Bot Telegram & Fome 100%</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --bg: #020617;
+      --surface: #0e1223;
+      --surface-2: #151c33;
+      --surface-3: #1e293b;
+      --fg: #f8fafc;
+      --fg-muted: #94a3b8;
+      --border: #293548;
+      --accent: #16a34a;
+      --accent-hover: #22c55e;
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --amber: #f59e0b;
+      --danger: #dc2626;
+      --ring: #38bdf8;
+      --radius: 14px;
+      --font-sans: 'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
+      background: radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.08), transparent 40%),
+                  radial-gradient(circle at 85% 0%, rgba(22, 163, 74, 0.08), transparent 38%),
+                  var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(22, 163, 74, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.35);
       display: grid;
       place-items: center;
-      background: #0b1120;
-      color: #e2e8f0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 24px;
+      color: var(--sky);
+      flex-shrink: 0;
     }
-    .card {
-      max-width: 440px;
-      width: 100%;
-      background: #131c2e;
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 16px;
-      padding: 28px 24px;
-      text-align: center;
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand-sub a {
+      color: var(--sky);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .brand-sub a:hover { text-decoration: underline; }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    .pill.live {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+    .pill.paused {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
     }
     .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #10b981;
-      margin-right: 8px;
+      background: currentColor;
     }
-    h1 { font-size: 1.15rem; font-weight: 600; margin-bottom: 10px; }
-    p { font-size: 0.9rem; color: #94a3b8; line-height: 1.5; }
+
+    /* Buttons & Inputs */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg);
+      transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+      text-decoration: none;
+    }
+    button:hover, .btn:hover {
+      background: var(--surface-3);
+      border-color: #475569;
+    }
+    button:active, .btn:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: #4ade80;
+    }
+    .btn-sky {
+      background: var(--sky-bg);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--sky);
+    }
+    .btn-sky:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--sky);
+    }
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.14);
+      border-color: rgba(220, 38, 38, 0.42);
+      color: #f87171;
+    }
+    .btn-danger:hover {
+      background: rgba(220, 38, 38, 0.24);
+    }
+
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      background: #070b16;
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      transition: border-color 150ms ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky);
+      outline: none;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--fg-muted);
+      margin-bottom: 5px;
+    }
+
+    /* Login View */
+    .login-wrap {
+      min-height: calc(100vh - 70px);
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .login-card h1 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+    }
+    .login-card p {
+      color: var(--fg-muted);
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    /* Main App Layout */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; padding: 14px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--fg-muted);
+      margin-top: 3px;
+    }
+
+    /* Fome Editor */
+    .fome-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .dropzone {
+      position: relative;
+      border-radius: 12px;
+    }
+    .dropzone.dragover textarea {
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+    }
+    #fomeEditor {
+      min-height: 410px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 0.87rem;
+      line-height: 1.6;
+      padding: 14px;
+      background: #050914;
+    }
+    .fome-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .meta-info {
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+    }
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--fg);
+      cursor: pointer;
+      user-select: none;
+      margin: 10px 0 4px;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* History & Logs */
+    .history-list, .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .history-item, .log-item {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+    }
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .history-meta {
+      color: var(--fg-muted);
+      font-size: 0.76rem;
+      margin-top: 2px;
+    }
+
+    /* Test Chat Playground */
+    .chat-box {
+      background: #050914;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 170px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .bubble {
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 92%;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .bubble.bot {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .bubble-meta {
+      font-size: 0.72rem;
+      color: var(--fg-muted);
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .full-col { grid-column: 1 / -1; }
+
+    .usage-pre {
+      background: #050914;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 90;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--sky);
+      color: var(--fg);
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+    #toast.err { border-color: var(--danger); color: #fca5a5; }
+    #toast.ok { border-color: #22c55e; color: #bbf7d0; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <h1><span class="dot"></span>Hosting Đã Reset Sạch</h1>
-    <p>Toàn bộ dữ liệu web cũ trên <strong>nexusaivn.site</strong> đã được xoá. Máy chủ sẵn sàng để tải mã nguồn mới lên qua DirectAdmin / FTP hoặc GitHub.</p>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" id="topBotName">APEX AI · Telegram Bot Studio</div>
+          <div class="brand-sub">
+            <span id="topBotHandle">Đang kiểm tra kết nối...</span>
+            <span>•</span>
+            <span>Tuân thủ 100% Fome</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <span class="pill live" id="botRunBadge"><span class="dot"></span><span id="botRunText">Online</span></span>
+        <span class="pill" id="activeModelBadge">Model: --</span>
+        <span class="pill" id="fomeSizeBadge">Fome: 0 ký tự</span>
+        <button type="button" id="logoutBtn" class="hidden" title="Đăng xuất Admin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Thoát
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Login Gate -->
+  <section id="loginPanel" class="login-wrap hidden">
+    <form class="login-card" id="loginForm">
+      <h1>Đăng Nhập Quản Trị Bot</h1>
+      <p>Điều chỉnh Fome bắt buộc 100% (tải tệp <code>.txt</code> / <code>.md</code> hoặc dán trực tiếp), cấu hình model AI và theo dõi tin nhắn Telegram.</p>
+      <div style="margin-bottom: 14px;">
+        <label for="adminPwInput">Mật khẩu Admin</label>
+        <input type="password" id="adminPwInput" placeholder="Nhập mật khẩu quản trị..." autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-primary" style="width: 100%;" id="loginSubmitBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Mở Bảng Điều Khiển Fome
+      </button>
+    </form>
+  </section>
+
+  <!-- Main Admin Studio -->
+  <main id="adminApp" class="container hidden">
+    <!-- Left Column: 100% Mandatory Fome Editor -->
+    <section>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              Fome Điều Khiển Bot (Đọc & Thực Hiện Đúng 100%)
+            </div>
+            <div class="card-desc">Mỗi khi nhận hoặc trả lời bất kỳ tin nhắn nào trên Telegram, Bot đều đọc trực tiếp bản Fome này từ máy chủ và bắt buộc thực hiện 100% yêu cầu.</div>
+          </div>
+        </div>
+
+        <div class="fome-toolbar">
+          <input type="file" id="fomeFileInput" accept=".txt,.md,text/plain,text/markdown" class="hidden">
+          <button type="button" class="btn-sky" id="triggerUploadBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Tải Fome (.txt / .md)
+          </button>
+
+          <button type="button" id="pasteFomeBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>
+            </svg>
+            Dán Nhanh Fome
+          </button>
+
+          <button type="button" id="downloadMdBtn" title="Tải bản Fome đang chạy về máy dạng .md">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Xuất .md
+          </button>
+
+          <button type="button" id="downloadTxtBtn" title="Tải bản Fome đang chạy về máy dạng .txt">
+            Xuất .txt
+          </button>
+        </div>
+
+        <div class="dropzone" id="fomeDropzone">
+          <label for="fomeEditor">Ô dán / soạn thảo Fome trực tiếp (hoặc kéo thả file .txt, .md vào đây)</label>
+          <textarea id="fomeEditor" spellcheck="false" placeholder="Dán toàn bộ quy tắc Fome, vai trò, kịch bản trả lời, xưng hô, định dạng bắt buộc của Bot vào đây..."></textarea>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="resetChatsOnSave" checked>
+          <span>Xoá bộ nhớ chat cũ khi lưu để mọi cuộc trò chuyện áp dụng Fome mới 100% ngay lập tức</span>
+        </label>
+
+        <div class="fome-footer">
+          <div class="meta-info" id="fomeMetaText">0 dòng · 0 ký tự</div>
+          <button type="button" class="btn-primary" id="saveFomeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Lưu & Áp Dụng Fome Ngay (Ctrl+S)
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Fome History -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Lịch Sử Phiên Bản Fome
+            </div>
+            <div class="card-desc">Khôi phục lại bất kỳ bản Fome nào đã lưu trước đó chỉ với 1 chạm.</div>
+          </div>
+        </div>
+        <div class="history-list" id="fomeHistoryList">
+          <div class="meta-info">Chưa có bản lưu lịch sử nào.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Test Playground, Connection Settings & Real Telegram Logs -->
+    <section>
+      <!-- Test Fome Playground -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Test Thử Fome Trực Tiếp Trên Web
+            </div>
+            <div class="card-desc">Kiểm tra xem Bot đọc Fome đang mở ở ô bên trái và trả lời ra sao trước hoặc sau khi lưu.</div>
+          </div>
+          <button type="button" id="clearTestBtn" style="min-height: 32px; padding: 5px 10px; font-size: 0.78rem;">Làm mới chat</button>
+        </div>
+
+        <div class="chat-box" id="testChatBox">
+          <div class="bubble bot">Gửi thử một tin nhắn bên dưới — Bot sẽ đọc đúng 100% nội dung Fome hiện tại trong ô soạn thảo và phản hồi ngay.</div>
+        </div>
+
+        <form class="chat-input-row" id="testChatForm">
+          <input type="text" id="testChatInput" placeholder="Nhập tin nhắn đóng vai khách để test Fome..." autocomplete="off">
+          <button type="submit" class="btn-sky" id="testChatSendBtn">Gửi Test</button>
+        </form>
+      </div>
+
+      <!-- Bot & AI Configuration -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              Cấu Hình Bot Telegram & Model AI
+            </div>
+            <div class="card-desc" id="webhookStatusLine">Webhook: Đang tải trạng thái...</div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-sky" id="syncWebhookBtn">Đồng Bộ Webhook</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label for="botEnabledSelect">Trạng thái tự động trả lời</label>
+            <select id="botEnabledSelect">
+              <option value="1">Đang bật (Trả lời tự động 24/7)</option>
+              <option value="0">Tạm dừng trả lời</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="modelSelect">Model AI (Codex Fosta)</label>
+            <select id="modelSelect">
+              <option value="claude-sonnet-5">claude-sonnet-5 (Khuyên dùng · Nhanh ~3s)</option>
+              <option value="claude-fable-5-1">claude-fable-5-1 (Nhanh ~3s)</option>
+              <option value="claude-opus-5-5">claude-opus-5-5 (Chuyên sâu)</option>
+              <option value="gpt-6.3-astra">gpt-6.3-astra</option>
+              <option value="gpt-6.2-sol">gpt-6.2-sol</option>
+              <option value="gpt-6.2-astra">gpt-6.2-astra</option>
+              <option value="gpt-6-luna">gpt-6-luna</option>
+            </select>
+          </div>
+
+          <div class="full-col">
+            <label for="botTokenInput">Telegram Bot Token (để trống nếu giữ nguyên token đã cài)</label>
+            <input type="text" id="botTokenInput" placeholder="9009835442:AA...">
+          </div>
+
+          <div>
+            <label for="aiBaseUrlInput">AI Base URL (có /v1)</label>
+            <input type="text" id="aiBaseUrlInput" placeholder="https://codex.fosta.app/v1">
+          </div>
+
+          <div>
+            <label for="aiApiKeyInput">AI API Key (để trống nếu giữ nguyên)</label>
+            <input type="password" id="aiApiKeyInput" placeholder="sk-...">
+          </div>
+
+          <div>
+            <label for="historyTurnsInput">Số lượt nhớ ngữ cảnh mỗi khách (0–30)</label>
+            <input type="number" id="historyTurnsInput" min="0" max="30" value="10">
+          </div>
+
+          <div>
+            <label for="newAdminPwInput">Đổi mật khẩu Admin (tuỳ chọn)</label>
+            <input type="password" id="newAdminPwInput" placeholder=" Bỏ trống nếu không đổi">
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: space-between; margin-top: 14px; flex-wrap: wrap;">
+          <button type="button" class="btn-danger" id="resetMemoryBtn">Xoá Ngữ Cảnh Mọi User</button>
+          <button type="button" class="btn-primary" id="saveSettingsBtn">Lưu Cấu Hình Bot & AI</button>
+        </div>
+
+        <pre class="usage-pre hidden" id="aiUsageBox"></pre>
+      </div>
+
+      <!-- Recent Telegram Messages Log -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Nhật Ký Tin Nhắn Telegram Gần Đây
+            </div>
+            <div class="card-desc" id="statsSummaryText">0 tin nhắn đã xử lý</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="refreshLogsBtn" style="min-height: 32px; padding: 5px 10px; font-size: 0.78rem;">Tải lại</button>
+            <button type="button" id="clearLogsBtn" style="min-height: 32px; padding: 5px 10px; font-size: 0.78rem;">Xoá log</button>
+          </div>
+        </div>
+        <div class="log-list" id="logsList">
+          <div class="meta-info">Chưa có tin nhắn Telegram nào được ghi nhận.</div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const TOKEN_KEY = 'tg_bot_studio_token';
+      let authToken = localStorage.getItem(TOKEN_KEY) || '';
+      let savedFomeSnapshot = '';
+      let toastTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, type = 'ok') {
+        const el = $('toast');
+        el.textContent = msg;
+        el.className = type === 'err' ? 'err' : 'ok';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+      }
+
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      async function api(action, opts = {}) {
+        const headers = Object.assign({}, opts.headers || {});
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+        let body = opts.body;
+        if (body && !(body instanceof FormData) && typeof body === 'object') {
+          headers['Content-Type'] = 'application/json';
+          body = JSON.stringify(body);
+        }
+        const res = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+          method: opts.method || (body ? 'POST' : 'GET'),
+          headers,
+          body,
+          credentials: 'same-origin'
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: 'Lỗi đọc dữ liệu máy chủ' }));
+        if (res.status === 401 && action !== 'login') {
+          authToken = '';
+          localStorage.removeItem(TOKEN_KEY);
+          showLogin();
+        }
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || data.description || `HTTP ${res.status}`);
+        }
+        return data;
+      }
+
+      function updateHeaderStatus(info) {
+        const handleEl = $('topBotHandle');
+        if (info.bot_username) {
+          handleEl.innerHTML = `<a href="https://t.me/${esc(info.bot_username)}" target="_blank" rel="noopener">@${esc(info.bot_username)}</a>`;
+        } else {
+          handleEl.textContent = info.bot_configured ? 'Đã nạp Token Bot' : 'Chưa gắn Bot Token';
+        }
+        if (info.bot_name) {
+          $('topBotName').textContent = `${info.bot_name} · Quản Trị Fome Telegram`;
+        }
+        const badge = $('botRunBadge');
+        if (info.bot_enabled) {
+          badge.className = 'pill live';
+          $('botRunText').textContent = 'Đang chạy 24/7';
+        } else {
+          badge.className = 'pill paused';
+          $('botRunText').textContent = 'Tạm dừng';
+        }
+        if (info.ai_model) {
+          $('activeModelBadge').textContent = `Model: ${info.ai_model}`;
+        }
+        if (typeof info.fome_chars === 'number') {
+          $('fomeSizeBadge').textContent = `Fome: ${info.fome_chars.toLocaleString('vi-VN')} ký tự`;
+        }
+      }
+
+      function updateEditorCounter() {
+        const val = $('fomeEditor').value;
+        const lines = val ? val.split('\n').length : 0;
+        const dirty = val.trim() !== savedFomeSnapshot.trim();
+        $('fomeMetaText').textContent = `${lines} dòng · ${val.length.toLocaleString('vi-VN')} ký tự` + (dirty ? ' · (Chưa lưu thay đổi)' : ' · (Đã đồng bộ 100% lên Bot)');
+      }
+
+      function showLogin() {
+        $('adminApp').classList.add('hidden');
+        $('logoutBtn').classList.add('hidden');
+        $('loginPanel').classList.remove('hidden');
+      }
+
+      function renderHistory(items) {
+        const box = $('fomeHistoryList');
+        if (!items || !items.length) {
+          box.innerHTML = '<div class="meta-info">Chưa có lịch sử phiên bản Fome.</div>';
+          return;
+        }
+        box.innerHTML = items.map((it) => `
+          <div class="history-item">
+            <div style="min-width:0;">
+              <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(it.title)}</div>
+              <div class="history-meta">${esc(it.created_at)} · ${Number(it.chars).toLocaleString('vi-VN')} ký tự</div>
+            </div>
+            <button type="button" data-restore-id="${Number(it.id)}" style="min-height:32px; padding:5px 10px; font-size:0.78rem; flex-shrink:0;">Nạp lại</button>
+          </div>
+        `).join('');
+
+        box.querySelectorAll('[data-restore-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const found = items.find((x) => Number(x.id) === Number(btn.dataset.restoreId));
+            if (found) {
+              $('fomeEditor').value = found.content;
+              updateEditorCounter();
+              showToast('Đã nạp bản Fome vào ô soạn thảo. Bấm "Lưu & Áp Dụng" để kích hoạt.');
+            }
+          });
+        });
+      }
+
+      function renderLogs(logs, stats) {
+        $('statsSummaryText').textContent = `${Number(stats?.total_messages || 0)} lượt trả lời · ${Number(stats?.active_chats || 0)} cuộc hội thoại đang nhớ ngữ cảnh`;
+        const box = $('logsList');
+        if (!logs || !logs.length) {
+          box.innerHTML = '<div class="meta-info">Chưa có tin nhắn Telegram nào. Hãy mở Telegram nhắn thử cho Bot!</div>';
+          return;
+        }
+        box.innerHTML = logs.map((l) => `
+          <div class="log-item">
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; font-size:0.76rem; color:var(--fg-muted);">
+              <span><strong style="color:var(--sky);">${esc(l.sender_name)}</strong> (${esc(l.chat_id)})</span>
+              <span>${esc(l.model_used)} · ${Number(l.latency_ms)}ms · ${esc(l.created_at)}</span>
+            </div>
+            <div style="margin-bottom:5px;"><strong>Khách:</strong> ${esc(l.user_text)}</div>
+            <div style="color:${l.status === 'ok' ? '#cbd5e1' : '#fca5a5'}; white-space:pre-wrap;"><strong>Bot:</strong> ${esc(l.bot_reply)}</div>
+          </div>
+        `).join('');
+      }
+
+      async function loadDashboard() {
+        const d = await api('dashboard');
+        $('loginPanel').classList.add('hidden');
+        $('adminApp').classList.remove('hidden');
+        $('logoutBtn').classList.remove('hidden');
+
+        savedFomeSnapshot = d.fome || '';
+        $('fomeEditor').value = savedFomeSnapshot;
+        updateEditorCounter();
+        renderHistory(d.fome_history || []);
+        renderLogs(d.logs || [], d.stats || {});
+
+        const s = d.settings || {};
+        updateHeaderStatus({
+          bot_configured: !!s.bot_token_masked,
+          bot_enabled: s.bot_enabled,
+          bot_username: s.bot_username,
+          bot_name: s.bot_name,
+          ai_model: s.ai_model,
+          fome_chars: d.fome_chars
+        });
+
+        $('botEnabledSelect').value = s.bot_enabled ? '1' : '0';
+        $('botTokenInput').value = '';
+        $('botTokenInput').placeholder = s.bot_token_masked ? `Đang dùng: ${s.bot_token_masked}` : 'Dán Telegram Bot Token...';
+        $('aiBaseUrlInput').value = s.ai_base_url || 'https://codex.fosta.app/v1';
+        $('aiApiKeyInput').value = '';
+        $('aiApiKeyInput').placeholder = s.ai_api_key_masked ? `Đang dùng: ${s.ai_api_key_masked}` : 'Dán API Key (sk-...)';
+        $('historyTurnsInput').value = s.max_history_turns ?? 10;
+
+        if (s.ai_model) {
+          ensureModelOption(s.ai_model);
+          $('modelSelect').value = s.ai_model;
+        }
+
+        // Load live Telegram webhook & Fosta AI quota asynchronously
+        refreshWebhookInfo();
+        refreshAiInfo(s.ai_model);
+      }
+
+      function ensureModelOption(modelId) {
+        const sel = $('modelSelect');
+        if (![...sel.options].some((o) => o.value === modelId)) {
+          const opt = document.createElement('option');
+          opt.value = modelId;
+          opt.textContent = modelId;
+          sel.appendChild(opt);
+        }
+      }
+
+      async function refreshWebhookInfo() {
+        try {
+          const w = await api('webhook_info');
+          const url = w.webhook_info?.url || '';
+          const pending = w.webhook_info?.pending_update_count ?? 0;
+          const lastErr = w.webhook_info?.last_error_message || '';
+          if (w.bot?.username) {
+            updateHeaderStatus({
+              bot_configured: true,
+              bot_enabled: $('botEnabledSelect').value === '1',
+              bot_username: w.bot.username,
+              bot_name: w.bot.first_name,
+              ai_model: $('modelSelect').value,
+              fome_chars: $('fomeEditor').value.length
+            });
+          }
+          $('webhookStatusLine').textContent = url
+            ? `Webhook đang hoạt động (${pending} tin chờ)${lastErr ? ' · Lưu ý: ' + lastErr : ''}`
+            : 'Chưa gắn Webhook — hãy bấm "Đồng Bộ Webhook"';
+        } catch (e) {
+          $('webhookStatusLine').textContent = 'Không kiểm tra được Webhook: ' + e.message;
+        }
+      }
+
+      async function refreshAiInfo(currentModel) {
+        try {
+          const info = await api('ai_info');
+          (info.models || []).forEach(ensureModelOption);
+          if (currentModel) $('modelSelect').value = currentModel;
+          const box = $('aiUsageBox');
+          if (info.usage_text) {
+            box.textContent = info.usage_text;
+            box.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+
+      async function saveFomeNow() {
+        const content = $('fomeEditor').value.trim();
+        if (!content) {
+          showToast('Nội dung Fome không được để trống!', 'err');
+          return;
+        }
+        const btn = $('saveFomeBtn');
+        btn.disabled = true;
+        try {
+          const res = await api('save_fome', {
+            body: {
+              fome: content,
+              reset_chats: $('resetChatsOnSave').checked
+            }
+          });
+          savedFomeSnapshot = res.fome;
+          updateEditorCounter();
+          $('fomeSizeBadge').textContent = `Fome: ${Number(res.fome_chars).toLocaleString('vi-VN')} ký tự`;
+          const d = await api('dashboard');
+          renderHistory(d.fome_history || []);
+          showToast('Đã lưu & kích hoạt Fome 100% cho Bot Telegram!');
+        } catch (e) {
+          showToast(e.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function handleFomeFile(file) {
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('auto_save', '1');
+        if ($('resetChatsOnSave').checked) fd.append('reset_chats', '1');
+        try {
+          const res = await api('upload_fome', { method: 'POST', body: fd });
+          savedFomeSnapshot = res.fome;
+          $('fomeEditor').value = res.fome;
+          updateEditorCounter();
+          $('fomeSizeBadge').textContent = `Fome: ${Number(res.fome_chars).toLocaleString('vi-VN')} ký tự`;
+          const d = await api('dashboard');
+          renderHistory(d.fome_history || []);
+          showToast(`Đã tải & áp dụng ngay tệp Fome "${res.filename}" (${res.fome_chars} ký tự)!`);
+        } catch (e) {
+          showToast(e.message, 'err');
+        }
+      }
+
+      // Wire events
+      $('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('loginSubmitBtn');
+        btn.disabled = true;
+        try {
+          const res = await api('login', { body: { password: $('adminPwInput').value } });
+          authToken = res.token;
+          localStorage.setItem(TOKEN_KEY, authToken);
+          $('adminPwInput').value = '';
+          await loadDashboard();
+          showToast('Đăng nhập Admin thành công!');
+        } catch (err) {
+          showToast(err.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('logoutBtn').addEventListener('click', async () => {
+        try { await api('logout', { method: 'POST' }); } catch (_) {}
+        authToken = '';
+        localStorage.removeItem(TOKEN_KEY);
+        showLogin();
+      });
+
+      $('fomeEditor').addEventListener('input', updateEditorCounter);
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          if (!$('adminApp').classList.contains('hidden')) {
+            e.preventDefault();
+            saveFomeNow();
+          }
+        }
+      });
+
+      $('saveFomeBtn').addEventListener('click', saveFomeNow);
+
+      $('triggerUploadBtn').addEventListener('click', () => $('fomeFileInput').click());
+      $('fomeFileInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) handleFomeFile(f);
+        e.target.value = '';
+      });
+
+      const dz = $('fomeDropzone');
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.add('dragover');
+      }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+      }));
+      dz.addEventListener('drop', (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleFomeFile(f);
+      });
+
+      $('pasteFomeBtn').addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text.trim()) {
+            showToast('Clipboard đang trống!', 'err');
+            return;
+          }
+          $('fomeEditor').value = text;
+          updateEditorCounter();
+          showToast('Đã dán Fome từ Clipboard. Bấm "Lưu & Áp Dụng" để kích hoạt!');
+        } catch (_) {
+          $('fomeEditor').focus();
+          showToast('Trình duyệt chặn đọc tự động — hãy nhấn giữ / Ctrl+V trực tiếp vào ô Fome.', 'err');
+        }
+      });
+
+      function downloadFome(fmt) {
+        const q = authToken ? `&token=${encodeURIComponent(authToken)}` : '';
+        window.location.href = `api.php?action=download_fome&format=${fmt}${q}`;
+      }
+      $('downloadMdBtn').addEventListener('click', () => downloadFome('md'));
+      $('downloadTxtBtn').addEventListener('click', () => downloadFome('txt'));
+
+      $('testChatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = $('testChatInput');
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+
+        const box = $('testChatBox');
+        const uDiv = document.createElement('div');
+        uDiv.className = 'bubble user';
+        uDiv.textContent = msg;
+        box.appendChild(uDiv);
+
+        const bDiv = document.createElement('div');
+        bDiv.className = 'bubble bot';
+        bDiv.textContent = 'Đang đọc Fome & tạo câu trả lời...';
+        box.appendChild(bDiv);
+        box.scrollTop = box.scrollHeight;
+
+        $('testChatSendBtn').disabled = true;
+        try {
+          const res = await api('test_chat', {
+            body: {
+              message: msg,
+              draft_fome: $('fomeEditor').value
+            }
+          });
+          bDiv.innerHTML = `${esc(res.reply)}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
+        } catch (err) {
+          bDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>`;
+        } finally {
+          $('testChatSendBtn').disabled = false;
+          box.scrollTop = box.scrollHeight;
+        }
+      });
+
+      $('clearTestBtn').addEventListener('click', async () => {
+        $('testChatBox').innerHTML = '<div class="bubble bot">Đã làm mới khung chat thử nghiệm.</div>';
+        try { await api('reset_memory', { method: 'POST' }); } catch (_) {}
+      });
+
+      $('saveSettingsBtn').addEventListener('click', async () => {
+        const btn = $('saveSettingsBtn');
+        btn.disabled = true;
+        try {
+          await api('save_settings', {
+            body: {
+              bot_enabled: $('botEnabledSelect').value === '1',
+              ai_model: $('modelSelect').value,
+              bot_token: $('botTokenInput').value.trim(),
+              ai_base_url: $('aiBaseUrlInput').value.trim(),
+              ai_api_key: $('aiApiKeyInput').value.trim(),
+              max_history_turns: Number($('historyTurnsInput').value),
+              new_admin_password: $('newAdminPwInput').value
+            }
+          });
+          $('newAdminPwInput').value = '';
+          await loadDashboard();
+          showToast('Đã lưu cấu hình Bot & AI!');
+        } catch (e) {
+          showToast(e.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('syncWebhookBtn').addEventListener('click', async () => {
+        const btn = $('syncWebhookBtn');
+        btn.disabled = true;
+        try {
+          const res = await api('sync_webhook', { method: 'POST' });
+          await refreshWebhookInfo();
+          showToast(`Đã kết nối Webhook cho @${res.bot_username || 'Bot'} thành công!`);
+        } catch (e) {
+          showToast(e.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('resetMemoryBtn').addEventListener('click', async () => {
+        try {
+          await api('reset_memory', { method: 'POST' });
+          await loadDashboard();
+          showToast('Đã xoá bộ nhớ ngữ cảnh cũ của toàn bộ người dùng.');
+        } catch (e) {
+          showToast(e.message, 'err');
+        }
+      });
+
+      $('refreshLogsBtn').addEventListener('click', () => loadDashboard());
+      $('clearLogsBtn').addEventListener('click', async () => {
+        try {
+          await api('clear_logs', { method: 'POST' });
+          await loadDashboard();
+          showToast('Đã xoá nhật ký tin nhắn.');
+        } catch (e) {
+          showToast(e.message, 'err');
+        }
+      });
+
+      // Initial bootstrap
+      (async () => {
+        try {
+          const st = await api('status');
+          updateHeaderStatus(st);
+          if (st.authenticated) {
+            await loadDashboard();
+          } else {
+            showLogin();
+          }
+        } catch (_) {
+          showLogin();
+        }
+      })();
+    })();
+  </script>
 </body>
 </html>
