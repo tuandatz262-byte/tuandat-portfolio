@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TDD UI & Security Contract Suite for APEX AI Telegram Bot Studio (index.html)."""
+"""TDD UI & Security Contract Suite for APEX AI Telegram Bot Studio v2 (index.html)."""
 import pathlib
 import re
 import sys
@@ -24,7 +24,7 @@ for pat, label in (
     if re.search(pat, html):
         fail(f"Leaked {label} in index.html")
 
-# 2. Required Fome management UI controls (paste box, .txt/.md file upload, download, save)
+# 2. Required Fome, Universal Chat File Upload, Non-Destructive New Chat Sessions, and +5M Referral UI controls
 required_ids = [
     "loginPanel",
     "adminApp",
@@ -33,17 +33,25 @@ required_ids = [
     "saveFomeBtn",
     "syncWebhookBtn",
     "testChatInput",
+    "chatFileInput",
+    "newSessionBtn",
+    "sessionSelect",
+    "referralUsersList",
     "modelSelect",
 ]
 for el_id in required_ids:
     if f'id="{el_id}"' not in html:
         fail(f"Missing required UI element #{el_id}")
 
-if ".txt" not in html or ".md" not in html:
-    fail("File uploader must explicitly accept .txt and .md Fome files")
+if ".txt" not in html or ".md" not in html or ".ipa" not in html or ".apk" not in html:
+    fail("UI must explicitly support .txt, .md, .ipa, .apk and universal file uploads")
 
 # 3. Required API actions wired in frontend JS
-for action in ("status", "login", "dashboard", "save_fome", "upload_fome", "download_fome", "sync_webhook", "test_chat", "save_settings", "ai_info"):
+for action in (
+    "status", "login", "dashboard", "save_fome", "upload_fome", "download_fome",
+    "sync_webhook", "test_chat", "chat_upload", "new_session", "sessions",
+    "session_messages", "adjust_tokens", "save_settings", "ai_info",
+):
     if action not in html:
         fail(f"Missing frontend wiring for api.php?action={action}")
 
@@ -53,7 +61,7 @@ if "prefers-reduced-motion" not in html:
 if ":focus-visible" not in html:
     fail("Missing :focus-visible keyboard focus styling")
 svg_count = len(re.findall(r"<svg\b", html))
-if svg_count < 8:
-    fail(f"Expected crisp inline SVG icons (>=8), found {svg_count}")
+if svg_count < 10:
+    fail(f"Expected crisp inline SVG icons (>=10), found {svg_count}")
 
-print(f"ALL TELEGRAM BOT STUDIO UI & SECURITY CHECKS PASSED ({svg_count} SVGs)!")
+print(f"ALL TELEGRAM BOT STUDIO v2 UI, FILE UPLOAD, SESSIONS & 5M REFERRAL CHECKS PASSED ({svg_count} SVGs)!")

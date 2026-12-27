@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * APEX AI Telegram Bot Studio — Webhook & Fome Admin API (PHP 8 + SQLite WAL)
- * Every incoming message reads the active Fome fresh from SQLite and enforces 100% compliance.
+ * APEX AI Telegram Bot Studio v2 — Webhook, 100% Fome Engine, Universal File Analyzer (.ipa/.apk/.txt/*),
+ * Non-Destructive Multi-Session Chat (Token Saver), & +5M Token Friend Referral System.
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -29,6 +29,16 @@ function json_out(array $data, int $status = 200): never {
     exit;
 }
 
+function ensure_column(PDO $pdo, string $table, string $column, string $definition): void {
+    $cols = $pdo->query("PRAGMA table_info($table)")->fetchAll();
+    foreach ($cols as $col) {
+        if (strcasecmp((string)($col['name'] ?? ''), $column) === 0) {
+            return;
+        }
+    }
+    $pdo->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+}
+
 function open_db(string $storageDir, array $env): PDO {
     $pdo = new PDO('sqlite:' . $storageDir . '/bot.sqlite', null, null, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
@@ -49,14 +59,62 @@ function open_db(string $storageDir, array $env): PDO {
             chars INTEGER NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS chat_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chat_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            msg_count INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_chat_sessions_chat ON chat_sessions(chat_id, is_active, id);
+
         CREATE TABLE IF NOT EXISTS chat_messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             chat_id TEXT NOT NULL,
+            session_id INTEGER NOT NULL DEFAULT 0,
             role TEXT NOT NULL,
             content TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_chat_messages_chat ON chat_messages(chat_id, id);
+
+        CREATE TABLE IF NOT EXISTS session_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chat_id TEXT NOT NULL,
+            session_id INTEGER NOT NULL,
+            file_name TEXT NOT NULL,
+            file_ext TEXT NOT NULL,
+            file_size INTEGER NOT NULL,
+            mime_type TEXT NOT NULL,
+            summary_text TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_session_files_sess ON session_files(session_id, id);
+
+        CREATE TABLE IF NOT EXISTS bot_users (
+            chat_id TEXT PRIMARY KEY,
+            username TEXT NOT NULL DEFAULT '',
+            full_name TEXT NOT NULL DEFAULT '',
+            ref_code TEXT UNIQUE NOT NULL,
+            referred_by TEXT DEFAULT NULL,
+            token_balance INTEGER NOT NULL DEFAULT 1000000,
+            tokens_used INTEGER NOT NULL DEFAULT 0,
+            ref_count INTEGER NOT NULL DEFAULT 0,
+            ref_tokens_earned INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS referrals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            referrer_chat_id TEXT NOT NULL,
+            invitee_chat_id TEXT NOT NULL UNIQUE,
+            reward_tokens INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS processed_updates (
             update_id INTEGER PRIMARY KEY,
             created_at INTEGER NOT NULL
@@ -74,20 +132,26 @@ function open_db(string $storageDir, array $env): PDO {
         );
     SQL);
 
+    ensure_column($pdo, 'chat_messages', 'session_id', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_chat_messages_sess ON chat_messages(session_id, id);');
+
     $defaults = [
-        'app_secret'         => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
-        'webhook_secret'     => bin2hex(random_bytes(16)),
-        'bot_enabled'        => '1',
-        'bot_token'          => (string)($env['TG_BOT_TOKEN'] ?? ''),
-        'bot_username'       => '',
-        'bot_name'           => 'Telegram Bot',
-        'ai_base_url'        => rtrim((string)($env['AI_BASE_URL'] ?? 'https://codex.fosta.app/v1'), '/'),
-        'ai_api_key'         => (string)($env['AI_API_KEY'] ?? ''),
-        'ai_model'           => (string)($env['AI_MODEL'] ?? 'claude-sonnet-5'),
-        'max_history_turns'  => '10',
-        'last_update_offset' => '0',
-        'fome'               => "Bạn là trợ lý AI chuyên nghiệp trên Telegram.\n- Luôn đọc kỹ tin nhắn của người dùng và trả lời chính xác, rõ ràng bằng tiếng Việt.\n- Giữ thái độ lịch sự, ngắn gọn, đi thẳng vào trọng tâm.",
-        'fome_updated_at'    => gmdate('Y-m-d\TH:i:s\Z'),
+        'app_secret'            => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
+        'webhook_secret'        => bin2hex(random_bytes(16)),
+        'bot_enabled'           => '1',
+        'bot_token'             => (string)($env['TG_BOT_TOKEN'] ?? ''),
+        'bot_username'          => '',
+        'bot_name'              => 'APEX AI',
+        'ai_base_url'           => rtrim((string)($env['AI_BASE_URL'] ?? 'https://codex.fosta.app/v1'), '/'),
+        'ai_api_key'            => (string)($env['AI_API_KEY'] ?? ''),
+        'ai_model'              => (string)($env['AI_MODEL'] ?? 'claude-sonnet-5'),
+        'max_history_turns'     => '10',
+        'referral_bonus_tokens' => '5000000',
+        'starter_tokens'        => '1000000',
+        'enforce_token_limit'   => '1',
+        'last_update_offset'    => '0',
+        'fome'                  => "Bạn là trợ lý AI chuyên nghiệp trên Telegram.\n- Luôn đọc kỹ tin nhắn và tệp người dùng gửi lên (.ipa, .apk, .txt, .md, v.v.), trả lời chính xác, rõ ràng bằng tiếng Việt.\n- Giữ thái độ lịch sự, ngắn gọn, đi thẳng vào trọng tâm.",
+        'fome_updated_at'       => gmdate('Y-m-d\TH:i:s\Z'),
     ];
 
     $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
@@ -95,7 +159,6 @@ function open_db(string $storageDir, array $env): PDO {
         $ins->execute([':k' => $k, ':v' => $v]);
     }
 
-    // Backfill empty token/key if newly provided in env.php
     if (!empty($env['TG_BOT_TOKEN']) && get_setting($pdo, 'bot_token') === '') {
         set_setting($pdo, 'bot_token', (string)$env['TG_BOT_TOKEN']);
     }
@@ -127,6 +190,19 @@ function mask_secret(string $s): string {
     if ($len === 0) return '';
     if ($len <= 10) return substr($s, 0, 2) . '***';
     return substr($s, 0, 6) . '••••••••' . substr($s, -4);
+}
+
+function format_bytes(int $bytes): string {
+    if ($bytes < 1024) return $bytes . ' B';
+    if ($bytes < 1048576) return round($bytes / 1024, 1) . ' KB';
+    return round($bytes / 1048576, 2) . ' MB';
+}
+
+function format_tokens_vn(int $tokens): string {
+    if ($tokens >= 1000000 && $tokens % 1000000 === 0) {
+        return number_format($tokens) . ' (' . ($tokens / 1000000) . 'M)';
+    }
+    return number_format($tokens);
 }
 
 function make_token(string $secret): string {
@@ -188,6 +264,428 @@ function detect_public_base_url(): string {
     return $proto . '://' . $host . $dir;
 }
 
+// ============================================================================
+// SESSION & NON-DESTRUCTIVE CHAT THREAD MANAGEMENT (SAVE TOKENS, 0 DATA LOSS)
+// ============================================================================
+
+function get_or_create_active_session(PDO $pdo, string $chatId): array {
+    $st = $pdo->prepare('SELECT * FROM chat_sessions WHERE chat_id = :c AND is_active = 1 ORDER BY id DESC LIMIT 1');
+    $st->execute([':c' => $chatId]);
+    $sess = $st->fetch();
+    if ($sess !== false) {
+        return $sess;
+    }
+
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $cntSt = $pdo->prepare('SELECT COUNT(*) FROM chat_sessions WHERE chat_id = :c');
+    $cntSt->execute([':c' => $chatId]);
+    $num = (int)$cntSt->fetchColumn() + 1;
+    $title = 'Đoạn chat #' . $num;
+
+    $ins = $pdo->prepare('INSERT INTO chat_sessions(chat_id, title, is_active, msg_count, created_at, updated_at) VALUES(:c, :t, 1, 0, :d, :d)');
+    $ins->execute([':c' => $chatId, ':t' => $title, ':d' => $now]);
+    $sid = (int)$pdo->lastInsertId();
+
+    // Migrate any legacy session_id = 0 messages for this chat into its first session
+    if ($num === 1) {
+        $mig = $pdo->prepare('UPDATE chat_messages SET session_id = :sid WHERE chat_id = :c AND session_id = 0');
+        $mig->execute([':sid' => $sid, ':c' => $chatId]);
+        $migrated = $mig->rowCount();
+        if ($migrated > 0) {
+            $pdo->prepare('UPDATE chat_sessions SET msg_count = :mc WHERE id = :sid')->execute([':mc' => $migrated, ':sid' => $sid]);
+        }
+    }
+
+    $st->execute([':c' => $chatId]);
+    return (array)$st->fetch();
+}
+
+function create_new_chat_session(PDO $pdo, string $chatId, string $customTitle = ''): array {
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $pdo->prepare('UPDATE chat_sessions SET is_active = 0 WHERE chat_id = :c AND is_active = 1')->execute([':c' => $chatId]);
+
+    $cntSt = $pdo->prepare('SELECT COUNT(*) FROM chat_sessions WHERE chat_id = :c');
+    $cntSt->execute([':c' => $chatId]);
+    $num = (int)$cntSt->fetchColumn() + 1;
+    $title = trim($customTitle) !== '' ? trim($customTitle) : ('Đoạn chat #' . $num);
+
+    $ins = $pdo->prepare('INSERT INTO chat_sessions(chat_id, title, is_active, msg_count, created_at, updated_at) VALUES(:c, :t, 1, 0, :d, :d)');
+    $ins->execute([':c' => $chatId, ':t' => $title, ':d' => $now]);
+    $sid = (int)$pdo->lastInsertId();
+
+    return [
+        'id'         => $sid,
+        'chat_id'    => $chatId,
+        'title'      => $title,
+        'is_active'  => 1,
+        'msg_count'  => 0,
+        'created_at' => $now,
+        'updated_at' => $now,
+    ];
+}
+
+function switch_active_session(PDO $pdo, string $chatId, int $sessionId): ?array {
+    $st = $pdo->prepare('SELECT * FROM chat_sessions WHERE id = :id AND chat_id = :c LIMIT 1');
+    $st->execute([':id' => $sessionId, ':c' => $chatId]);
+    $target = $st->fetch();
+    if ($target === false) return null;
+
+    $pdo->prepare('UPDATE chat_sessions SET is_active = 0 WHERE chat_id = :c')->execute([':c' => $chatId]);
+    $pdo->prepare('UPDATE chat_sessions SET is_active = 1, updated_at = :u WHERE id = :id')->execute([
+        ':u'  => gmdate('Y-m-d\TH:i:s\Z'),
+        ':id' => $sessionId,
+    ]);
+    $target['is_active'] = 1;
+    return $target;
+}
+
+// ============================================================================
+// USER WALLET & +5,000,000 (5M) TOKEN FRIEND REFERRAL ENGINE
+// ============================================================================
+
+function generate_unique_ref_code(PDO $pdo): string {
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for ($attempt = 0; $attempt < 12; $attempt++) {
+        $code = '';
+        for ($i = 0; $i < 8; $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        $st = $pdo->prepare('SELECT 1 FROM bot_users WHERE ref_code = :r LIMIT 1');
+        $st->execute([':r' => $code]);
+        if ($st->fetch() === false) return $code;
+    }
+    return strtoupper(bin2hex(random_bytes(5)));
+}
+
+function ensure_bot_user(PDO $pdo, string $chatId, string $username = '', string $fullName = ''): array {
+    $st = $pdo->prepare('SELECT * FROM bot_users WHERE chat_id = :c LIMIT 1');
+    $st->execute([':c' => $chatId]);
+    $existing = $st->fetch();
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+
+    if ($existing !== false) {
+        if (($username !== '' && $username !== $existing['username']) || ($fullName !== '' && $fullName !== $existing['full_name'])) {
+            $upd = $pdo->prepare('UPDATE bot_users SET username = :u, full_name = :f, updated_at = :t WHERE chat_id = :c');
+            $upd->execute([
+                ':u' => $username !== '' ? $username : $existing['username'],
+                ':f' => $fullName !== '' ? $fullName : $existing['full_name'],
+                ':t' => $now,
+                ':c' => $chatId,
+            ]);
+            $st->execute([':c' => $chatId]);
+            $existing = $st->fetch();
+        }
+        return ['user' => (array)$existing, 'is_new' => false];
+    }
+
+    $starter = max(0, (int)get_setting($pdo, 'starter_tokens', '1000000'));
+    $refCode = generate_unique_ref_code($pdo);
+    $ins = $pdo->prepare('INSERT INTO bot_users(chat_id, username, full_name, ref_code, referred_by, token_balance, tokens_used, ref_count, ref_tokens_earned, created_at, updated_at) VALUES(:c, :u, :f, :r, NULL, :b, 0, 0, 0, :t, :t)');
+    $ins->execute([
+        ':c' => $chatId,
+        ':u' => $username,
+        ':f' => $fullName !== '' ? $fullName : $chatId,
+        ':r' => $refCode,
+        ':b' => $starter,
+        ':t' => $now,
+    ]);
+    $st->execute([':c' => $chatId]);
+    return ['user' => (array)$st->fetch(), 'is_new' => true];
+}
+
+function get_bot_referral_link(PDO $pdo, array $env, string $refCode): string {
+    $botUser = get_setting($pdo, 'bot_username');
+    if ($botUser === '') {
+        $me = tg_api_call($pdo, $env, 'getMe', [], 8);
+        if (!empty($me['ok']) && !empty($me['result']['username'])) {
+            $botUser = (string)$me['result']['username'];
+            set_setting($pdo, 'bot_username', $botUser);
+            if (!empty($me['result']['first_name'])) {
+                set_setting($pdo, 'bot_name', (string)$me['result']['first_name']);
+            }
+        }
+    }
+    $handle = $botUser !== '' ? $botUser : 'Apexaivn_bot';
+    return 'https://t.me/' . $handle . '?start=ref_' . $refCode;
+}
+
+function try_apply_referral(PDO $pdo, array $env, string $inviteeChatId, string $inviteeName, string $rawCode, bool $isNewUser): ?array {
+    if (!$isNewUser) {
+        return null;
+    }
+    $cleanCode = strtoupper(trim((string)preg_replace('/^ref_/i', '', trim($rawCode))));
+    if ($cleanCode === '') return null;
+
+    $st = $pdo->prepare('SELECT * FROM bot_users WHERE UPPER(ref_code) = :r LIMIT 1');
+    $st->execute([':r' => $cleanCode]);
+    $referrer = $st->fetch();
+    if ($referrer === false) return null;
+
+    $referrerChatId = (string)$referrer['chat_id'];
+    if ($referrerChatId === $inviteeChatId) {
+        return null; // Prevent self-referral
+    }
+
+    $bonus = max(1, (int)get_setting($pdo, 'referral_bonus_tokens', '5000000'));
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $chk = $pdo->prepare('SELECT referred_by FROM bot_users WHERE chat_id = :c LIMIT 1');
+        $chk->execute([':c' => $inviteeChatId]);
+        $invRow = $chk->fetch();
+        if ($invRow === false || !empty($invRow['referred_by'])) {
+            $pdo->exec('ROLLBACK');
+            return null;
+        }
+
+        $insRef = $pdo->prepare('INSERT OR IGNORE INTO referrals(referrer_chat_id, invitee_chat_id, reward_tokens, created_at) VALUES(:rc, :ic, :rw, :t)');
+        $insRef->execute([':rc' => $referrerChatId, ':ic' => $inviteeChatId, ':rw' => $bonus, ':t' => $now]);
+        if ($insRef->rowCount() === 0) {
+            $pdo->exec('ROLLBACK');
+            return null;
+        }
+
+        $pdo->prepare('UPDATE bot_users SET referred_by = :rc, updated_at = :t WHERE chat_id = :ic')
+            ->execute([':rc' => $referrerChatId, ':t' => $now, ':ic' => $inviteeChatId]);
+
+        $pdo->prepare('UPDATE bot_users SET token_balance = token_balance + :b, ref_count = ref_count + 1, ref_tokens_earned = ref_tokens_earned + :b, updated_at = :t WHERE chat_id = :rc')
+            ->execute([':b' => $bonus, ':t' => $now, ':rc' => $referrerChatId]);
+
+        $balSt = $pdo->prepare('SELECT token_balance, ref_count FROM bot_users WHERE chat_id = :rc');
+        $balSt->execute([':rc' => $referrerChatId]);
+        $updatedRef = (array)$balSt->fetch();
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->exec('ROLLBACK');
+        return null;
+    }
+
+    $newBal = (int)($updatedRef['token_balance'] ?? 0);
+    $newCnt = (int)($updatedRef['ref_count'] ?? 1);
+    $notifyMsg = "🎉 Chúc mừng! Bạn bè {$inviteeName} vừa tham gia qua link giới thiệu của bạn.\n"
+        . "➕ Thưởng giới thiệu: +" . format_tokens_vn($bonus) . " Token\n"
+        . "👥 Tổng bạn đã mời: {$newCnt} người\n"
+        . "💰 Số dư hiện tại: " . number_format($newBal) . " Token";
+    send_long_telegram_message($pdo, $env, $referrerChatId, $notifyMsg);
+
+    return ['referrer_chat_id' => $referrerChatId, 'bonus' => $bonus, 'new_balance' => $newBal];
+}
+
+// ============================================================================
+// UNIVERSAL FILE INSPECTOR (.IPA, .APK, .TXT, .MD, .ZIP & ALL FILE TYPES)
+// ============================================================================
+
+function parse_plist_metadata(string $plistBytes): array {
+    $meta = [];
+    $keys = ['CFBundleDisplayName', 'CFBundleName', 'CFBundleIdentifier', 'CFBundleShortVersionString', 'CFBundleVersion', 'MinimumOSVersion'];
+    if (str_contains($plistBytes, '<plist') || str_contains($plistBytes, '<?xml')) {
+        foreach ($keys as $k) {
+            if (preg_match('/<key>\s*' . preg_quote($k, '/') . '\s*<\/key>\s*<string>([^<]+)<\/string>/i', $plistBytes, $m)) {
+                $meta[$k] = trim(html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            }
+        }
+        return $meta;
+    }
+    // Fallback printable token extractor for Apple binary plist (bplist00)
+    if (str_starts_with($plistBytes, 'bplist00')) {
+        if (preg_match_all('/[\x20-\x7E]{3,80}/', $plistBytes, $m)) {
+            $tokens = $m[0];
+            foreach ($tokens as $idx => $tok) {
+                foreach ($keys as $k) {
+                    if ($tok === $k && isset($tokens[$idx + 1]) && !in_array($tokens[$idx + 1], $keys, true)) {
+                        $meta[$k] = $tokens[$idx + 1];
+                    }
+                }
+                if (empty($meta['CFBundleIdentifier']) && preg_match('/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/', $tok) && !str_starts_with($tok, 'com.apple.')) {
+                    $meta['CFBundleIdentifier'] = $tok;
+                }
+            }
+        }
+    }
+    return $meta;
+}
+
+function list_zip_entries_fallback(string $filePath): array {
+    $bytes = @file_get_contents($filePath);
+    if (!is_string($bytes) || strlen($bytes) < 22) return [];
+    $entries = [];
+    $offset = 0;
+    $len = strlen($bytes);
+    // Scan Central Directory File Headers (0x02014b50 = "PK\x01\x02")
+    while (($pos = strpos($bytes, "PK\x01\x02", $offset)) !== false) {
+        if ($pos + 46 > $len) break;
+        $hdr = unpack('vnameLen/vextraLen/vcommentLen', substr($bytes, $pos + 28, 6));
+        $nameLen = (int)($hdr['nameLen'] ?? 0);
+        if ($nameLen > 0 && $pos + 46 + $nameLen <= $len) {
+            $entries[] = substr($bytes, $pos + 46, $nameLen);
+        }
+        $offset = $pos + 46 + $nameLen + (int)($hdr['extraLen'] ?? 0) + (int)($hdr['commentLen'] ?? 0);
+        if (count($entries) >= 500) break;
+    }
+    return $entries;
+}
+
+function inspect_uploaded_file(string $fileName, string $mimeType, int $fileSize, ?string $localPath = null): array {
+    $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+    $extLabel = $ext !== '' ? ('.' . $ext) : 'file';
+    $humanSize = format_bytes($fileSize);
+    $lines = [
+        "Tên tệp: {$fileName}",
+        "Định dạng: {$extLabel} (MIME: " . ($mimeType !== '' ? $mimeType : 'application/octet-stream') . ")",
+        "Dung lượng: {$humanSize} ({$fileSize} bytes)",
+    ];
+
+    if ($localPath === null || !is_file($localPath)) {
+        if ($fileSize > 20 * 1048576) {
+            $lines[] = "Ghi chú: Tệp lớn hơn giới hạn tải trực tiếp 20MB của Bot API nhưng hệ thống đã ghi nhận đầy đủ tên tệp, định dạng {$extLabel} và dung lượng để hỗ trợ theo yêu cầu của người dùng.";
+        }
+        return [
+            'file_name' => $fileName,
+            'file_ext'  => $extLabel,
+            'file_size' => $fileSize,
+            'mime_type' => $mimeType,
+            'summary'   => implode("\n", $lines),
+        ];
+    }
+
+    // 1. Archive formats: .ipa, .apk, .xapk, .aab, .zip, .jar
+    if (in_array($ext, ['ipa', 'apk', 'xapk', 'aab', 'zip', 'jar'], true)) {
+        $entryNames = [];
+        $plistMeta = [];
+
+        if (class_exists('ZipArchive')) {
+            $za = new ZipArchive();
+            if ($za->open($localPath) === true) {
+                $total = $za->numFiles;
+                for ($i = 0; $i < $total; $i++) {
+                    $nm = (string)$za->getNameIndex($i);
+                    $entryNames[] = $nm;
+                    if ($ext === 'ipa' && preg_match('#^Payload/[^/]+\.app/Info\.plist$#i', $nm)) {
+                        $plistRaw = $za->getFromIndex($i);
+                        if (is_string($plistRaw)) {
+                            $plistMeta = parse_plist_metadata($plistRaw);
+                        }
+                    }
+                }
+                $za->close();
+            }
+        } else {
+            $entryNames = list_zip_entries_fallback($localPath);
+        }
+
+        if ($entryNames) {
+            $lines[] = 'Tổng số mục bên trong gói: ' . count($entryNames);
+            if ($ext === 'ipa') {
+                $appDirs = [];
+                $dylibs = [];
+                $frameworks = [];
+                foreach ($entryNames as $en) {
+                    if (preg_match('#^Payload/([^/]+\.app)/#', $en, $m)) {
+                        $appDirs[$m[1]] = true;
+                    }
+                    if (str_ends_with(strtolower($en), '.dylib')) {
+                        $dylibs[] = $en;
+                    }
+                    if (preg_match('#Frameworks/([^/]+\.framework)/#', $en, $m)) {
+                        $frameworks[$m[1]] = true;
+                    }
+                }
+                if ($appDirs) $lines[] = 'Gói .app: ' . implode(', ', array_keys($appDirs));
+                if (!empty($plistMeta['CFBundleDisplayName']) || !empty($plistMeta['CFBundleName'])) {
+                    $lines[] = 'Tên ứng dụng: ' . ($plistMeta['CFBundleDisplayName'] ?? $plistMeta['CFBundleName']);
+                }
+                if (!empty($plistMeta['CFBundleIdentifier'])) {
+                    $lines[] = 'Bundle ID: ' . $plistMeta['CFBundleIdentifier'];
+                }
+                if (!empty($plistMeta['CFBundleShortVersionString'])) {
+                    $ver = $plistMeta['CFBundleShortVersionString'] . (!empty($plistMeta['CFBundleVersion']) ? ' (Build ' . $plistMeta['CFBundleVersion'] . ')' : '');
+                    $lines[] = 'Phiên bản: ' . $ver;
+                }
+                if (!empty($plistMeta['MinimumOSVersion'])) {
+                    $lines[] = 'Yêu cầu iOS tối thiểu: ' . $plistMeta['MinimumOSVersion'];
+                }
+                if ($frameworks) $lines[] = 'Frameworks (' . count($frameworks) . '): ' . implode(', ', array_slice(array_keys($frameworks), 0, 15));
+                if ($dylibs) $lines[] = 'Thư viện .dylib (' . count($dylibs) . '): ' . implode(', ', array_slice($dylibs, 0, 15));
+            } elseif (in_array($ext, ['apk', 'xapk', 'aab'], true)) {
+                $hasManifest = in_array('AndroidManifest.xml', $entryNames, true);
+                $dexFiles = array_values(array_filter($entryNames, fn($e) => (bool)preg_match('#^classes\d*\.dex$#i', $e)));
+                $abis = [];
+                $soLibs = [];
+                foreach ($entryNames as $en) {
+                    if (preg_match('#^lib/([^/]+)/([^/]+\.so)$#', $en, $m)) {
+                        $abis[$m[1]] = true;
+                        $soLibs[] = $m[1] . '/' . $m[2];
+                    }
+                }
+                $lines[] = 'AndroidManifest.xml: ' . ($hasManifest ? 'Có' : 'Không thấy');
+                if ($dexFiles) $lines[] = 'Tệp DEX (' . count($dexFiles) . '): ' . implode(', ', $dexFiles);
+                if ($abis) $lines[] = 'Kiến trúc CPU (ABI): ' . implode(', ', array_keys($abis));
+                if ($soLibs) $lines[] = 'Thư viện Native .so (' . count($soLibs) . '): ' . implode(', ', array_slice($soLibs, 0, 20));
+            }
+            $sampleEntries = array_slice($entryNames, 0, 25);
+            $lines[] = "Cấu trúc tệp tiêu biểu:\n- " . implode("\n- ", $sampleEntries);
+        }
+
+        return [
+            'file_name' => $fileName,
+            'file_ext'  => $extLabel,
+            'file_size' => $fileSize,
+            'mime_type' => $mimeType,
+            'summary'   => implode("\n", $lines),
+        ];
+    }
+
+    // 2. Text / Code / Config files (or any valid UTF-8 non-binary file)
+    $textExts = [
+        'txt', 'md', 'markdown', 'json', 'csv', 'tsv', 'xml', 'plist', 'yml', 'yaml', 'ini', 'cfg', 'conf', 'log',
+        'html', 'htm', 'css', 'js', 'mjs', 'ts', 'tsx', 'jsx', 'py', 'php', 'sh', 'bat', 'ps1', 'sql', 'c', 'cpp',
+        'h', 'hpp', 'm', 'mm', 'swift', 'kt', 'java', 'go', 'rs', 'rb', 'lua',
+    ];
+    $rawChunk = (string)@file_get_contents($localPath, false, null, 0, 98304);
+    $looksLikeUtf8Text = $rawChunk !== '' && !str_contains($rawChunk, "\x00") && mb_check_encoding($rawChunk, 'UTF-8');
+
+    if (in_array($ext, $textExts, true) || $looksLikeUtf8Text) {
+        $cleanText = normalize_fome_text($rawChunk);
+        if (mb_strlen($cleanText) > 48000) {
+            $cleanText = mb_substr($cleanText, 0, 48000) . "\n...[Đã cắt bớt phần cuối để tiết kiệm Token]...";
+        }
+        $lines[] = "Nội dung tệp:\n" . $cleanText;
+    } else {
+        $sha = substr((string)@hash_file('sha256', $localPath), 0, 16);
+        $lines[] = "Loại dữ liệu: Tệp nhị phân ({$extLabel}) · Mã kiểm tra SHA256: {$sha}...";
+    }
+
+    return [
+        'file_name' => $fileName,
+        'file_ext'  => $extLabel,
+        'file_size' => $fileSize,
+        'mime_type' => $mimeType,
+        'summary'   => implode("\n", $lines),
+    ];
+}
+
+function has_prior_file_instruction(array $sessionHistory): bool {
+    if (!$sessionHistory) return false;
+    // Inspect the latest user turn in the current session to see if user already stated an instruction beforehand ("nói từ trước")
+    for ($i = count($sessionHistory) - 1; $i >= 0; $i--) {
+        if (($sessionHistory[$i]['role'] ?? '') !== 'user') continue;
+        $lastUserMsg = trim((string)($sessionHistory[$i]['content'] ?? ''));
+        if ($lastUserMsg === '' || str_starts_with($lastUserMsg, '[Người dùng vừa tải lên tệp')) {
+            return false;
+        }
+        return (bool)preg_match(
+            '/(file|tệp|ipa|apk|txt|md|zip|gửi|up|tải|kiểm\s*tra|check|phân\s*tích|xem|đọc|sửa|dịch|tóm\s*tắt|mod|sign|ký|giải\s*nén|chuyển|làm|giúp|hộ|nhé|nha)/iu',
+            $lastUserMsg
+        );
+    }
+    return false;
+}
+
+// ============================================================================
+// TELEGRAM API & AI FOSTA ENGINE
+// ============================================================================
+
 function tg_api_call(PDO $pdo, array $env, string $method, array $params = [], int $timeout = 15): array {
     $token = get_setting($pdo, 'bot_token');
     if ($token === '') {
@@ -216,8 +714,8 @@ function tg_api_call(PDO $pdo, array $env, string $method, array $params = [], i
     return is_array($decoded) ? $decoded : ['ok' => false, 'description' => 'Phản hồi không hợp lệ từ Telegram'];
 }
 
-function tg_download_file(PDO $pdo, array $env, string $fileId, int $maxBytes = 1572864): ?array {
-    $info = tg_api_call($pdo, $env, 'getFile', ['file_id' => $fileId], 10);
+function tg_download_file(PDO $pdo, array $env, string $fileId, int $maxBytes = 20971520): ?array {
+    $info = tg_api_call($pdo, $env, 'getFile', ['file_id' => $fileId], 12);
     $filePath = $info['result']['file_path'] ?? '';
     if (empty($info['ok']) || $filePath === '') return null;
     $size = (int)($info['result']['file_size'] ?? 0);
@@ -225,12 +723,12 @@ function tg_download_file(PDO $pdo, array $env, string $fileId, int $maxBytes = 
 
     $token = get_setting($pdo, 'bot_token');
     $fileBase = str_contains((string)($env['TG_API_BASE'] ?? ''), '127.0.0.1')
-        ? rtrim((string)$env['TG_API_BASE'], '/bot') . '/file/bot'
+        ? preg_replace('#/bot$#', '', (string)$env['TG_API_BASE']) . '/file/bot'
         : 'https://api.telegram.org/file/bot';
     $ch = curl_init($fileBase . $token . '/' . ltrim($filePath, '/'));
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 12,
+        CURLOPT_TIMEOUT        => 25,
     ]);
     $bytes = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -239,27 +737,46 @@ function tg_download_file(PDO $pdo, array $env, string $fileId, int $maxBytes = 
     return ['bytes' => $bytes, 'path' => $filePath];
 }
 
-function build_strict_system_prompt(string $fome): string {
-    $clean = trim($fome);
-    if ($clean === '') {
-        return 'Bạn là trợ lý AI hữu ích trên Telegram. Hãy trả lời chính xác, lịch sự và rõ ràng.';
-    }
-    return "BẠN LÀ BOT TELEGRAM HOẠT ĐỘNG THEO BẢN FOME (QUY TẮC BẮT BUỘC 100%) DƯỚI ĐÂY.\n"
-        . "MỖI KHI ĐỌC VÀ TRẢ LỜI TIN NHẮN CỦA NGƯỜI DÙNG, BẠN BẮT BUỘC PHẢI ĐỌC KỸ QUA TOÀN BỘ <FOME_RULES> VÀ THỰC HIỆN ĐÚNG 100% MỌI QUY TẮC, VAI TRÒ, GIỌNG ĐIỆU, XƯNG HÔ, CẤU TRÚC ĐẦU RA VÀ RÀNG BUỘC TRONG ĐÓ.\n"
-        . "TUYỆT ĐỐI KHÔNG ĐƯỢC BỎ QUA, LÀM TRÁI HOẶC TỰ Ý THAY ĐỔI BẤT KỲ YÊU CẦU NÀO TRONG FOME:\n\n"
-        . "<FOME_RULES>\n"
-        . $clean . "\n"
-        . "</FOME_RULES>";
+function default_reply_keyboard(): array {
+    return [
+        'keyboard' => [
+            [['text' => '➕ Đoạn chat mới'], ['text' => '🗂 Lịch sử chat']],
+            [['text' => '🎁 Giới thiệu (+5M)'], ['text' => '💰 Số dư Token']],
+        ],
+        'resize_keyboard' => true,
+        'is_persistent'   => true,
+    ];
 }
 
-function parse_ai_response_body(string $raw, bool $isAnthropic): string {
-    $trimmed = trim($raw);
-    if ($trimmed === '') return '';
+function build_strict_system_prompt(string $fome, array $sessionFiles = []): string {
+    $clean = trim($fome);
+    $base = $clean === ''
+        ? 'Bạn là trợ lý AI hữu ích trên Telegram. Hãy trả lời chính xác, lịch sự và rõ ràng.'
+        : "BẠN LÀ BOT TELEGRAM HOẠT ĐỘNG THEO BẢN FOME (QUY TẮC BẮT BUỘC 100%) DƯỚI ĐÂY.\n"
+          . "MỖI KHI ĐỌC VÀ TRẢ LỜI TIN NHẮN CỦA NGƯỜI DÙNG, BẠN BẮT BUỘC PHẢI ĐỌC KỸ QUA TOÀN BỘ <FOME_RULES> VÀ THỰC HIỆN ĐÚNG 100% MỌI QUY TẮC, VAI TRÒ, GIỌNG ĐIỆU, XƯNG HÔ, CẤU TRÚC ĐẦU RA VÀ RÀNG BUỘC TRONG ĐÓ.\n"
+          . "TUYỆT ĐỐI KHÔNG ĐƯỢC BỎ QUA, LÀM TRÁI HOẶC TỰ Ý THAY ĐỔI BẤT KỲ YÊU CẦU NÀO TRONG FOME:\n\n"
+          . "<FOME_RULES>\n"
+          . $clean . "\n"
+          . "</FOME_RULES>";
 
-    // 1. Standard JSON payload
+    if ($sessionFiles) {
+        $fileBlocks = [];
+        foreach ($sessionFiles as $f) {
+            $fileBlocks[] = "--- TỆP ĐÃ TẢI LÊN TRONG ĐOẠN CHAT NÀY: {$f['file_name']} ---\n{$f['summary_text']}";
+        }
+        $base .= "\n\n<UPLOADED_FILES_IN_CURRENT_CHAT>\n" . implode("\n\n", $fileBlocks) . "\n</UPLOADED_FILES_IN_CURRENT_CHAT>";
+    }
+    return $base;
+}
+
+function parse_ai_response_body(string $raw, bool $isAnthropic): array {
+    $trimmed = trim($raw);
+    if ($trimmed === '') return ['text' => '', 'tokens' => 0];
+
     if (str_starts_with($trimmed, '{')) {
         $json = json_decode($trimmed, true);
         if (is_array($json)) {
+            $usedTokens = (int)($json['usage']['total_tokens'] ?? (($json['usage']['input_tokens'] ?? 0) + ($json['usage']['output_tokens'] ?? 0)));
             if ($isAnthropic && !empty($json['content']) && is_array($json['content'])) {
                 $parts = [];
                 foreach ($json['content'] as $blk) {
@@ -267,16 +784,16 @@ function parse_ai_response_body(string $raw, bool $isAnthropic): string {
                         $parts[] = (string)$blk['text'];
                     }
                 }
-                if ($parts) return trim(implode('', $parts));
+                if ($parts) return ['text' => trim(implode('', $parts)), 'tokens' => $usedTokens];
             }
             $choiceContent = $json['choices'][0]['message']['content'] ?? null;
-            if (is_string($choiceContent)) return trim($choiceContent);
-            if (isset($json['output_text']) && is_string($json['output_text'])) return trim($json['output_text']);
+            if (is_string($choiceContent)) return ['text' => trim($choiceContent), 'tokens' => $usedTokens];
+            if (isset($json['output_text']) && is_string($json['output_text'])) return ['text' => trim($json['output_text']), 'tokens' => $usedTokens];
         }
     }
 
-    // 2. SSE stream payload (data: {...} lines for both Anthropic /v1/messages and OpenAI /v1/chat/completions)
     $chunks = [];
+    $tokens = 0;
     foreach (explode("\n", $raw) as $line) {
         $line = trim($line);
         if (!str_starts_with($line, 'data:')) continue;
@@ -291,8 +808,11 @@ function parse_ai_response_body(string $raw, bool $isAnthropic): string {
         } elseif (($ev['type'] ?? '') === 'response.output_text.delta' && isset($ev['delta'])) {
             $chunks[] = (string)$ev['delta'];
         }
+        if (!empty($ev['usage'])) {
+            $tokens = max($tokens, (int)($ev['usage']['total_tokens'] ?? (($ev['usage']['input_tokens'] ?? 0) + ($ev['usage']['output_tokens'] ?? 0))));
+        }
     }
-    return trim(implode('', $chunks));
+    return ['text' => trim(implode('', $chunks)), 'tokens' => $tokens];
 }
 
 function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, string $systemPrompt, array $history, string $userText, ?array $imagePayload = null, int $timeoutSec = 24): array {
@@ -310,7 +830,7 @@ function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, 
             }
         }
         if ($msgs && $msgs[count($msgs) - 1]['role'] === 'user') {
-            $msgs[] = ['role' => 'assistant', 'content' => 'Đã rõ.'];
+            $msgs[] = ['role' => 'assistant', 'content' => 'Đã ghi nhận.'];
         }
         if ($imagePayload !== null) {
             $userContent = [
@@ -375,7 +895,7 @@ function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, 
             'x-api-key: ' . $apiKey,
             'anthropic-version: 2023-06-01',
             'Content-Type: application/json',
-            'User-Agent: TelegramBotStudio/2.0',
+            'User-Agent: TelegramBotStudio/2.1',
         ],
         CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE),
         CURLOPT_TIMEOUT        => $timeoutSec,
@@ -389,33 +909,55 @@ function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, 
 
     if (!is_string($raw) || $code < 200 || $code >= 300) {
         $errDetail = is_string($raw) && $raw !== '' ? mb_substr($raw, 0, 240) : $err;
-        return ['ok' => false, 'error' => "HTTP $code ($model): $errDetail", 'latency_ms' => $ms, 'model' => $model];
+        return ['ok' => false, 'error' => "HTTP $code ($model): $errDetail", 'latency_ms' => $ms, 'model' => $model, 'tokens' => 0];
     }
 
-    $text = parse_ai_response_body($raw, $isClaude);
-    if ($text === '') {
-        return ['ok' => false, 'error' => "Phản hồi rỗng từ model $model", 'latency_ms' => $ms, 'model' => $model];
+    $parsed = parse_ai_response_body($raw, $isClaude);
+    if ($parsed['text'] === '') {
+        return ['ok' => false, 'error' => "Phản hồi rỗng từ model $model", 'latency_ms' => $ms, 'model' => $model, 'tokens' => 0];
     }
-    return ['ok' => true, 'reply' => $text, 'latency_ms' => $ms, 'model' => $model];
+    $estTokens = $parsed['tokens'] > 0
+        ? $parsed['tokens']
+        : (int)ceil((mb_strlen($systemPrompt) + mb_strlen($userText) + mb_strlen($parsed['text'])) / 3.5);
+    return ['ok' => true, 'reply' => $parsed['text'], 'latency_ms' => $ms, 'model' => $model, 'tokens' => $estTokens];
 }
 
-function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string $overrideFome = null, ?array $imagePayload = null, bool $persistMemory = true): array {
-    // Always read the latest Fome directly from SQLite right before answering
+function append_session_message(PDO $pdo, string $chatId, int $sessionId, string $role, string $content): void {
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $ins = $pdo->prepare('INSERT INTO chat_messages(chat_id, session_id, role, content, created_at) VALUES(:c, :s, :r, :m, :t)');
+    $ins->execute([':c' => $chatId, ':s' => $sessionId, ':r' => $role, ':m' => $content, ':t' => $now]);
+
+    $upd = $pdo->prepare('UPDATE chat_sessions SET msg_count = msg_count + 1, updated_at = :t WHERE id = :s');
+    $upd->execute([':t' => $now, ':s' => $sessionId]);
+}
+
+function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string $overrideFome = null, ?array $imagePayload = null, bool $persistMemory = true, ?int $explicitSessionId = null): array {
+    $sess = $explicitSessionId !== null
+        ? ['id' => $explicitSessionId]
+        : get_or_create_active_session($pdo, $chatId);
+    $sessionId = (int)$sess['id'];
+
+    // Load uploaded files belonging strictly to this active session
+    $fSt = $pdo->prepare('SELECT file_name, summary_text FROM session_files WHERE session_id = :s ORDER BY id ASC LIMIT 8');
+    $fSt->execute([':s' => $sessionId]);
+    $sessionFiles = $fSt->fetchAll();
+
+    // Always read active Fome fresh from SQLite
     $activeFome = $overrideFome !== null ? $overrideFome : get_setting($pdo, 'fome', '');
-    $systemPrompt = build_strict_system_prompt($activeFome);
+    $systemPrompt = build_strict_system_prompt($activeFome, $sessionFiles);
 
     $baseUrl = rtrim(get_setting($pdo, 'ai_base_url', 'https://codex.fosta.app/v1'), '/');
     $apiKey  = get_setting($pdo, 'ai_api_key', '');
     $model   = get_setting($pdo, 'ai_model', 'claude-sonnet-5');
     if ($apiKey === '') {
-        return ['ok' => false, 'error' => 'Chưa cấu hình AI API Key trong mục Cài đặt AI.', 'latency_ms' => 0, 'model' => $model];
+        return ['ok' => false, 'error' => 'Chưa cấu hình AI API Key trong mục Cài đặt AI.', 'latency_ms' => 0, 'model' => $model, 'session_id' => $sessionId];
     }
 
     $maxTurns = max(0, min(30, (int)get_setting($pdo, 'max_history_turns', '10')));
     $history = [];
     if ($persistMemory && $maxTurns > 0) {
-        $st = $pdo->prepare('SELECT role, content FROM chat_messages WHERE chat_id = :c ORDER BY id DESC LIMIT :lim');
-        $st->bindValue(':c', $chatId, PDO::PARAM_STR);
+        $st = $pdo->prepare('SELECT role, content FROM chat_messages WHERE session_id = :s ORDER BY id DESC LIMIT :lim');
+        $st->bindValue(':s', $sessionId, PDO::PARAM_INT);
         $st->bindValue(':lim', $maxTurns * 2, PDO::PARAM_INT);
         $st->execute();
         $history = array_reverse($st->fetchAll());
@@ -433,15 +975,85 @@ function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string
     }
 
     if ($res['ok'] && $persistMemory) {
-        $now = gmdate('Y-m-d\TH:i:s\Z');
-        $ins = $pdo->prepare('INSERT INTO chat_messages(chat_id, role, content, created_at) VALUES(:c, :r, :m, :t)');
-        $ins->execute([':c' => $chatId, ':r' => 'user', ':m' => $userText !== '' ? $userText : '[Hình ảnh]', ':t' => $now]);
-        $ins->execute([':c' => $chatId, ':r' => 'assistant', ':m' => $res['reply'], ':t' => $now]);
+        append_session_message($pdo, $chatId, $sessionId, 'user', $userText !== '' ? $userText : '[Hình ảnh]');
+        append_session_message($pdo, $chatId, $sessionId, 'assistant', $res['reply']);
+
+        // Auto-title session from first real user prompt if still generic
+        $titleChk = $pdo->prepare('SELECT title, msg_count FROM chat_sessions WHERE id = :s');
+        $titleChk->execute([':s' => $sessionId]);
+        $sInfo = $titleChk->fetch();
+        if ($sInfo && str_starts_with((string)$sInfo['title'], 'Đoạn chat #') && $userText !== '' && !str_starts_with($userText, 'Người dùng vừa bấm /start')) {
+            $snippet = mb_substr(preg_replace('/\s+/', ' ', $userText), 0, 38);
+            $pdo->prepare('UPDATE chat_sessions SET title = :t WHERE id = :s')->execute([':t' => $snippet, ':s' => $sessionId]);
+        }
     }
+    $res['session_id'] = $sessionId;
     return $res;
 }
 
-function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text, ?int $replyToId = null): void {
+function handle_uploaded_file_in_session(PDO $pdo, string $chatId, int $sessionId, array $inspected, string $caption = '', ?string $draftFome = null): array {
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $ins = $pdo->prepare('INSERT INTO session_files(chat_id, session_id, file_name, file_ext, file_size, mime_type, summary_text, created_at) VALUES(:c, :s, :fn, :fe, :fs, :mm, :sm, :t)');
+    $ins->execute([
+        ':c'  => $chatId,
+        ':s'  => $sessionId,
+        ':fn' => $inspected['file_name'],
+        ':fe' => $inspected['file_ext'],
+        ':fs' => $inspected['file_size'],
+        ':mm' => $inspected['mime_type'],
+        ':sm' => $inspected['summary'],
+        ':t'  => $now,
+    ]);
+
+    // Check recent history in current session if caption is empty
+    $histSt = $pdo->prepare('SELECT role, content FROM chat_messages WHERE session_id = :s ORDER BY id DESC LIMIT 6');
+    $histSt->execute([':s' => $sessionId]);
+    $recentHistory = array_reverse($histSt->fetchAll());
+
+    $cleanCaption = trim($caption);
+    $saidBeforehand = ($cleanCaption === '') && has_prior_file_instruction($recentHistory);
+
+    if ($cleanCaption === '' && !$saidBeforehand) {
+        // User uploaded a file bare without saying beforehand what to do -> confirm receipt & ask what to do with this .ipa/.apk/.txt/file!
+        $humanSize = format_bytes((int)$inspected['file_size']);
+        $extDisplay = $inspected['file_ext'];
+        $previewLines = explode("\n", $inspected['summary']);
+        $extraMeta = [];
+        foreach ($previewLines as $ln) {
+            if (preg_match('/^(Gói \.app|Tên ứng dụng|Bundle ID|Phiên bản|Kiến trúc CPU|Tổng số mục):/u', $ln)) {
+                $extraMeta[] = '• ' . $ln;
+            }
+        }
+        $metaBlock = $extraMeta ? ("\n" . implode("\n", $extraMeta)) : '';
+        $askReply = "📥 Đã nhận tệp {$inspected['file_name']} ({$humanSize}){$metaBlock}\n\n"
+            . "Bạn cần làm gì với file {$extDisplay} này? Hãy nhắn yêu cầu ngay bên dưới nhé!";
+
+        append_session_message($pdo, $chatId, $sessionId, 'user', "[Người dùng vừa tải lên tệp {$inspected['file_name']} ({$humanSize})]");
+        append_session_message($pdo, $chatId, $sessionId, 'assistant', $askReply);
+
+        return [
+            'ok'           => true,
+            'asked_intent' => true,
+            'reply'        => $askReply,
+            'model'        => 'file-intake',
+            'latency_ms'   => 1,
+            'tokens'       => 0,
+            'session_id'   => $sessionId,
+            'file'         => $inspected,
+        ];
+    }
+
+    $promptForAi = $cleanCaption !== ''
+        ? "[Người dùng vừa tải lên tệp \"{$inspected['file_name']}\" kèm yêu cầu]: {$cleanCaption}"
+        : "[Người dùng vừa tải lên tệp \"{$inspected['file_name']}\" đúng như yêu cầu đã nói từ trước ở tin nhắn trên. Hãy thực hiện ngay yêu cầu đó trên tệp này theo đúng 100% FOME.]";
+
+    $ai = generate_fome_reply($pdo, $chatId, $promptForAi, $draftFome, null, true, $sessionId);
+    $ai['asked_intent'] = false;
+    $ai['file'] = $inspected;
+    return $ai;
+}
+
+function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text, ?int $replyToId = null, ?array $replyMarkup = null): void {
     $remaining = trim($text);
     if ($remaining === '') return;
     $first = true;
@@ -466,9 +1078,42 @@ function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text,
             $params['reply_to_message_id'] = $replyToId;
             $params['allow_sending_without_reply'] = true;
         }
+        if ($remaining === '') {
+            $params['reply_markup'] = $replyMarkup ?? default_reply_keyboard();
+        }
         tg_api_call($pdo, $env, 'sendMessage', $params, 15);
         $first = false;
     }
+}
+
+function extract_telegram_attachment(array $msg): ?array {
+    if (!empty($msg['document']['file_id'])) {
+        $d = $msg['document'];
+        return [
+            'file_id'   => (string)$d['file_id'],
+            'file_name' => (string)($d['file_name'] ?? ('document_' . time() . '.bin')),
+            'mime_type' => (string)($d['mime_type'] ?? 'application/octet-stream'),
+            'file_size' => (int)($d['file_size'] ?? 0),
+        ];
+    }
+    foreach (['audio', 'video', 'voice', 'animation', 'video_note', 'sticker'] as $mediaKey) {
+        if (!empty($msg[$mediaKey]['file_id'])) {
+            $m = $msg[$mediaKey];
+            $defaultExt = match ($mediaKey) {
+                'audio' => '.mp3',
+                'voice' => '.ogg',
+                'sticker' => '.webp',
+                default => '.mp4',
+            };
+            return [
+                'file_id'   => (string)$m['file_id'],
+                'file_name' => (string)($m['file_name'] ?? ($mediaKey . '_' . time() . $defaultExt)),
+                'mime_type' => (string)($m['mime_type'] ?? 'application/octet-stream'),
+                'file_size' => (int)($m['file_size'] ?? 0),
+            ];
+        }
+    }
+    return null;
 }
 
 function process_telegram_update(PDO $pdo, array $env, array $update): array {
@@ -486,6 +1131,30 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         return ['ok' => true, 'paused' => true];
     }
 
+    // Handle inline button callbacks (new session / switch session)
+    if (!empty($update['callback_query']['id'])) {
+        $cb = $update['callback_query'];
+        $cbData = (string)($cb['data'] ?? '');
+        $cbChatId = $cb['message']['chat']['id'] ?? ($cb['from']['id'] ?? null);
+        tg_api_call($pdo, $env, 'answerCallbackQuery', ['callback_query_id' => $cb['id']], 5);
+        if ($cbChatId !== null) {
+            $cbChatStr = (string)$cbChatId;
+            if ($cbData === 'new_session') {
+                $newS = create_new_chat_session($pdo, $cbChatStr);
+                send_long_telegram_message($pdo, $env, $cbChatId, "✅ Đã tạo {$newS['title']} mới để tiết kiệm Token!\nToàn bộ đoạn chat và tệp cũ vẫn được lưu an toàn (gõ /history để xem lại bất cứ lúc nào).");
+                return ['ok' => true, 'new_session' => true];
+            }
+            if (preg_match('/^switch_sess:(\d+)$/', $cbData, $m)) {
+                $sw = switch_active_session($pdo, $cbChatStr, (int)$m[1]);
+                if ($sw !== null) {
+                    send_long_telegram_message($pdo, $env, $cbChatId, "🗂 Đã mở lại \"{$sw['title']}\" ({$sw['msg_count']} tin nhắn đã lưu). Bạn có thể tiếp tục trò chuyện!");
+                }
+                return ['ok' => true, 'switched_session' => true];
+            }
+        }
+        return ['ok' => true];
+    }
+
     $msg = $update['message'] ?? $update['edited_message'] ?? null;
     if (!is_array($msg) || empty($msg['chat']['id'])) {
         return ['ok' => true, 'ignored' => true];
@@ -494,39 +1163,186 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
     $chatId = $msg['chat']['id'];
     $chatIdStr = (string)$chatId;
     $msgId = isset($msg['message_id']) ? (int)$msg['message_id'] : null;
+    $username = (string)($msg['from']['username'] ?? '');
     $fromName = trim((string)($msg['from']['first_name'] ?? '') . ' ' . (string)($msg['from']['last_name'] ?? ''));
     if ($fromName === '') {
-        $fromName = (string)($msg['from']['username'] ?? $chatIdStr);
+        $fromName = $username !== '' ? $username : $chatIdStr;
     }
+
+    // Ensure user wallet & unique referral code exist
+    $uRes = ensure_bot_user($pdo, $chatIdStr, $username, $fromName);
+    $userRow = $uRes['user'];
+    $isNewUser = $uRes['is_new'];
 
     $text = trim((string)($msg['text'] ?? $msg['caption'] ?? ''));
 
-    // Handle /reset or /clear command to wipe conversation history for this chat
-    if (preg_match('/^\/(reset|clear)(@\S+)?$/i', $text)) {
-        $del = $pdo->prepare('DELETE FROM chat_messages WHERE chat_id = :c');
-        $del->execute([':c' => $chatIdStr]);
-        send_long_telegram_message($pdo, $env, $chatId, 'Đã làm mới bộ nhớ hội thoại. Tin nhắn tiếp theo sẽ áp dụng mới 100% theo bản Fome hiện tại.', $msgId);
-        return ['ok' => true, 'reset' => true];
-    }
-
-    // Read attached .txt / .md document if sent in Telegram chat
-    if (!empty($msg['document']['file_id'])) {
-        $docName = strtolower((string)($msg['document']['file_name'] ?? ''));
-        if (str_ends_with($docName, '.txt') || str_ends_with($docName, '.md')) {
-            $dl = tg_download_file($pdo, $env, (string)$msg['document']['file_id'], 131072);
-            if ($dl !== null) {
-                $docContent = normalize_fome_text($dl['bytes']);
-                $text = ($text !== '' ? $text . "\n\n" : '') . "[Nội dung file đính kèm {$docName}]:\n" . $docContent;
-            }
+    // 1. Handle /start [ref_CODE]
+    if (preg_match('/^\/start(?:@\S+)?(?:\s+(\S+))?$/i', $text, $mStart)) {
+        $startPayload = trim((string)($mStart[1] ?? ''));
+        $refApplied = null;
+        if ($startPayload !== '') {
+            $refApplied = try_apply_referral($pdo, $env, $chatIdStr, $fromName, $startPayload, $isNewUser);
+            $uRes2 = ensure_bot_user($pdo, $chatIdStr);
+            $userRow = $uRes2['user'];
+        }
+        $text = 'Người dùng vừa bấm /start bắt đầu trò chuyện. Hãy chào hỏi ngắn gọn đúng 100% theo FOME.';
+        if ($refApplied !== null) {
+            $bonusTxt = format_tokens_vn((int)$refApplied['bonus']);
+            send_long_telegram_message($pdo, $env, $chatId, "🎁 Bạn đã tham gia qua lời mời bạn bè! Người giới thiệu đã nhận +{$bonusTxt} Token. Số dư khởi đầu của bạn: " . number_format((int)$userRow['token_balance']) . " Token.");
         }
     }
 
-    // Optional photo vision support
+    // 2. Handle New Chat Session command (/new, /newchat, /reset, /clear, or keyboard button)
+    if (preg_match('/^\/(new|newchat|reset|clear)(@\S+)?$/i', $text) || $text === '➕ Đoạn chat mới') {
+        $newS = create_new_chat_session($pdo, $chatIdStr);
+        send_long_telegram_message(
+            $pdo,
+            $env,
+            $chatId,
+            "✨ Đã tạo **{$newS['title']}** mới tinh!\n"
+            . "• Ngữ cảnh gửi lên AI đã về 0 để **tiết kiệm tối đa Token**.\n"
+            . "• Toàn bộ tin nhắn & file ở đoạn chat cũ **vẫn được giữ nguyên 100%** (bấm \"🗂 Lịch sử chat\" hoặc /history để mở lại bất cứ lúc nào).",
+            $msgId
+        );
+        return ['ok' => true, 'new_session' => true, 'session_id' => $newS['id']];
+    }
+
+    // 3. Handle Saved Sessions History (/history, /sessions, or keyboard button)
+    if (preg_match('/^\/(history|sessions)(@\S+)?$/i', $text) || $text === '🗂 Lịch sử chat') {
+        $stS = $pdo->prepare('SELECT id, title, is_active, msg_count, updated_at FROM chat_sessions WHERE chat_id = :c ORDER BY id DESC LIMIT 10');
+        $stS->execute([':c' => $chatIdStr]);
+        $sessions = $stS->fetchAll();
+        if (!$sessions) {
+            $cur = get_or_create_active_session($pdo, $chatIdStr);
+            $sessions = [$cur];
+        }
+        $lines = ["🗂 Danh sách đoạn chat đã lưu của bạn (không mất dữ liệu):"];
+        $inlineRows = [];
+        foreach ($sessions as $s) {
+            $activeMark = !empty($s['is_active']) ? '🟢 [Đang mở] ' : '⚪ ';
+            $lines[] = "{$activeMark}{$s['title']} · {$s['msg_count']} tin nhắn";
+            if (empty($s['is_active'])) {
+                $inlineRows[] = [['text' => 'Mở lại: ' . mb_substr((string)$s['title'], 0, 28), 'callback_data' => 'switch_sess:' . (int)$s['id']]];
+            }
+        }
+        $inlineRows[] = [['text' => '➕ Tạo đoạn chat mới (Đỡ tốn Token)', 'callback_data' => 'new_session']];
+        send_long_telegram_message($pdo, $env, $chatId, implode("\n", $lines), $msgId, ['inline_keyboard' => $inlineRows]);
+        return ['ok' => true, 'listed_sessions' => true];
+    }
+
+    // 4. Handle Friend Referral command (/ref, /invite, or keyboard button)
+    if (preg_match('/^\/(ref|invite)(@\S+)?$/i', $text) || str_starts_with($text, '🎁 Giới thiệu')) {
+        $bonus = max(1, (int)get_setting($pdo, 'referral_bonus_tokens', '5000000'));
+        $refLink = get_bot_referral_link($pdo, $env, (string)$userRow['ref_code']);
+        $shareUrl = 'https://t.me/share/url?url=' . rawurlencode($refLink) . '&text=' . rawurlencode('Trải nghiệm Bot AI xử lý mọi file (.ipa, .apk, .txt) cực nhanh tại đây!');
+        $msgRef = "🎁 CHƯƠNG TRÌNH GIỚI THIỆU BẠN BÈ\n"
+            . "• Thưởng mỗi lượt mời thành công: +" . format_tokens_vn($bonus) . " Token\n"
+            . "• Đã giới thiệu: {$userRow['ref_count']} bạn bè\n"
+            . "• Tổng thưởng đã nhận: " . number_format((int)$userRow['ref_tokens_earned']) . " Token\n"
+            . "• Số dư hiện tại: " . number_format((int)$userRow['token_balance']) . " Token\n\n"
+            . "🔗 Link giới thiệu riêng của bạn:\n{$refLink}";
+        send_long_telegram_message($pdo, $env, $chatId, $msgRef, $msgId, [
+            'inline_keyboard' => [
+                [['text' => '📤 Chia sẻ link mời bạn bè (+5M Token)', 'url' => $shareUrl]],
+            ],
+        ]);
+        return ['ok' => true, 'referral_info' => true];
+    }
+
+    // 5. Handle Token Balance command (/token, /balance, /me, or keyboard button)
+    if (preg_match('/^\/(token|balance|me)(@\S+)?$/i', $text) || $text === '💰 Số dư Token') {
+        $curSess = get_or_create_active_session($pdo, $chatIdStr);
+        $refLink = get_bot_referral_link($pdo, $env, (string)$userRow['ref_code']);
+        $msgBal = "💰 THÔNG TIN TÀI KHOẢN & TOKEN\n"
+            . "• Số dư khả dụng: " . number_format((int)$userRow['token_balance']) . " Token\n"
+            . "• Đã sử dụng: " . number_format((int)$userRow['tokens_used']) . " Token\n"
+            . "• Bạn bè đã mời: {$userRow['ref_count']} người (+" . number_format((int)$userRow['ref_tokens_earned']) . " Token)\n"
+            . "• Đoạn chat hiện tại: {$curSess['title']} ({$curSess['msg_count']} tin)\n\n"
+            . "💡 Mẹo tiết kiệm: Bấm \"➕ Đoạn chat mới\" (/new) khi đổi chủ đề để đỡ tốn Token mà vẫn giữ nguyên lịch sử cũ!\n"
+            . "🔗 Mời 1 bạn = +5,000,000 Token: {$refLink}";
+        send_long_telegram_message($pdo, $env, $chatId, $msgBal, $msgId);
+        return ['ok' => true, 'balance_info' => true];
+    }
+
+    // Check user token balance before paid AI call
+    $enforceTokens = get_setting($pdo, 'enforce_token_limit', '1') === '1';
+    if ($enforceTokens && (int)$userRow['token_balance'] <= 0) {
+        $refLink = get_bot_referral_link($pdo, $env, (string)$userRow['ref_code']);
+        send_long_telegram_message(
+            $pdo,
+            $env,
+            $chatId,
+            "⚠️ Bạn đã dùng hết số dư Token hiện tại.\n"
+            . "🎁 Hãy chia sẻ link giới thiệu bên dưới cho bạn bè — mỗi người bạn bấm tham gia bạn được cộng ngay **+5,000,000 (5M) Token**!\n\n"
+            . "🔗 {$refLink}",
+            $msgId
+        );
+        return ['ok' => true, 'out_of_tokens' => true];
+    }
+
+    $activeSession = get_or_create_active_session($pdo, $chatIdStr);
+    $sessionId = (int)$activeSession['id'];
+
+    // 6. Universal File Upload Handling (.ipa, .apk, .txt, .md, .zip, audio, video, ANY file!)
+    $attachment = extract_telegram_attachment($msg);
+    if ($attachment !== null) {
+        tg_api_call($pdo, $env, 'sendChatAction', ['chat_id' => $chatId, 'action' => 'typing'], 5);
+        $tmpFile = null;
+        if ($attachment['file_size'] <= 20 * 1048576) {
+            $dl = tg_download_file($pdo, $env, $attachment['file_id'], 20971520);
+            if ($dl !== null) {
+                $tmpFile = tempnam(sys_get_temp_dir(), 'tg_up_');
+                if ($tmpFile !== false) {
+                    file_put_contents($tmpFile, $dl['bytes']);
+                    if ($attachment['file_size'] <= 0) {
+                        $attachment['file_size'] = strlen($dl['bytes']);
+                    }
+                }
+            }
+        }
+        $inspected = inspect_uploaded_file($attachment['file_name'], $attachment['mime_type'], $attachment['file_size'], $tmpFile ?: null);
+        if ($tmpFile && is_file($tmpFile)) {
+            @unlink($tmpFile);
+        }
+
+        $fileRes = handle_uploaded_file_in_session($pdo, $chatIdStr, $sessionId, $inspected, $text);
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+
+        if ($fileRes['ok']) {
+            if (!empty($fileRes['tokens'])) {
+                $pdo->prepare('UPDATE bot_users SET token_balance = MAX(0, token_balance - :tk), tokens_used = tokens_used + :tk, updated_at = :t WHERE chat_id = :c')
+                    ->execute([':tk' => (int)$fileRes['tokens'], ':t' => $now, ':c' => $chatIdStr]);
+            }
+            send_long_telegram_message($pdo, $env, $chatId, $fileRes['reply'], $msgId);
+            $pdo->prepare('INSERT INTO message_logs(chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at) VALUES(:c, :n, :u, :r, :m, :ms, :s, :t)')
+                ->execute([
+                    ':c'  => $chatIdStr,
+                    ':n'  => $fromName,
+                    ':u'  => '[File: ' . $attachment['file_name'] . '] ' . mb_substr($text, 0, 500),
+                    ':r'  => mb_substr($fileRes['reply'], 0, 2000),
+                    ':m'  => $fileRes['model'],
+                    ':ms' => $fileRes['latency_ms'],
+                    ':s'  => 'ok',
+                    ':t'  => $now,
+                ]);
+        } else {
+            send_long_telegram_message($pdo, $env, $chatId, 'Đã nhận tệp ' . $attachment['file_name'] . ' nhưng gặp lỗi xử lý AI tạm thời. Bạn hãy nhắn lại yêu cầu cho tệp này nhé!', $msgId);
+        }
+
+        return [
+            'ok'           => true,
+            'replied'      => $fileRes['ok'],
+            'asked_intent' => !empty($fileRes['asked_intent']),
+            'session_id'   => $sessionId,
+        ];
+    }
+
+    // 7. Photo Vision Support
     $imagePayload = null;
     if (!empty($msg['photo']) && is_array($msg['photo'])) {
         $largestPhoto = end($msg['photo']);
         if (!empty($largestPhoto['file_id'])) {
-            $dl = tg_download_file($pdo, $env, (string)$largestPhoto['file_id'], 1572864);
+            $dl = tg_download_file($pdo, $env, (string)$largestPhoto['file_id'], 5242880);
             if ($dl !== null) {
                 $ext = strtolower(pathinfo($dl['path'], PATHINFO_EXTENSION));
                 $mime = ($ext === 'png') ? 'image/png' : (($ext === 'webp') ? 'image/webp' : 'image/jpeg');
@@ -539,17 +1355,16 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         return ['ok' => true, 'ignored' => true];
     }
 
-    if (preg_match('/^\/start(@\S+)?$/i', $text)) {
-        $text = 'Người dùng vừa bấm /start bắt đầu trò chuyện. Hãy chào hỏi hoặc hướng dẫn đúng 100% theo FOME.';
-    }
-
-    // Show "typing..." immediately in Telegram
     tg_api_call($pdo, $env, 'sendChatAction', ['chat_id' => $chatId, 'action' => 'typing'], 5);
 
-    $ai = generate_fome_reply($pdo, $chatIdStr, $text, null, $imagePayload, true);
+    $ai = generate_fome_reply($pdo, $chatIdStr, $text, null, $imagePayload, true, $sessionId);
     $now = gmdate('Y-m-d\TH:i:s\Z');
 
     if ($ai['ok']) {
+        $usedTk = max(1, (int)($ai['tokens'] ?? 0));
+        $pdo->prepare('UPDATE bot_users SET token_balance = MAX(0, token_balance - :tk), tokens_used = tokens_used + :tk, updated_at = :t WHERE chat_id = :c')
+            ->execute([':tk' => $usedTk, ':t' => $now, ':c' => $chatIdStr]);
+
         send_long_telegram_message($pdo, $env, $chatId, $ai['reply'], $msgId);
         $log = $pdo->prepare('INSERT INTO message_logs(chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at) VALUES(:c, :n, :u, :r, :m, :ms, :s, :t)');
         $log->execute([
@@ -577,7 +1392,7 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
     }
     $pdo->exec('DELETE FROM message_logs WHERE id NOT IN (SELECT id FROM message_logs ORDER BY id DESC LIMIT 150)');
 
-    return ['ok' => true, 'replied' => $ai['ok'], 'model' => $ai['model'], 'latency_ms' => $ai['latency_ms']];
+    return ['ok' => true, 'replied' => $ai['ok'], 'model' => $ai['model'], 'latency_ms' => $ai['latency_ms'], 'session_id' => $sessionId];
 }
 
 function sync_telegram_webhook(PDO $pdo, array $env): array {
@@ -600,9 +1415,19 @@ function sync_telegram_webhook(PDO $pdo, array $env): array {
     $setWh = tg_api_call($pdo, $env, 'setWebhook', [
         'url'             => $webhookUrl,
         'secret_token'    => $secret,
-        'allowed_updates' => ['message', 'edited_message'],
+        'allowed_updates' => ['message', 'edited_message', 'callback_query'],
         'max_connections' => 40,
     ], 12);
+
+    // Register slash commands menu in Telegram
+    tg_api_call($pdo, $env, 'setMyCommands', [
+        'commands' => [
+            ['command' => 'new',     'description' => 'Tạo đoạn chat mới (tiết kiệm Token, giữ dữ liệu cũ)'],
+            ['command' => 'history', 'description' => 'Xem & mở lại các đoạn chat đã lưu'],
+            ['command' => 'ref',     'description' => 'Giới thiệu bạn bè nhận +5,000,000 (5M) Token'],
+            ['command' => 'token',   'description' => 'Kiểm tra số dư Token & thống kê'],
+        ],
+    ], 8);
 
     $whInfo = tg_api_call($pdo, $env, 'getWebhookInfo', [], 10);
 
@@ -624,15 +1449,16 @@ switch ($action) {
     case 'status':
         $fome = get_setting($pdo, 'fome');
         json_out([
-            'ok'             => true,
-            'authenticated'  => check_auth($pdo),
-            'bot_configured' => get_setting($pdo, 'bot_token') !== '',
-            'bot_enabled'    => get_setting($pdo, 'bot_enabled', '1') === '1',
-            'bot_username'   => get_setting($pdo, 'bot_username'),
-            'bot_name'       => get_setting($pdo, 'bot_name', 'APEX AI'),
-            'ai_model'       => get_setting($pdo, 'ai_model'),
-            'fome_chars'     => mb_strlen($fome),
-            'fome_updated_at'=> get_setting($pdo, 'fome_updated_at'),
+            'ok'                    => true,
+            'authenticated'         => check_auth($pdo),
+            'bot_configured'        => get_setting($pdo, 'bot_token') !== '',
+            'bot_enabled'           => get_setting($pdo, 'bot_enabled', '1') === '1',
+            'bot_username'          => get_setting($pdo, 'bot_username'),
+            'bot_name'              => get_setting($pdo, 'bot_name', 'APEX AI'),
+            'ai_model'              => get_setting($pdo, 'ai_model'),
+            'fome_chars'            => mb_strlen($fome),
+            'fome_updated_at'       => get_setting($pdo, 'fome_updated_at'),
+            'referral_bonus_tokens' => (int)get_setting($pdo, 'referral_bonus_tokens', '5000000'),
         ]);
 
     case 'login':
@@ -662,31 +1488,47 @@ switch ($action) {
         $fome = get_setting($pdo, 'fome');
         $hist = $pdo->query('SELECT id, title, content, chars, created_at FROM fome_history ORDER BY id DESC LIMIT 12')->fetchAll();
         $logs = $pdo->query('SELECT id, chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at FROM message_logs ORDER BY id DESC LIMIT 35')->fetchAll();
+        $users = $pdo->query('SELECT chat_id, username, full_name, ref_code, referred_by, token_balance, tokens_used, ref_count, ref_tokens_earned, updated_at FROM bot_users ORDER BY ref_count DESC, updated_at DESC LIMIT 60')->fetchAll();
+        $adminSess = get_or_create_active_session($pdo, 'admin_playground');
+        $playgroundSessions = $pdo->query("SELECT id, chat_id, title, is_active, msg_count, updated_at FROM chat_sessions WHERE chat_id = 'admin_playground' ORDER BY id DESC LIMIT 20")->fetchAll();
+        $recentFiles = $pdo->query('SELECT id, chat_id, session_id, file_name, file_ext, file_size, created_at FROM session_files ORDER BY id DESC LIMIT 20')->fetchAll();
+
         $totalLogs = (int)$pdo->query('SELECT COUNT(*) FROM message_logs')->fetchColumn();
-        $totalChats = (int)$pdo->query('SELECT COUNT(DISTINCT chat_id) FROM chat_messages')->fetchColumn();
+        $totalSessions = (int)$pdo->query('SELECT COUNT(*) FROM chat_sessions')->fetchColumn();
+        $totalUsers = (int)$pdo->query('SELECT COUNT(*) FROM bot_users')->fetchColumn();
+        $totalRefs = (int)$pdo->query('SELECT COUNT(*) FROM referrals')->fetchColumn();
 
         json_out([
-            'ok'              => true,
-            'fome'            => $fome,
-            'fome_chars'      => mb_strlen($fome),
-            'fome_updated_at' => get_setting($pdo, 'fome_updated_at'),
-            'fome_history'    => $hist,
-            'logs'            => $logs,
-            'stats'           => [
+            'ok'                  => true,
+            'fome'                => $fome,
+            'fome_chars'          => mb_strlen($fome),
+            'fome_updated_at'     => get_setting($pdo, 'fome_updated_at'),
+            'fome_history'        => $hist,
+            'logs'                => $logs,
+            'users'               => $users,
+            'recent_files'        => $recentFiles,
+            'active_session'      => $adminSess,
+            'playground_sessions' => $playgroundSessions,
+            'stats'               => [
                 'total_messages' => $totalLogs,
-                'active_chats'   => $totalChats,
+                'active_chats'   => $totalSessions,
+                'total_users'    => $totalUsers,
+                'total_referrals'=> $totalRefs,
             ],
-            'settings'        => [
-                'bot_enabled'       => get_setting($pdo, 'bot_enabled', '1') === '1',
-                'bot_username'      => get_setting($pdo, 'bot_username'),
-                'bot_name'          => get_setting($pdo, 'bot_name', 'APEX AI'),
-                'bot_token_masked'  => mask_secret(get_setting($pdo, 'bot_token')),
-                'ai_base_url'       => get_setting($pdo, 'ai_base_url'),
-                'ai_api_key_masked' => mask_secret(get_setting($pdo, 'ai_api_key')),
-                'ai_model'          => get_setting($pdo, 'ai_model'),
-                'max_history_turns' => (int)get_setting($pdo, 'max_history_turns', '10'),
-                'webhook_url'       => detect_public_base_url() . '/api.php?action=webhook',
-                'webhook_secret'    => get_setting($pdo, 'webhook_secret'),
+            'settings'            => [
+                'bot_enabled'           => get_setting($pdo, 'bot_enabled', '1') === '1',
+                'bot_username'          => get_setting($pdo, 'bot_username'),
+                'bot_name'              => get_setting($pdo, 'bot_name', 'APEX AI'),
+                'bot_token_masked'      => mask_secret(get_setting($pdo, 'bot_token')),
+                'ai_base_url'           => get_setting($pdo, 'ai_base_url'),
+                'ai_api_key_masked'     => mask_secret(get_setting($pdo, 'ai_api_key')),
+                'ai_model'              => get_setting($pdo, 'ai_model'),
+                'max_history_turns'     => (int)get_setting($pdo, 'max_history_turns', '10'),
+                'referral_bonus_tokens' => (int)get_setting($pdo, 'referral_bonus_tokens', '5000000'),
+                'starter_tokens'        => (int)get_setting($pdo, 'starter_tokens', '1000000'),
+                'enforce_token_limit'   => get_setting($pdo, 'enforce_token_limit', '1') === '1',
+                'webhook_url'           => detect_public_base_url() . '/api.php?action=webhook',
+                'webhook_secret'        => get_setting($pdo, 'webhook_secret'),
             ],
         ]);
 
@@ -710,10 +1552,11 @@ switch ($action) {
         $ins->execute([':t' => $title, ':c' => $fome, ':n' => mb_strlen($fome), ':d' => $now]);
         $pdo->exec('DELETE FROM fome_history WHERE id NOT IN (SELECT id FROM fome_history ORDER BY id DESC LIMIT 15)');
 
-        $clearedChats = false;
+        $archivedSessions = false;
         if (!empty($in['reset_chats'])) {
-            $pdo->exec('DELETE FROM chat_messages');
-            $clearedChats = true;
+            // Non-destructive context reset: archive active sessions without deleting messages!
+            $pdo->exec('UPDATE chat_sessions SET is_active = 0 WHERE is_active = 1');
+            $archivedSessions = true;
         }
 
         json_out([
@@ -721,7 +1564,7 @@ switch ($action) {
             'fome'            => $fome,
             'fome_chars'      => mb_strlen($fome),
             'fome_updated_at' => $now,
-            'cleared_chats'   => $clearedChats,
+            'cleared_chats'   => $archivedSessions,
         ]);
 
     case 'upload_fome':
@@ -755,7 +1598,7 @@ switch ($action) {
             $ins = $pdo->prepare('INSERT INTO fome_history(title, content, chars, created_at) VALUES(:t, :c, :n, :d)');
             $ins->execute([':t' => 'Tải lên: ' . mb_substr($origName, 0, 40), ':c' => $fome, ':n' => mb_strlen($fome), ':d' => $now]);
             if (!empty($_POST['reset_chats'])) {
-                $pdo->exec('DELETE FROM chat_messages');
+                $pdo->exec('UPDATE chat_sessions SET is_active = 0 WHERE is_active = 1');
             }
         }
 
@@ -777,9 +1620,102 @@ switch ($action) {
         echo $fome;
         exit;
 
+    case 'new_session':
+        require_admin($pdo);
+        $in = read_json_body();
+        $chatId = trim((string)($in['chat_id'] ?? 'admin_playground'));
+        $title  = trim((string)($in['title'] ?? ''));
+        $sess = create_new_chat_session($pdo, $chatId, $title);
+        json_out(['ok' => true, 'session' => $sess]);
+
+    case 'switch_session':
+        require_admin($pdo);
+        $in = read_json_body();
+        $chatId = trim((string)($in['chat_id'] ?? 'admin_playground'));
+        $sid = (int)($in['session_id'] ?? 0);
+        $sw = switch_active_session($pdo, $chatId, $sid);
+        if ($sw === null) {
+            json_out(['ok' => false, 'error' => 'Không tìm thấy đoạn chat này.'], 404);
+        }
+        $msgSt = $pdo->prepare('SELECT id, role, content, created_at FROM chat_messages WHERE session_id = :s ORDER BY id ASC');
+        $msgSt->execute([':s' => $sid]);
+        $fileSt = $pdo->prepare('SELECT id, file_name, file_ext, file_size, created_at FROM session_files WHERE session_id = :s ORDER BY id ASC');
+        $fileSt->execute([':s' => $sid]);
+        json_out(['ok' => true, 'session' => $sw, 'messages' => $msgSt->fetchAll(), 'files' => $fileSt->fetchAll()]);
+
+    case 'sessions':
+        require_admin($pdo);
+        $chatId = trim((string)($_GET['chat_id'] ?? ''));
+        if ($chatId !== '') {
+            $st = $pdo->prepare('SELECT id, chat_id, title, is_active, msg_count, created_at, updated_at FROM chat_sessions WHERE chat_id = :c ORDER BY id DESC LIMIT 50');
+            $st->execute([':c' => $chatId]);
+        } else {
+            $st = $pdo->query('SELECT id, chat_id, title, is_active, msg_count, created_at, updated_at FROM chat_sessions ORDER BY updated_at DESC, id DESC LIMIT 50');
+        }
+        json_out(['ok' => true, 'sessions' => $st->fetchAll()]);
+
+    case 'session_messages':
+        require_admin($pdo);
+        $sid = (int)($_GET['session_id'] ?? 0);
+        $sSt = $pdo->prepare('SELECT * FROM chat_sessions WHERE id = :id LIMIT 1');
+        $sSt->execute([':id' => $sid]);
+        $sess = $sSt->fetch();
+        if ($sess === false) {
+            json_out(['ok' => false, 'error' => 'Không tìm thấy đoạn chat.'], 404);
+        }
+        $mSt = $pdo->prepare('SELECT id, role, content, created_at FROM chat_messages WHERE session_id = :s ORDER BY id ASC');
+        $mSt->execute([':s' => $sid]);
+        $fSt = $pdo->prepare('SELECT id, file_name, file_ext, file_size, summary_text, created_at FROM session_files WHERE session_id = :s ORDER BY id ASC');
+        $fSt->execute([':s' => $sid]);
+        json_out(['ok' => true, 'session' => $sess, 'messages' => $mSt->fetchAll(), 'files' => $fSt->fetchAll()]);
+
+    case 'chat_upload':
+        require_admin($pdo);
+        if (empty($_FILES['file']['tmp_name']) || !is_uploaded_file($_FILES['file']['tmp_name'])) {
+            json_out(['ok' => false, 'error' => 'Vui lòng chọn tệp để tải lên đoạn chat.'], 400);
+        }
+        $uploadedName = (string)($_FILES['file']['name'] ?? 'upload.bin');
+        $mimeType = (string)($_FILES['file']['type'] ?? 'application/octet-stream');
+        $size     = (int)($_FILES['file']['size'] ?? filesize($_FILES['file']['tmp_name']));
+        $caption  = trim((string)($_POST['message'] ?? ''));
+        $draftFome = isset($_POST['draft_fome']) && trim((string)$_POST['draft_fome']) !== ''
+            ? normalize_fome_text((string)$_POST['draft_fome'])
+            : null;
+
+        $chatId = trim((string)($_POST['chat_id'] ?? 'admin_playground'));
+        $activeSess = get_or_create_active_session($pdo, $chatId);
+        $inspected = inspect_uploaded_file($uploadedName, $mimeType, $size, $_FILES['file']['tmp_name']);
+        if (!empty($_POST['client_file_name'])) {
+            $realName = basename(trim((string)$_POST['client_file_name']));
+            $realExt = strtolower(pathinfo($realName, PATHINFO_EXTENSION));
+            $inspected['file_name'] = $realName;
+            $inspected['file_ext']  = $realExt !== '' ? ('.' . $realExt) : 'file';
+            if (!empty($_POST['client_file_size'])) {
+                $inspected['file_size'] = (int)$_POST['client_file_size'];
+            }
+        }
+        $res = handle_uploaded_file_in_session($pdo, $chatId, (int)$activeSess['id'], $inspected, $caption, $draftFome);
+        json_out($res, $res['ok'] ? 200 : 502);
+
+    case 'adjust_tokens':
+        require_admin($pdo);
+        $in = read_json_body();
+        $targetChat = trim((string)($in['chat_id'] ?? ''));
+        $delta = (int)($in['delta_tokens'] ?? 0);
+        if ($targetChat === '' || $delta === 0) {
+            json_out(['ok' => false, 'error' => 'Thiếu chat_id hoặc số lượng Token cần điều chỉnh.'], 400);
+        }
+        ensure_bot_user($pdo, $targetChat);
+        $pdo->prepare('UPDATE bot_users SET token_balance = MAX(0, token_balance + :d), updated_at = :t WHERE chat_id = :c')
+            ->execute([':d' => $delta, ':t' => gmdate('Y-m-d\TH:i:s\Z'), ':c' => $targetChat]);
+        $st = $pdo->prepare('SELECT * FROM bot_users WHERE chat_id = :c');
+        $st->execute([':c' => $targetChat]);
+        json_out(['ok' => true, 'user' => $st->fetch()]);
+
     case 'reset_memory':
         require_admin($pdo);
-        $pdo->exec('DELETE FROM chat_messages');
+        // Archive all active sessions so tokens are saved while preserving historical data!
+        $pdo->exec('UPDATE chat_sessions SET is_active = 0 WHERE is_active = 1');
         json_out(['ok' => true]);
 
     case 'clear_logs':
@@ -808,6 +1744,17 @@ switch ($action) {
         if (isset($in['max_history_turns'])) {
             $turns = max(0, min(30, (int)$in['max_history_turns']));
             set_setting($pdo, 'max_history_turns', (string)$turns);
+        }
+        if (isset($in['referral_bonus_tokens'])) {
+            $bonus = max(0, (int)$in['referral_bonus_tokens']);
+            set_setting($pdo, 'referral_bonus_tokens', (string)$bonus);
+        }
+        if (isset($in['starter_tokens'])) {
+            $starter = max(0, (int)$in['starter_tokens']);
+            set_setting($pdo, 'starter_tokens', (string)$starter);
+        }
+        if (isset($in['enforce_token_limit'])) {
+            set_setting($pdo, 'enforce_token_limit', !empty($in['enforce_token_limit']) ? '1' : '0');
         }
         if (!empty($in['new_admin_password'])) {
             $npw = (string)$in['new_admin_password'];
@@ -870,7 +1817,7 @@ switch ($action) {
             $ch = curl_init($baseUrl . '/models');
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $apiKey, 'User-Agent: TelegramBotStudio/2.0'],
+                CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $apiKey, 'User-Agent: TelegramBotStudio/2.1'],
                 CURLOPT_TIMEOUT        => 8,
             ]);
             $mRaw = curl_exec($ch);
@@ -885,7 +1832,7 @@ switch ($action) {
             $ch2 = curl_init($baseUrl . '/usage?format=text');
             curl_setopt_array($ch2, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $apiKey, 'User-Agent: TelegramBotStudio/2.0'],
+                CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $apiKey, 'User-Agent: TelegramBotStudio/2.1'],
                 CURLOPT_TIMEOUT        => 8,
             ]);
             $uRaw = curl_exec($ch2);

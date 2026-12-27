@@ -35,6 +35,34 @@ if (str_contains($uri, '/getWebhookInfo')) {
     echo json_encode(['ok' => true, 'result' => ['url' => 'https://nexusaivn.site/api.php?action=webhook', 'pending_update_count' => 0]]);
     exit;
 }
+if (str_contains($uri, '/setMyCommands') || str_contains($uri, '/answerCallbackQuery')) {
+    echo json_encode(['ok' => true, 'result' => true]);
+    exit;
+}
+if (str_contains($uri, '/getFile')) {
+    $req = json_decode($body, true) ?: [];
+    $fid = (string)($req['file_id'] ?? '');
+    $filesDir = getenv('MOCK_FILES_DIR') ?: sys_get_temp_dir();
+    $path = $filesDir . '/' . basename($fid);
+    if (is_file($path)) {
+        echo json_encode(['ok' => true, 'result' => ['file_id' => $fid, 'file_size' => filesize($path), 'file_path' => basename($fid)]]);
+    } else {
+        echo json_encode(['ok' => false, 'description' => 'file not found']);
+    }
+    exit;
+}
+if (str_contains($uri, '/file/bot')) {
+    $filesDir = getenv('MOCK_FILES_DIR') ?: sys_get_temp_dir();
+    $bn = basename(parse_url($uri, PHP_URL_PATH) ?: '');
+    $path = $filesDir . '/' . $bn;
+    if (is_file($path)) {
+        header('Content-Type: application/octet-stream');
+        readfile($path);
+    } else {
+        http_response_code(404);
+    }
+    exit;
+}
 if (str_contains($uri, '/sendChatAction')) {
     echo json_encode(['ok' => true, 'result' => true]);
     exit;
@@ -46,23 +74,34 @@ if (str_contains($uri, '/sendMessage')) {
 if (str_contains($uri, '/chat/completions')) {
     $req = json_decode($body, true) ?: [];
     $sys = $req['messages'][0]['content'] ?? '';
+    $allJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE);
     $last = end($req['messages'])['content'] ?? '';
-    $reply = 'MOCK_REPLY | has_fome=' . (str_contains($sys, 'QUY_TAC_100') ? 'YES' : 'NO') . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    $reply = 'MOCK_REPLY | has_fome=' . (str_contains($sys, 'QUY_TAC_100') ? 'YES' : 'NO')
+        . ' | msgs=' . count($req['messages'] ?? [])
+        . ' | has_bundle=' . (str_contains($allJson, 'com.nexus.demogame') ? 'YES' : 'NO')
+        . ' | has_apk=' . (str_contains($allJson, 'libil2cpp.so') ? 'YES' : 'NO')
+        . ' | user=' . (is_string($last) ? $last : 'multimodal');
     echo json_encode([
         'id' => 'chatcmpl-test',
         'choices' => [['message' => ['role' => 'assistant', 'content' => $reply]]],
-        'usage' => ['total_tokens' => 42],
+        'usage' => ['prompt_tokens' => 120, 'completion_tokens' => 30, 'total_tokens' => 150],
     ]);
     exit;
 }
 if (str_contains($uri, '/messages')) {
     $req = json_decode($body, true) ?: [];
-    $sys = is_string($req['system'] ?? null) ? $req['system'] : json_encode($req['system'] ?? '');
+    $sys = is_string($req['system'] ?? null) ? $req['system'] : json_encode($req['system'] ?? '', JSON_UNESCAPED_UNICODE);
+    $allJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE) . ' ' . $sys;
     $last = end($req['messages'])['content'] ?? '';
-    $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO') . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO')
+        . ' | msgs=' . count($req['messages'] ?? [])
+        . ' | has_bundle=' . (str_contains($allJson, 'com.nexus.demogame') ? 'YES' : 'NO')
+        . ' | has_apk=' . (str_contains($allJson, 'libil2cpp.so') ? 'YES' : 'NO')
+        . ' | user=' . (is_string($last) ? $last : 'multimodal');
     header('Content-Type: text/event-stream');
     echo "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n";
-    echo "event: content_block_delta\ndata: " . json_encode(['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => $txt]]) . "\n\n";
+    echo "event: content_block_delta\ndata: " . json_encode(['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => $txt]], JSON_UNESCAPED_UNICODE) . "\n\n";
+    echo "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"input_tokens\":100,\"output_tokens\":25}}\n\n";
     echo "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
     exit;
 }
@@ -100,7 +139,9 @@ return [
 PHP, $mockPort, $mockPort));
 
 $docRoot = dirname(__DIR__);
-$cmdMock = sprintf('MOCK_LOG_FILE=%s php -S 127.0.0.1:%d %s >/dev/null 2>&1 & echo $!', escapeshellarg($mockLog), $mockPort, escapeshellarg($mockRouter));
+$mockFilesDir = $tmpDir . '/mock_files';
+mkdir($mockFilesDir, 0777, true);
+$cmdMock = sprintf('MOCK_LOG_FILE=%s MOCK_FILES_DIR=%s php -S 127.0.0.1:%d %s >/dev/null 2>&1 & echo $!', escapeshellarg($mockLog), escapeshellarg($mockFilesDir), $mockPort, escapeshellarg($mockRouter));
 $pidMock = trim((string)shell_exec($cmdMock));
 
 $cmdApp = sprintf('BOT_STORAGE_DIR=%s php -S 127.0.0.1:%d -t %s >/dev/null 2>&1 & echo $!', escapeshellarg($tmpDir), $appPort, escapeshellarg($docRoot));
@@ -252,4 +293,221 @@ assert_true(
     'Suite 6b: claude-sonnet-5 SSE /v1/messages parses stream & reads active Fome (' . ($claudeChat['raw'] ?? '') . ')'
 );
 
-echo "ALL 6 TELEGRAM BOT FOME TDD SUITES PASSED 100%!\n";
+function last_tg_messages_for(string $mockLogPath, int $chatId): array {
+    $lines = array_filter(explode("\n", trim((string)file_get_contents($mockLogPath))));
+    $out = [];
+    foreach ($lines as $ln) {
+        $entry = json_decode($ln, true);
+        if (str_contains($entry['uri'] ?? '', '/sendMessage') && (int)($entry['body']['chat_id'] ?? 0) === $chatId) {
+            $out[] = (string)($entry['body']['text'] ?? '');
+        }
+    }
+    return $out;
+}
+
+// Suite 7: Universal file upload (.ipa, .apk, .txt, arbitrary binary) — "ask what to do" vs "said beforehand"
+$ipaPath = $mockFilesDir . '/DemoGame.ipa';
+$za = new ZipArchive();
+$za->open($ipaPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$za->addFromString('Payload/DemoGame.app/Info.plist', <<<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDisplayName</key><string>Demo Game Pro</string>
+  <key>CFBundleIdentifier</key><string>com.nexus.demogame</string>
+  <key>CFBundleShortVersionString</key><string>2.4.1</string>
+</dict></plist>
+XML);
+$za->addFromString('Payload/DemoGame.app/DemoGame', 'MACH_O_STUB');
+$za->close();
+
+// 7a: Bare .ipa upload with NO prior instruction -> bot confirms receipt & asks what user wants to do with this .ipa
+$whIpa = req("$base?action=webhook", 'POST', [
+    'update_id' => 7001,
+    'message' => [
+        'message_id' => 71,
+        'from' => ['id' => 8801, 'first_name' => 'Minh'],
+        'chat' => ['id' => 8801, 'type' => 'private'],
+        'document' => [
+            'file_id' => 'DemoGame.ipa',
+            'file_name' => 'DemoGame.ipa',
+            'mime_type' => 'application/octet-stream',
+            'file_size' => filesize($ipaPath),
+        ],
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($whIpa['code'] === 200 && ($whIpa['json']['asked_intent'] ?? false) === true, 'Suite 7a: bare .ipa upload without prior instruction must ask what to do (' . $whIpa['raw'] . ')');
+$msgs8801 = last_tg_messages_for($mockLog, 8801);
+assert_true(count($msgs8801) === 1 && str_contains(mb_strtolower($msgs8801[0]), 'ipa') && str_contains($msgs8801[0], 'DemoGame.ipa'), 'Suite 7b: prompt asks user what to do with DemoGame.ipa (' . json_encode($msgs8801) . ')');
+
+// Follow-up message after bare .ipa upload uses stored .ipa metadata/bundle id in AI prompt!
+$whFollow = req("$base?action=webhook", 'POST', [
+    'update_id' => 7002,
+    'message' => [
+        'message_id' => 72,
+        'from' => ['id' => 8801, 'first_name' => 'Minh'],
+        'chat' => ['id' => 8801, 'type' => 'private'],
+        'text' => 'Kiểm tra bundle id của file ipa vừa gửi giúp anh',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+$msgs8801 = last_tg_messages_for($mockLog, 8801);
+assert_true(count($msgs8801) === 2 && str_contains($msgs8801[1], 'has_bundle=YES'), 'Suite 7c: follow-up turn sees stored .ipa bundle ID com.nexus.demogame (' . json_encode($msgs8801) . ')');
+
+// 7d: "Nói từ trước" — User tells bot beforehand what to do, then uploads .apk without caption -> executes immediately!
+$apkPath = $mockFilesDir . '/MyMod.apk';
+$za2 = new ZipArchive();
+$za2->open($apkPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$za2->addFromString('AndroidManifest.xml', 'MANIFEST_BIN');
+$za2->addFromString('classes.dex', 'DEX_BIN');
+$za2->addFromString('lib/arm64-v8a/libil2cpp.so', 'SO_BIN');
+$za2->close();
+
+req("$base?action=webhook", 'POST', [
+    'update_id' => 7003,
+    'message' => [
+        'message_id' => 81,
+        'from' => ['id' => 8802, 'first_name' => 'Khoa'],
+        'chat' => ['id' => 8802, 'type' => 'private'],
+        'text' => 'Tí anh gửi file apk lên thì phân tích kiến trúc thư viện bên trong cho anh nhé',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$whApk = req("$base?action=webhook", 'POST', [
+    'update_id' => 7004,
+    'message' => [
+        'message_id' => 82,
+        'from' => ['id' => 8802, 'first_name' => 'Khoa'],
+        'chat' => ['id' => 8802, 'type' => 'private'],
+        'document' => [
+            'file_id' => 'MyMod.apk',
+            'file_name' => 'MyMod.apk',
+            'mime_type' => 'application/vnd.android.package-archive',
+            'file_size' => filesize($apkPath),
+        ],
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($whApk['code'] === 200 && empty($whApk['json']['asked_intent']), 'Suite 7d: .apk uploaded after user already stated instruction beforehand must execute immediately (' . $whApk['raw'] . ')');
+$msgs8802 = last_tg_messages_for($mockLog, 8802);
+assert_true(count($msgs8802) === 2 && str_contains($msgs8802[1], 'has_apk=YES'), 'Suite 7e: AI received extracted .apk structure libil2cpp.so (' . json_encode($msgs8802) . ')');
+
+// 7f: Web Chat multipart upload accepts ANY file (.ipa, .apk, .txt, .custombin)
+$binFile = $tmpDir . '/payload.custombin';
+file_put_contents($binFile, random_bytes(256));
+$webUpBare = req("$base?action=chat_upload", 'POST', [
+    'file' => new CURLFile($ipaPath, 'application/octet-stream', 'DemoGame.ipa'),
+], $authHdr + ['multipart' => '1']);
+assert_true($webUpBare['code'] === 200 && ($webUpBare['json']['asked_intent'] ?? false) === true && str_contains(mb_strtolower($webUpBare['json']['reply'] ?? ''), 'ipa'), 'Suite 7f: Web chat bare .ipa upload asks what to do (' . $webUpBare['raw'] . ')');
+
+$webUpWithMsg = req("$base?action=chat_upload", 'POST', [
+    'file' => new CURLFile($binFile, 'application/octet-stream', 'payload.custombin'),
+    'message' => 'Kiểm tra dung lượng file này',
+], $authHdr + ['multipart' => '1']);
+assert_true($webUpWithMsg['code'] === 200 && empty($webUpWithMsg['json']['asked_intent']) && str_contains($webUpWithMsg['json']['reply'] ?? '', 'CLAUDE_SSE_REPLY'), 'Suite 7g: Web chat accepts arbitrary file extension with prompt (' . $webUpWithMsg['raw'] . ')');
+
+// Suite 8: Non-destructive New Chat Session ("tạo đoạn chat mới để đỡ tốn token mà ko mất dữ liệu")
+$whNew = req("$base?action=webhook", 'POST', [
+    'update_id' => 8001,
+    'message' => [
+        'message_id' => 83,
+        'from' => ['id' => 8802, 'first_name' => 'Khoa'],
+        'chat' => ['id' => 8802, 'type' => 'private'],
+        'text' => '/new',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($whNew['code'] === 200 && ($whNew['json']['new_session'] ?? false) === true, 'Suite 8a: /new creates a fresh chat session');
+
+// Next message in new session must have 1 message (0 old history turns -> saves tokens!)
+req("$base?action=webhook", 'POST', [
+    'update_id' => 8002,
+    'message' => [
+        'message_id' => 84,
+        'from' => ['id' => 8802, 'first_name' => 'Khoa'],
+        'chat' => ['id' => 8802, 'type' => 'private'],
+        'text' => 'Câu hỏi ở đoạn chat mới tinh',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+$msgs8802After = last_tg_messages_for($mockLog, 8802);
+$latestReply8802 = end($msgs8802After);
+assert_true(str_contains($latestReply8802, 'msgs=1') && str_contains($latestReply8802, 'has_apk=NO'), 'Suite 8b: new session sends 0 old history turns to save tokens (' . $latestReply8802 . ')');
+
+// Verify old session messages & uploaded files are STILL 100% preserved in database!
+$sessList = req("$base?action=sessions&chat_id=8802", 'GET', null, $authHdr);
+assert_true($sessList['code'] === 200 && count($sessList['json']['sessions'] ?? []) >= 2, 'Suite 8c: both old and new sessions exist for chat 8802 (' . $sessList['raw'] . ')');
+$archivedSess = null;
+foreach ($sessList['json']['sessions'] as $s) {
+    if (empty($s['is_active'])) $archivedSess = $s;
+}
+assert_true($archivedSess !== null && (int)($archivedSess['msg_count'] ?? 0) >= 4, 'Suite 8d: archived session preserves all historical messages without data loss (' . json_encode($archivedSess) . ')');
+
+$archivedDetail = req("$base?action=session_messages&session_id=" . (int)$archivedSess['id'], 'GET', null, $authHdr);
+assert_true($archivedDetail['code'] === 200 && count($archivedDetail['json']['messages'] ?? []) >= 4 && count($archivedDetail['json']['files'] ?? []) >= 1, 'Suite 8e: archived session retains full message history and uploaded .apk file');
+
+// Suite 9: Friend Referral System (+5,000,000 = 5M tokens per referred friend)
+req("$base?action=webhook", 'POST', [
+    'update_id' => 9001,
+    'message' => [
+        'message_id' => 91,
+        'from' => ['id' => 9101, 'first_name' => 'AnhChuRef', 'username' => 'anhchuref'],
+        'chat' => ['id' => 9101, 'type' => 'private'],
+        'text' => '/ref',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+$msgs9101 = last_tg_messages_for($mockLog, 9101);
+assert_true(count($msgs9101) === 1 && preg_match('/start=(ref_[A-Za-z0-9]+)/', $msgs9101[0], $mRef) === 1, 'Suite 9a: /ref returns personal invite link (' . json_encode($msgs9101) . ')');
+$refParam = $mRef[1];
+
+// 9b: Self-referral blocked
+req("$base?action=webhook", 'POST', [
+    'update_id' => 9002,
+    'message' => [
+        'message_id' => 92,
+        'from' => ['id' => 9101, 'first_name' => 'AnhChuRef'],
+        'chat' => ['id' => 9101, 'type' => 'private'],
+        'text' => '/start ' . $refParam,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$dashBefore = req("$base?action=dashboard", 'GET', null, $authHdr);
+$user9101Before = null;
+foreach ($dashBefore['json']['users'] ?? [] as $u) {
+    if ((string)$u['chat_id'] === '9101') $user9101Before = $u;
+}
+assert_true($user9101Before !== null && (int)$user9101Before['ref_count'] === 0, 'Suite 9b: self-referral must not grant +5M bonus');
+$balBefore = (int)$user9101Before['token_balance'];
+
+// 9c: Brand-new Friend 9102 joins via /start ref_... -> Referrer 9101 gets +5,000,000 (5M) tokens!
+req("$base?action=webhook", 'POST', [
+    'update_id' => 9003,
+    'message' => [
+        'message_id' => 93,
+        'from' => ['id' => 9102, 'first_name' => 'BanMoi', 'username' => 'banmoi'],
+        'chat' => ['id' => 9102, 'type' => 'private'],
+        'text' => '/start ' . $refParam,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+// 9d: Friend 9102 clicks /start ref_... again -> must NOT double-credit!
+req("$base?action=webhook", 'POST', [
+    'update_id' => 9004,
+    'message' => [
+        'message_id' => 94,
+        'from' => ['id' => 9102, 'first_name' => 'BanMoi'],
+        'chat' => ['id' => 9102, 'type' => 'private'],
+        'text' => '/start ' . $refParam,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$dashAfter = req("$base?action=dashboard", 'GET', null, $authHdr);
+$user9101After = null;
+foreach ($dashAfter['json']['users'] ?? [] as $u) {
+    if ((string)$u['chat_id'] === '9101') $user9101After = $u;
+}
+assert_true(
+    $user9101After !== null
+    && (int)$user9101After['ref_count'] === 1
+    && (int)$user9101After['ref_tokens_earned'] === 5000000
+    && (int)$user9101After['token_balance'] === $balBefore + 5000000,
+    'Suite 9c/9d: referrer must earn exact +5,000,000 (5M) tokens once without duplicate credit (' . json_encode($user9101After) . ')'
+);
+
+echo "ALL 9 TELEGRAM BOT FOME + FILE UPLOAD + SESSIONS + 5M REFERRAL TDD SUITES PASSED 100%!\n";
