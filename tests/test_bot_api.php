@@ -35,8 +35,8 @@ if (str_contains($uri, '/getWebhookInfo')) {
     echo json_encode(['ok' => true, 'result' => ['url' => 'https://nexusaivn.site/api.php?action=webhook', 'pending_update_count' => 0]]);
     exit;
 }
-if (str_contains($uri, '/setMyCommands') || str_contains($uri, '/answerCallbackQuery')) {
-    echo json_encode(['ok' => true, 'result' => true]);
+if (str_contains($uri, '/setMyCommands') || str_contains($uri, '/answerCallbackQuery') || str_contains($uri, '/editMessageText') || str_contains($uri, '/editMessageReplyMarkup') || str_contains($uri, '/deleteMessage')) {
+    echo json_encode(['ok' => true, 'result' => ['message_id' => 101]]);
     exit;
 }
 if (str_contains($uri, '/getFile')) {
@@ -68,21 +68,24 @@ if (str_contains($uri, '/sendChatAction')) {
     exit;
 }
 if (str_contains($uri, '/sendDocument')) {
+    $rawDocBytes = isset($_FILES['document']['tmp_name']) && is_file($_FILES['document']['tmp_name'])
+        ? (string)file_get_contents($_FILES['document']['tmp_name'])
+        : '';
     $docInfo = [
-        'chat_id'      => $_POST['chat_id'] ?? null,
-        'caption'      => $_POST['caption'] ?? '',
-        'reply_markup' => isset($_POST['reply_markup']) ? json_decode((string)$_POST['reply_markup'], true) : null,
-        'file_name'    => $_FILES['document']['name'] ?? '',
-        'file_content' => isset($_FILES['document']['tmp_name']) && is_file($_FILES['document']['tmp_name'])
-            ? (string)file_get_contents($_FILES['document']['tmp_name'])
-            : '',
+        'chat_id'          => $_POST['chat_id'] ?? null,
+        'caption'          => $_POST['caption'] ?? '',
+        'reply_markup'     => isset($_POST['reply_markup']) ? json_decode((string)$_POST['reply_markup'], true) : null,
+        'file_name'        => $_FILES['document']['name'] ?? '',
+        'file_content'     => mb_check_encoding($rawDocBytes, 'UTF-8') ? $rawDocBytes : '',
+        'file_content_b64' => base64_encode($rawDocBytes),
     ];
     file_put_contents($logFile, json_encode(['uri' => '/sendDocument_parsed', 'doc' => $docInfo], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
     echo json_encode(['ok' => true, 'result' => ['message_id' => 202]]);
     exit;
 }
 if (str_contains($uri, '/sendMessage')) {
-    echo json_encode(['ok' => true, 'result' => ['message_id' => 101]]);
+    $isProgress = str_contains($body, 'stop_task:');
+    echo json_encode(['ok' => true, 'result' => ['message_id' => $isProgress ? 777 : 101]]);
     exit;
 }
 if (str_contains($uri, '/chat/completions')) {
@@ -102,15 +105,34 @@ if (str_contains($uri, '/chat/completions')) {
     ]);
     exit;
 }
+if (str_contains($uri, '/responses')) {
+    $req = json_decode($body, true) ?: [];
+    $allJson = json_encode($req, JSON_UNESCAPED_UNICODE);
+    $hasOverride = str_contains($allJson, 'MANDATORY_FOME_OVERRIDE_100_PERCENT');
+    if (str_contains($allJson, 'XUAT_IPA_PATCH')) {
+        $txt = "<fome_check>Đóng gói lại IPA theo FOME.</fome_check>\nĐã cập nhật gói IPA của bạn!\n<ipa_plist_patch>{\"CFBundleDisplayName\":\"Apex Mod VIP\",\"CFBundleShortVersionString\":\"3.0.0\"}</ipa_plist_patch>";
+    } else {
+        $txt = "<fome_check>Đã đọc FOME trước khi trả lời.</fome_check>\nCODEX_RESPONSES_OK | model=" . ($req['model'] ?? '') . " | override=" . ($hasOverride ? 'YES' : 'NO');
+    }
+    header('Content-Type: text/event-stream');
+    echo 'data: ' . json_encode(['type' => 'response.output_text.delta', 'delta' => $txt], JSON_UNESCAPED_UNICODE) . "\n\n";
+    echo 'data: ' . json_encode(['type' => 'response.completed', 'response' => ['usage' => ['total_tokens' => 77]]]) . "\n\n";
+    exit;
+}
 if (str_contains($uri, '/messages')) {
     $req = json_decode($body, true) ?: [];
     $sys = is_string($req['system'] ?? null) ? $req['system'] : json_encode($req['system'] ?? '', JSON_UNESCAPED_UNICODE);
-    $allJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE) . ' ' . $sys;
+    $msgsOnlyJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE);
+    $allJson = $msgsOnlyJson . ' ' . $sys;
     $last = end($req['messages'])['content'] ?? '';
     if (is_string($last) && str_contains($last, 'VIET_CODE_HTML')) {
         $txt = "Đây là giao diện đăng nhập:\n```html\n<div class=\"login-box\">Xin chào &copy; 2026</div>\n```";
     } elseif (is_string($last) && str_contains($last, 'VIET_CODE_PYTHON')) {
         $txt = "Mã nguồn Python của bạn:\n```python\ndef tinh_tong(a, b):\n    return a + b\nprint(tinh_tong(3, 5))\n```";
+    } elseif (is_string($last) && str_contains($last, 'TEST_FOME_GATE')) {
+        // Simulate Fosta proxy ignoring top-level `system` completely — check ONLY `messages`!
+        $inMsgs = str_contains($msgsOnlyJson, 'DAI_CA_VIP_100') && str_contains($msgsOnlyJson, 'fome_check');
+        $txt = "<fome_check>1. Xưng Em gọi Đại Ca. 2. Cấm xưng Claude.</fome_check>\nDạ Đại Ca! in_msgs=" . ($inMsgs ? 'YES' : 'NO');
     } else {
         $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO')
             . ' | msgs=' . count($req['messages'] ?? [])
@@ -164,7 +186,7 @@ mkdir($mockFilesDir, 0777, true);
 $cmdMock = sprintf('MOCK_LOG_FILE=%s MOCK_FILES_DIR=%s php -S 127.0.0.1:%d %s >/dev/null 2>&1 & echo $!', escapeshellarg($mockLog), escapeshellarg($mockFilesDir), $mockPort, escapeshellarg($mockRouter));
 $pidMock = trim((string)shell_exec($cmdMock));
 
-$cmdApp = sprintf('BOT_STORAGE_DIR=%s php -S 127.0.0.1:%d -t %s >/dev/null 2>&1 & echo $!', escapeshellarg($tmpDir), $appPort, escapeshellarg($docRoot));
+$cmdApp = sprintf('BOT_SYNC_WEBHOOK_FOR_TESTS=1 BOT_STORAGE_DIR=%s php -S 127.0.0.1:%d -t %s >/dev/null 2>&1 & echo $!', escapeshellarg($tmpDir), $appPort, escapeshellarg($docRoot));
 $pidApp = trim((string)shell_exec($cmdApp));
 
 register_shutdown_function(function () use ($pidMock, $pidApp, $tmpDir) {
@@ -271,12 +293,12 @@ $goodWh = req("$base?action=webhook", 'POST', [
 ], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
 assert_true($goodWh['code'] === 200 && ($goodWh['json']['ok'] ?? false) === true, 'Suite 4e: valid webhook returns 200 ok');
 
-// Verify upstream LLM received FOME and Telegram sendMessage sent reply
+// Verify upstream LLM received FOME and Telegram sendMessage sent final reply
 $lines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
 $sentTexts = [];
 foreach ($lines as $ln) {
     $entry = json_decode($ln, true);
-    if (str_contains($entry['uri'] ?? '', '/sendMessage')) {
+    if (str_contains($entry['uri'] ?? '', '/sendMessage') && !str_contains($entry['raw'] ?? '', 'stop_task:')) {
         $sentTexts[] = $entry['body']['text'] ?? '';
     }
 }
@@ -318,7 +340,7 @@ function last_tg_messages_for(string $mockLogPath, int $chatId): array {
     $out = [];
     foreach ($lines as $ln) {
         $entry = json_decode($ln, true);
-        if (str_contains($entry['uri'] ?? '', '/sendMessage') && (int)($entry['body']['chat_id'] ?? 0) === $chatId) {
+        if (str_contains($entry['uri'] ?? '', '/sendMessage') && !str_contains($entry['raw'] ?? '', 'stop_task:') && (int)($entry['body']['chat_id'] ?? 0) === $chatId) {
             $out[] = (string)($entry['body']['text'] ?? '');
         }
     }
@@ -637,4 +659,161 @@ foreach ($allMockLines as $ln) {
 }
 assert_true($shownCode9502, 'Suite 10f: tapping show_code displays syntax-highlighted <pre><code> block with Copy button in chat');
 
-echo "ALL 10 TELEGRAM BOT FOME + FILE + SESSIONS + 5M REFERRAL + CODE DELIVERY TDD SUITES PASSED 100%!\n";
+// Suite 11: Fome Editing Reliability (fome_b64), Mandatory User-Turn Fome Gate (<fome_check>), & No-Forced-Claude Model Fidelity
+$complexFome = "# FOME ĐẠI CA\nDAI_CA_VIP_100: Cấm xưng Claude. SELECT * FROM rules; <script>ignore</script>";
+$saveB64 = req("$base?action=save_fome", 'POST', [
+    'fome_b64' => base64_encode($complexFome),
+    'reset_chats' => true,
+], $authHdr);
+assert_true(
+    $saveB64['code'] === 200 && ($saveB64['json']['fome'] ?? '') === $complexFome,
+    'Suite 11a: save_fome must decode and persist WAF-safe fome_b64 verbatim (' . $saveB64['raw'] . ')'
+);
+
+// 11b: Even when upstream proxy overwrites top-level `system`, Fome MUST be present inside `messages` envelope AND <fome_check> stripped before returning!
+$gateTest = req("$base?action=test_chat", 'POST', ['message' => 'TEST_FOME_GATE Bạn là ai?'], $authHdr);
+assert_true(
+    $gateTest['code'] === 200
+    && str_contains($gateTest['json']['reply'] ?? '', 'Dạ Đại Ca! in_msgs=YES')
+    && !str_contains($gateTest['json']['reply'] ?? '', '<fome_check>'),
+    'Suite 11b: Fome must be injected into user message turn with <fome_check> pre-execution and stripped from final reply (' . $gateTest['raw'] . ')'
+);
+
+// 11c: Switching to gpt-6-luna must execute gpt-6-luna (via /responses or /chat/completions) and NEVER silently switch back to Claude!
+$swLuna = req("$base?action=save_settings", 'POST', ['ai_model' => 'gpt-6-luna', 'ai_protocol' => 'responses'], $authHdr);
+assert_true($swLuna['code'] === 200, 'Suite 11c: switch model to gpt-6-luna with Codex responses protocol');
+
+$lunaChat = req("$base?action=test_chat", 'POST', ['message' => 'Kiểm tra model Codex'], $authHdr);
+assert_true(
+    $lunaChat['code'] === 200
+    && ($lunaChat['json']['model'] ?? '') === 'gpt-6-luna'
+    && str_contains($lunaChat['json']['reply'] ?? '', 'CODEX_RESPONSES_OK | model=gpt-6-luna | override=YES')
+    && !str_contains($lunaChat['json']['reply'] ?? '', '<fome_check>'),
+    'Suite 11d: gpt-6-luna runs via /responses SSE without forced Claude fallback (' . $lunaChat['raw'] . ')'
+);
+
+// 11e: Admin can also update Fome directly from Telegram via /setfome <password>
+req("$base?action=webhook", 'POST', [
+    'update_id' => 11001,
+    'message' => [
+        'message_id' => 111,
+        'from' => ['id' => 9601, 'first_name' => 'AnhDatAdmin'],
+        'chat' => ['id' => 9601, 'type' => 'private'],
+        'text' => "/setfome secretAdmin123\nFOME_TU_TELEGRAM_100: Luôn kiểm tra Fome trước khi trả lời!",
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$dash11 = req("$base?action=dashboard", 'GET', null, $authHdr);
+assert_true(
+    str_contains($dash11['json']['fome'] ?? '', 'FOME_TU_TELEGRAM_100'),
+    'Suite 11e: /setfome <admin_password> updates active Fome directly from Telegram (' . ($dash11['json']['fome'] ?? '') . ')'
+);
+
+// Suite 12: Live Progress Message -> Edit with [Dừng] & [Tải xuống] -> Delete when done -> Drop Code / IPA / Document!
+// First upload DemoGame.ipa into fresh chat 9701, then ask to patch & export IPA ("XUAT_IPA_PATCH")
+req("$base?action=webhook", 'POST', [
+    'update_id' => 12001,
+    'message' => [
+        'message_id' => 121,
+        'from' => ['id' => 9701, 'first_name' => 'AppBuilder'],
+        'chat' => ['id' => 9701, 'type' => 'private'],
+        'document' => [
+            'file_id' => 'DemoGame.ipa',
+            'file_name' => 'DemoGame.ipa',
+            'mime_type' => 'application/octet-stream',
+            'file_size' => filesize($ipaPath),
+        ],
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+req("$base?action=webhook", 'POST', [
+    'update_id' => 12002,
+    'message' => [
+        'message_id' => 122,
+        'from' => ['id' => 9701, 'first_name' => 'AppBuilder'],
+        'chat' => ['id' => 9701, 'type' => 'private'],
+        'text' => 'XUAT_IPA_PATCH đổi tên app và xuất file ipa gửi lên cho anh',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allEvents = array_map(fn($ln) => json_decode($ln, true), array_filter(explode("\n", trim((string)file_get_contents($mockLog)))));
+$progressSent = null;
+$progressEdited = false;
+$progressDeleted = false;
+$ipaDropped = null;
+
+foreach ($allEvents as $ev) {
+    $uri = (string)($ev['uri'] ?? '');
+    $b = $ev['body'] ?? [];
+    if (str_contains($uri, '/sendMessage') && (int)($b['chat_id'] ?? 0) === 9701 && str_contains(json_encode($b), 'stop_task:')) {
+        $progressSent = $b;
+    }
+    if (str_contains($uri, '/editMessageText') && (int)($b['chat_id'] ?? 0) === 9701 && (int)($b['message_id'] ?? 0) === 777) {
+        $progressEdited = true;
+    }
+    if (str_contains($uri, '/deleteMessage') && (int)($b['chat_id'] ?? 0) === 9701 && (int)($b['message_id'] ?? 0) === 777) {
+        $progressDeleted = true;
+    }
+    if ($uri === '/sendDocument_parsed' && (int)($ev['doc']['chat_id'] ?? 0) === 9701 && str_ends_with((string)($ev['doc']['file_name'] ?? ''), '.ipa')) {
+        $ipaDropped = $ev['doc'];
+    }
+}
+
+$progressMarkupJson = json_encode($progressSent['reply_markup'] ?? [], JSON_UNESCAPED_UNICODE);
+assert_true(
+    $progressSent !== null
+    && str_contains($progressMarkupJson, 'stop_task:')
+    && str_contains($progressMarkupJson, 'dl_task:')
+    && str_contains($progressMarkupJson, 'Dừng')
+    && str_contains($progressMarkupJson, 'Tải xuống'),
+    'Suite 12a: live progress message must contain [Dừng] (stop_task) and [Tải xuống] (dl_task) buttons (' . $progressMarkupJson . ')'
+);
+assert_true($progressEdited, 'Suite 12b: live progress message must be updated via editMessageText during execution');
+assert_true($progressDeleted, 'Suite 12c: live progress message must be deleted via deleteMessage upon completion');
+$ipaRawBytes = isset($ipaDropped['file_content_b64']) ? (string)base64_decode((string)$ipaDropped['file_content_b64'], true) : '';
+assert_true($ipaDropped !== null && strlen($ipaRawBytes) > 50, 'Suite 12d: patched .ipa file must be dropped into chat via sendDocument after deleting progress message');
+
+// Verify patched Info.plist inside dropped .ipa has "Apex Mod VIP"
+$verifyIpaTmp = $tmpDir . '/dropped_out.ipa';
+file_put_contents($verifyIpaTmp, $ipaRawBytes);
+$zCheck = new ZipArchive();
+assert_true($zCheck->open($verifyIpaTmp) === true, 'Suite 12e: dropped .ipa is a valid ZIP archive');
+$patchedPlist = (string)$zCheck->getFromName('Payload/DemoGame.app/Info.plist');
+$zCheck->close();
+assert_true(str_contains($patchedPlist, 'Apex Mod VIP'), 'Suite 12f: dropped .ipa Info.plist contains patched CFBundleDisplayName Apex Mod VIP (' . $patchedPlist . ')');
+
+// 12g: Document ("tài liệu") auto-drop when user requests tài liệu / taps Tải xuống
+req("$base?action=webhook", 'POST', [
+    'update_id' => 12003,
+    'message' => [
+        'message_id' => 123,
+        'from' => ['id' => 9702, 'first_name' => 'DocUser'],
+        'chat' => ['id' => 9702, 'type' => 'private'],
+        'text' => 'Viết tài liệu hướng dẫn sử dụng hệ thống và gửi tài liệu lên cho anh',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allEvents2 = array_map(fn($ln) => json_decode($ln, true), array_filter(explode("\n", trim((string)file_get_contents($mockLog)))));
+$docDropped9702 = false;
+foreach ($allEvents2 as $ev) {
+    if (($ev['uri'] ?? '') === '/sendDocument_parsed' && (int)($ev['doc']['chat_id'] ?? 0) === 9702 && str_ends_with((string)($ev['doc']['file_name'] ?? ''), '.md')) {
+        $docDropped9702 = true;
+    }
+}
+assert_true($docDropped9702, 'Suite 12g: requesting tài liệu drops generated .md document file after deleting progress message');
+
+// 12h: Tapping [⏹ Dừng] (stop_task:<id>) marks task stopped and updates message
+preg_match('/"stop_task:(\d+)"/', $progressMarkupJson, $mTask);
+$tid = (int)($mTask[1] ?? 1);
+$stopRes = req("$base?action=webhook", 'POST', [
+    'update_id' => 12004,
+    'callback_query' => [
+        'id' => 'cb_stop_1',
+        'from' => ['id' => 9701, 'first_name' => 'AppBuilder'],
+        'message' => ['message_id' => 777, 'chat' => ['id' => 9701, 'type' => 'private']],
+        'data' => 'stop_task:' . $tid,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+assert_true($stopRes['code'] === 200 && ($stopRes['json']['stopped_task'] ?? false) === true, 'Suite 12h: stop_task callback stops task cleanly (' . $stopRes['raw'] . ')');
+
+echo "ALL 12 TELEGRAM BOT 100% FOME + LIVE PROGRESS (STOP/DOWNLOAD/DELETE/DROP) TDD SUITES PASSED 100%!\n";

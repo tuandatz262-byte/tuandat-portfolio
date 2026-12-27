@@ -449,6 +449,39 @@
     }
     #toast.err { border-color: var(--danger); color: #fca5a5; }
     #toast.ok { border-color: #22c55e; color: #bbf7d0; }
+
+    .active-fome-banner {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.10);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      font-size: 0.79rem;
+      color: #bbf7d0;
+      line-height: 1.45;
+    }
+    .active-fome-banner code {
+      font-family: var(--font-mono);
+      color: #86efac;
+    }
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      margin: 7px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #4ade80);
+      transition: width 0.3s ease;
+    }
+    .progress-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -522,7 +555,7 @@
         </div>
 
         <div class="fome-toolbar">
-          <input type="file" id="fomeFileInput" accept=".txt,.md,text/plain,text/markdown" class="hidden">
+          <input type="file" id="fomeFileInput" class="hidden">
           <button type="button" class="btn-sky" id="triggerUploadBtn">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
@@ -537,6 +570,10 @@
             Dán Nhanh Fome
           </button>
 
+          <button type="button" class="btn-danger" id="clearFomeBtn" title="Xoá trắng ô soạn thảo để dán bản Fome mới tinh">
+            Xoá Trắng
+          </button>
+
           <button type="button" id="downloadMdBtn" title="Tải bản Fome đang chạy về máy dạng .md">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -547,6 +584,10 @@
           <button type="button" id="downloadTxtBtn" title="Tải bản Fome đang chạy về máy dạng .txt">
             Xuất .txt
           </button>
+        </div>
+
+        <div id="activeFomeBanner" class="active-fome-banner">
+          ✅ <strong>Bản Fome đang bắt buộc thực hiện 100% trên Server:</strong> Đang kiểm tra... (Mẹo: bạn cũng có thể gõ <code>/setfome &lt;mật_khẩu_admin&gt;</code> kèm nội dung hoặc file <code>.txt</code>/<code>.md</code> ngay trên Telegram!)
         </div>
 
         <div class="dropzone" id="fomeDropzone">
@@ -699,15 +740,25 @@
           </div>
 
           <div>
-            <label for="modelSelect">Model AI (Codex Fosta)</label>
+            <label for="modelSelect">Model AI (Chạy chuẩn 100% Fome · Không ép về Claude)</label>
             <select id="modelSelect">
-              <option value="claude-sonnet-5">claude-sonnet-5 (Khuyên dùng · ~3s)</option>
-              <option value="claude-fable-5-1">claude-fable-5-1 (~3s)</option>
-              <option value="claude-opus-5-5">claude-opus-5-5 (Chuyên sâu)</option>
-              <option value="gpt-6.3-astra">gpt-6.3-astra</option>
-              <option value="gpt-6.2-sol">gpt-6.2-sol</option>
+              <option value="gpt-6.2-sol">gpt-6.2-sol (Mặc định · Codex chuẩn Fome)</option>
+              <option value="gpt-6-luna">gpt-6-luna (Tốc độ cao · Codex)</option>
+              <option value="gpt-6.3-astra">gpt-6.3-astra (Lập trình & IPA sâu)</option>
               <option value="gpt-6.2-astra">gpt-6.2-astra</option>
-              <option value="gpt-6-luna">gpt-6-luna</option>
+              <option value="claude-sonnet-5">claude-sonnet-5 (~3s)</option>
+              <option value="claude-fable-5-1">claude-fable-5-1</option>
+              <option value="claude-opus-5-5">claude-opus-5-5</option>
+            </select>
+          </div>
+
+          <div class="full-col">
+            <label for="aiProtocolSelect">Giao thức kết nối API Model</label>
+            <select id="aiProtocolSelect">
+              <option value="auto">Tự động chuẩn theo Model (/v1/responses cho GPT-6 · /v1/messages cho Claude)</option>
+              <option value="responses">Ép dùng /v1/responses (Codex Native SSE — không qua proxy Claude CLI)</option>
+              <option value="chat">Ép dùng /v1/chat/completions (Chuẩn OpenAI)</option>
+              <option value="messages">Ép dùng /v1/messages (Chuẩn Anthropic)</option>
             </select>
           </div>
 
@@ -803,11 +854,39 @@
       const TOKEN_KEY = 'tg_bot_studio_token';
       let authToken = localStorage.getItem(TOKEN_KEY) || '';
       let savedFomeSnapshot = '';
+      let isFomeDirty = false;
       let pendingChatFile = null;
       let showingAllCustomerSessions = false;
       let toastTimer = null;
 
       const $ = (id) => document.getElementById(id);
+
+      function toB64Utf8(str) {
+        const bytes = new TextEncoder().encode(String(str ?? ''));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+      }
+
+      function b64ToBlob(b64, mime = 'application/octet-stream') {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return new Blob([out], { type: mime });
+      }
+
+      function downloadBlob(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1800);
+      }
 
       function showToast(msg, type = 'ok') {
         const el = $('toast');
@@ -914,15 +993,8 @@
         if (dlBtn) {
           const item = codeStore.get(dlBtn.dataset.dlCode);
           if (!item) return;
-          const blob = new Blob([item.code], { type: 'text/plain;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = item.fileName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          const blob = item.blob || new Blob([item.code], { type: 'text/plain;charset=utf-8' });
+          downloadBlob(blob, item.fileName);
           showToast(`Đang tải tệp ${item.fileName}!`);
         }
       });
@@ -940,6 +1012,7 @@
           method: opts.method || (body ? 'POST' : 'GET'),
           headers,
           body,
+          signal: opts.signal,
           credentials: 'same-origin'
         });
         const data = await res.json().catch(() => ({ ok: false, error: 'Lỗi đọc phản hồi máy chủ (HTTP ' + res.status + ')' }));
@@ -952,6 +1025,16 @@
           throw new Error(data.error || data.description || `HTTP ${res.status}`);
         }
         return data;
+      }
+
+      function updateActiveFomeBanner(fomeText, charsCount, updatedAt) {
+        const el = $('activeFomeBanner');
+        if (!el) return;
+        const clean = String(fomeText || '').replace(/\s+/g, ' ').trim();
+        const preview = clean.length > 96 ? (clean.slice(0, 96) + '...') : (clean || 'Chưa có nội dung');
+        el.innerHTML = `✅ <strong>Đang chạy 100% trên Server (${Number(charsCount || clean.length).toLocaleString('vi-VN')} ký tự${updatedAt ? ' · ' + esc(updatedAt) : ''}):</strong> `
+          + `<span style="color:#e2e8f0;">"${esc(preview)}"</span> `
+          + `<span style="color:var(--fg-muted);">— Trên Telegram gõ <code>/setfome &lt;mật_khẩu&gt;</code> cũng đổi Fome được ngay!</span>`;
       }
 
       function updateHeaderStatus(info) {
@@ -986,8 +1069,8 @@
       function updateEditorCounter() {
         const val = $('fomeEditor').value;
         const lines = val ? val.split('\n').length : 0;
-        const dirty = val.trim() !== savedFomeSnapshot.trim();
-        $('fomeMetaText').textContent = `${lines} dòng · ${val.length.toLocaleString('vi-VN')} ký tự` + (dirty ? ' · (Chưa lưu thay đổi)' : ' · (Đã đồng bộ 100% lên Bot)');
+        isFomeDirty = val.trim() !== savedFomeSnapshot.trim();
+        $('fomeMetaText').textContent = `${lines} dòng · ${val.length.toLocaleString('vi-VN')} ký tự` + (isFomeDirty ? ' · ⚠️ Chưa lưu (Bấm Lưu & Áp Dụng Fome Ngay!)' : ' · ✅ Đã đồng bộ 100% lên Bot');
       }
 
       function showLogin() {
@@ -1145,14 +1228,17 @@
         `).join('');
       }
 
-      async function loadDashboard() {
+      async function loadDashboard(forceSyncEditor = false) {
         const d = await api('dashboard');
         $('loginPanel').classList.add('hidden');
         $('adminApp').classList.remove('hidden');
         $('logoutBtn').classList.remove('hidden');
 
         savedFomeSnapshot = d.fome || '';
-        $('fomeEditor').value = savedFomeSnapshot;
+        updateActiveFomeBanner(savedFomeSnapshot, d.fome_chars, d.fome_updated_at);
+        if (forceSyncEditor || !isFomeDirty || !$('fomeEditor').value.trim()) {
+          $('fomeEditor').value = savedFomeSnapshot;
+        }
         updateEditorCounter();
         renderHistory(d.fome_history || []);
         renderLogs(d.logs || [], d.stats || {});
@@ -1178,6 +1264,7 @@
         });
 
         $('botEnabledSelect').value = s.bot_enabled ? '1' : '0';
+        if ($('aiProtocolSelect')) $('aiProtocolSelect').value = s.ai_protocol || 'auto';
         $('codeDeliverySelect').value = s.code_delivery_mode || 'smart';
         $('refBonusInput').value = s.referral_bonus_tokens ?? 5000000;
         $('starterTokensInput').value = s.starter_tokens ?? 1000000;
@@ -1221,7 +1308,7 @@
               bot_username: w.bot.username,
               bot_name: w.bot.first_name,
               ai_model: $('modelSelect').value,
-              fome_chars: $('fomeEditor').value.length
+              fome_chars: savedFomeSnapshot.length
             });
           }
           $('webhookStatusLine').textContent = url
@@ -1245,7 +1332,7 @@
         } catch (_) {}
       }
 
-      async function saveFomeNow() {
+      async function saveFomeNow(customTitle = '') {
         const content = $('fomeEditor').value.trim();
         if (!content) {
           showToast('Nội dung Fome không được để trống!', 'err');
@@ -1256,15 +1343,19 @@
         try {
           const res = await api('save_fome', {
             body: {
-              fome: content,
+              fome_b64: toB64Utf8(content),
+              title: customTitle,
               reset_chats: $('resetChatsOnSave').checked
             }
           });
           savedFomeSnapshot = res.fome;
+          isFomeDirty = false;
+          $('fomeEditor').value = res.fome;
           updateEditorCounter();
+          updateActiveFomeBanner(res.fome, res.fome_chars, res.fome_updated_at);
           $('fomeSizeBadge').textContent = `Fome: ${Number(res.fome_chars).toLocaleString('vi-VN')} ký tự`;
-          await loadDashboard();
-          showToast('Đã lưu & kích hoạt Fome 100% (dữ liệu đoạn chat cũ vẫn được bảo toàn)!');
+          await loadDashboard(true);
+          showToast('Đã lưu & kích hoạt 100% Fome mới trên Server (bắt buộc thực hiện trước mọi câu trả lời)!');
         } catch (e) {
           showToast(e.message, 'err');
         } finally {
@@ -1274,6 +1365,16 @@
 
       async function handleFomeFile(file) {
         if (!file) return;
+        try {
+          const rawText = (await file.text()).replace(/^\uFEFF/, '').trim();
+          if (rawText) {
+            $('fomeEditor').value = rawText;
+            updateEditorCounter();
+            await saveFomeNow('Tải từ file ' + file.name);
+            return;
+          }
+        } catch (_) {}
+
         const fd = new FormData();
         fd.append('file', file);
         fd.append('auto_save', '1');
@@ -1281,9 +1382,10 @@
         try {
           const res = await api('upload_fome', { method: 'POST', body: fd });
           savedFomeSnapshot = res.fome;
+          isFomeDirty = false;
           $('fomeEditor').value = res.fome;
           updateEditorCounter();
-          await loadDashboard();
+          await loadDashboard(true);
           showToast(`Đã tải & áp dụng ngay tệp Fome "${res.filename}" (${res.fome_chars} ký tự)!`);
         } catch (e) {
           showToast(e.message, 'err');
@@ -1332,7 +1434,7 @@
           authToken = res.token;
           localStorage.setItem(TOKEN_KEY, authToken);
           $('adminPwInput').value = '';
-          await loadDashboard();
+          await loadDashboard(true);
           showToast('Đăng nhập Admin thành công!');
         } catch (err) {
           showToast(err.message, 'err');
@@ -1359,12 +1461,19 @@
         }
       });
 
-      $('saveFomeBtn').addEventListener('click', saveFomeNow);
+      $('saveFomeBtn').addEventListener('click', () => saveFomeNow());
       $('triggerUploadBtn').addEventListener('click', () => $('fomeFileInput').click());
       $('fomeFileInput').addEventListener('change', (e) => {
         const f = e.target.files?.[0];
         if (f) handleFomeFile(f);
         e.target.value = '';
+      });
+
+      $('clearFomeBtn').addEventListener('click', () => {
+        $('fomeEditor').value = '';
+        updateEditorCounter();
+        $('fomeEditor').focus();
+        showToast('Đã xoá trắng ô soạn thảo — hãy dán bản Fome mới vào rồi bấm Lưu & Áp Dụng!');
       });
 
       const dz = $('fomeDropzone');
@@ -1384,10 +1493,10 @@
           }
           $('fomeEditor').value = text;
           updateEditorCounter();
-          showToast('Đã dán Fome từ Clipboard. Bấm "Lưu & Áp Dụng" để kích hoạt!');
+          showToast('Đã dán Fome từ Clipboard. Bấm "Lưu & Áp Dụng Fome Ngay" để kích hoạt 100%!');
         } catch (_) {
           $('fomeEditor').focus();
-          showToast('Hãy nhấn giữ / Ctrl+V trực tiếp vào ô Fome.', 'err');
+          showToast('Hãy nhấn giữ / Ctrl+V trực tiếp vào ô Fome rồi bấm Lưu & Áp Dụng.', 'err');
         }
       });
 
@@ -1398,6 +1507,23 @@
       $('downloadMdBtn').addEventListener('click', () => downloadFome('md'));
       $('downloadTxtBtn').addEventListener('click', () => downloadFome('txt'));
 
+      // Instant model & protocol switch so Admin never gets stuck on old model
+      $('modelSelect').addEventListener('change', async () => {
+        const newModel = $('modelSelect').value;
+        try {
+          await api('save_settings', {
+            body: {
+              ai_model: newModel,
+              ai_protocol: $('aiProtocolSelect') ? $('aiProtocolSelect').value : 'auto'
+            }
+          });
+          $('activeModelBadge').textContent = `Model: ${newModel}`;
+          showToast(`Đã chuyển ngay sang Model ${newModel} (không tự quay về Claude)!`);
+        } catch (e) {
+          showToast(e.message, 'err');
+        }
+      });
+
       // Multi-session controls (Save tokens without losing data)
       $('newSessionBtn').addEventListener('click', async () => {
         const btn = $('newSessionBtn');
@@ -1405,8 +1531,8 @@
         try {
           showingAllCustomerSessions = false;
           const res = await api('new_session', { body: { chat_id: 'admin_playground' } });
-          await loadDashboard();
-          showToast(`Đã mở "${res.session.title}" mới để tiết kiệm Token (dữ liệu cũ được giữ nguyên)!`);
+          await loadDashboard(false);
+          showToast(`Đã mở "${res.session.title}" mới để tiết kiệm Token (dữ liệu cũ & Fome đang sửa được giữ nguyên)!`);
         } catch (e) {
           showToast(e.message, 'err');
         } finally {
@@ -1434,7 +1560,7 @@
             populateSessionDropdown(res.sessions || [], true);
             if (res.sessions?.length) await loadSessionTranscript(res.sessions[0].id, false);
           } else {
-            await loadDashboard();
+            await loadDashboard(false);
           }
         } catch (e) {
           showToast(e.message, 'err');
@@ -1476,15 +1602,53 @@
         uDiv.textContent = (fileToSend ? `[Tệp: ${fileToSend.name} · ${fmtBytes(fileToSend.size)}] ` : '') + msg;
         chatBox.appendChild(uDiv);
 
-        const bDiv = document.createElement('div');
-        bDiv.className = 'bubble bot';
-        bDiv.textContent = fileToSend ? 'Đang nhận & phân tích tệp...' : 'Đang đọc Fome & tạo câu trả lời...';
-        chatBox.appendChild(bDiv);
+        // Live Progress Message with [⏹ Dừng] and [⬇️ Tải xuống] buttons -> auto-deleted when finished!
+        const abortCtrl = new AbortController();
+        let webDlRequested = false;
+        let pct = 18;
+        const pDiv = document.createElement('div');
+        pDiv.className = 'bubble bot';
+        const renderProgressHtml = (stepLabel) => `
+          <div><strong>⚡ Tiến trình đang hoạt động (${pct}%)</strong></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="font-size:0.79rem; color:var(--fg-muted);">${esc(stepLabel)}</div>
+          <div class="progress-actions">
+            <button type="button" class="btn-sm btn-danger" data-stop-web-task="1">⏹ Dừng</button>
+            <button type="button" class="btn-sm btn-sky" data-dl-web-task="1">${webDlRequested ? '✅ Đã chọn Tải xuống' : '⬇️ Tải xuống'}</button>
+          </div>
+        `;
+        pDiv.innerHTML = renderProgressHtml(fileToSend ? `Đang bóc tách tệp ${fileToSend.name} & đối chiếu 100% Fome...` : 'Đang đọc 100% Fome & thực thi tiến trình...');
+        chatBox.appendChild(pDiv);
         chatBox.scrollTop = chatBox.scrollHeight;
+
+        const wireProgressBtns = () => {
+          const stopBtn = pDiv.querySelector('[data-stop-web-task]');
+          const dlBtn = pDiv.querySelector('[data-dl-web-task]');
+          if (stopBtn) {
+            stopBtn.onclick = () => {
+              abortCtrl.abort();
+            };
+          }
+          if (dlBtn) {
+            dlBtn.onclick = () => {
+              webDlRequested = true;
+              dlBtn.textContent = '✅ Đã chọn Tải xuống';
+              showToast('Sẽ tự động xuất & tải tệp ngay khi tiến trình hoàn tất!');
+            };
+          }
+        };
+        wireProgressBtns();
+
+        const progTimer = setInterval(() => {
+          pct = Math.min(92, pct + 14);
+          pDiv.innerHTML = renderProgressHtml('Đang thực thi quy tắc Fome & đóng gói kết quả...');
+          wireProgressBtns();
+        }, 1400);
 
         $('testChatSendBtn').disabled = true;
         try {
           let res;
+          const draftFomeB64 = toB64Utf8($('fomeEditor').value);
           if (fileToSend) {
             const isLarge = fileToSend.size > 25 * 1048576;
             const uploadBlob = await prepareUploadBlob(fileToSend);
@@ -1495,19 +1659,65 @@
               fd.append('client_file_size', String(fileToSend.size));
             }
             fd.append('message', msg);
-            fd.append('draft_fome', $('fomeEditor').value);
-            res = await api('chat_upload', { method: 'POST', body: fd });
+            fd.append('draft_fome_b64', draftFomeB64);
+            res = await api('chat_upload', { method: 'POST', body: fd, signal: abortCtrl.signal });
           } else {
             res = await api('test_chat', {
               body: {
                 message: msg,
-                draft_fome: $('fomeEditor').value
-              }
+                draft_fome_b64: draftFomeB64
+              },
+              signal: abortCtrl.signal
             });
           }
-          bDiv.innerHTML = `${renderRichBotContent(res.reply)}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
+
+          clearInterval(progTimer);
+          // Delete progress bubble when finished, then drop code / IPA / document into chat!
+          pDiv.remove();
+
+          const outDiv = document.createElement('div');
+          outDiv.className = 'bubble bot';
+          let extraAttachmentCard = '';
+          let autoBlob = null;
+          let autoName = '';
+
+          if (res.patched_file_b64 && res.patched_file_name) {
+            const ipaBlob = b64ToBlob(res.patched_file_b64, 'application/octet-stream');
+            const cid = 'c_' + (codeSeq++);
+            codeStore.set(cid, { code: '', blob: ipaBlob, fileName: res.patched_file_name });
+            extraAttachmentCard = `
+              <div class="code-card">
+                <div class="code-card-head">
+                  <span>📦 ${esc(res.patched_file_name)} (${fmtBytes(ipaBlob.size)})</span>
+                  <div class="code-card-actions">
+                    <button type="button" class="btn-sky" data-dl-code="${cid}">⬇️ Tải IPA / App</button>
+                  </div>
+                </div>
+              </div>`;
+            autoBlob = ipaBlob;
+            autoName = res.patched_file_name;
+          }
+
+          outDiv.innerHTML = `${renderRichBotContent(res.reply)}${extraAttachmentCard}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
+          chatBox.appendChild(outDiv);
+
+          if (autoBlob) {
+            downloadBlob(autoBlob, autoName);
+          } else if (webDlRequested && res.reply) {
+            const firstCodeCardBtn = outDiv.querySelector('[data-dl-code]');
+            if (firstCodeCardBtn) {
+              firstCodeCardBtn.click();
+            } else {
+              downloadBlob(new Blob([res.reply], { type: 'text/markdown;charset=utf-8' }), 'tai-lieu-ket-qua.md');
+            }
+          }
         } catch (err) {
-          bDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>`;
+          clearInterval(progTimer);
+          if (err && err.name === 'AbortError') {
+            pDiv.innerHTML = '⏹ Đã dừng tiến trình theo yêu cầu.';
+          } else {
+            pDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>`;
+          }
         } finally {
           $('testChatSendBtn').disabled = false;
           chatBox.scrollTop = chatBox.scrollHeight;
@@ -1518,24 +1728,30 @@
         const btn = $('saveSettingsBtn');
         btn.disabled = true;
         try {
-          await api('save_settings', {
-            body: {
-              bot_enabled: $('botEnabledSelect').value === '1',
-              ai_model: $('modelSelect').value,
-              code_delivery_mode: $('codeDeliverySelect').value,
-              referral_bonus_tokens: Number($('refBonusInput').value),
-              starter_tokens: Number($('starterTokensInput').value),
-              enforce_token_limit: $('enforceTokenSelect').value === '1',
-              bot_token: $('botTokenInput').value.trim(),
-              ai_base_url: $('aiBaseUrlInput').value.trim(),
-              ai_api_key: $('aiApiKeyInput').value.trim(),
-              max_history_turns: Number($('historyTurnsInput').value),
-              new_admin_password: $('newAdminPwInput').value
-            }
-          });
+          const payload = {
+            bot_enabled: $('botEnabledSelect').value === '1',
+            ai_model: $('modelSelect').value,
+            ai_protocol: $('aiProtocolSelect') ? $('aiProtocolSelect').value : 'auto',
+            code_delivery_mode: $('codeDeliverySelect').value,
+            referral_bonus_tokens: Number($('refBonusInput').value),
+            starter_tokens: Number($('starterTokensInput').value),
+            enforce_token_limit: $('enforceTokenSelect').value === '1',
+            bot_token: $('botTokenInput').value.trim(),
+            ai_base_url: $('aiBaseUrlInput').value.trim(),
+            ai_api_key: $('aiApiKeyInput').value.trim(),
+            max_history_turns: Number($('historyTurnsInput').value),
+            new_admin_password: $('newAdminPwInput').value
+          };
+          // Also save any unsaved Fome edits automatically so clicking Save Settings never loses Fome changes!
+          if (isFomeDirty && $('fomeEditor').value.trim()) {
+            payload.fome_b64 = toB64Utf8($('fomeEditor').value.trim());
+            payload.reset_chats = $('resetChatsOnSave').checked;
+          }
+          await api('save_settings', { body: payload });
+          isFomeDirty = false;
           $('newAdminPwInput').value = '';
-          await loadDashboard();
-          showToast('Đã lưu cấu hình Bot, AI & mức thưởng Ref!');
+          await loadDashboard(true);
+          showToast('Đã lưu đồng bộ Cấu hình Bot, Model AI' + (payload.fome_b64 ? ' & Fome mới!' : ' & mức thưởng Ref!'));
         } catch (e) {
           showToast(e.message, 'err');
         } finally {
@@ -1557,11 +1773,11 @@
         }
       });
 
-      $('refreshLogsBtn').addEventListener('click', () => loadDashboard());
+      $('refreshLogsBtn').addEventListener('click', () => loadDashboard(false));
       $('clearLogsBtn').addEventListener('click', async () => {
         try {
           await api('clear_logs', { method: 'POST' });
-          await loadDashboard();
+          await loadDashboard(false);
           showToast('Đã xoá nhật ký hiển thị.');
         } catch (e) {
           showToast(e.message, 'err');
@@ -1573,7 +1789,7 @@
           const st = await api('status');
           updateHeaderStatus(st);
           if (st.authenticated) {
-            await loadDashboard();
+            await loadDashboard(true);
           } else {
             showLogin();
           }

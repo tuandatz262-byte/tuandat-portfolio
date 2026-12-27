@@ -30,6 +30,8 @@ required_ids = [
     "adminApp",
     "fomeEditor",
     "fomeFileInput",
+    "clearFomeBtn",
+    "activeFomeBanner",
     "saveFomeBtn",
     "syncWebhookBtn",
     "testChatInput",
@@ -44,11 +46,20 @@ for el_id in required_ids:
     if f'id="{el_id}"' not in html:
         fail(f"Missing required UI element #{el_id}")
 
+if 'id="fomeFileInput" accept=' in html:
+    fail("#fomeFileInput must not set restrictive accept=... attribute that grays out .md files on iOS Safari")
+
+if "fome_b64" not in html or "draft_fome_b64" not in html:
+    fail("Frontend must transmit Fome via WAF-safe base64 fields (fome_b64 / draft_fome_b64)")
+
 if ".txt" not in html or ".md" not in html or ".ipa" not in html or ".apk" not in html:
     fail("UI must explicitly support .txt, .md, .ipa, .apk and universal file uploads")
 
 if "data-copy-code" not in html or "data-dl-code" not in html:
     fail("Web chat bubbles must render interactive Copy Code and Download Code File buttons for code blocks")
+
+if "data-stop-web-task" not in html or "data-dl-web-task" not in html:
+    fail("Web chat live progress bubble must include [Dừng] (data-stop-web-task) and [Tải xuống] (data-dl-web-task) buttons")
 
 # 3. Required API actions wired in frontend JS
 for action in (

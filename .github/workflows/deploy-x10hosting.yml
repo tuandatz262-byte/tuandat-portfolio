@@ -12,7 +12,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run PHP Syntax Check, All 10 Backend TDD Suites & UI Security Contract
+      - name: Run PHP Syntax Check, All 12 Backend TDD Suites & UI Security Contract
         run: |
           php -l api.php
           php tests/test_bot_api.php
@@ -171,7 +171,7 @@ jobs:
               f"    'TG_BOT_TOKEN'   => {php_str(tg_token)},\n"
               f"    'AI_BASE_URL'    => {php_str(os.environ.get('AI_BASE_URL', 'https://codex.fosta.app/v1').strip())},\n"
               f"    'AI_API_KEY'     => {php_str(os.environ.get('AI_API_KEY', '').strip())},\n"
-              "    'AI_MODEL'       => 'claude-sonnet-5',\n"
+              "    'AI_MODEL'       => 'gpt-6.2-sol',\n"
               "];\n"
           ).encode("utf-8")
 
@@ -235,12 +235,13 @@ jobs:
                   {"command": "history", "description": "Xem & mở lại các đoạn chat đã lưu"},
                   {"command": "ref", "description": "Giới thiệu bạn bè nhận +5,000,000 (5M) Token"},
                   {"command": "token", "description": "Kiểm tra số dư Token & thống kê"},
+                  {"command": "setfome", "description": "(Admin) Cập nhật Fome 100% trực tiếp trên Telegram"},
               ]
           })
           wh_info = (tg_post("getWebhookInfo", {}).get("result") or {})
 
           print(
-              f"::notice::TELEGRAM BOT STUDIO v2 LIVE! FTPS_Sizes={verified_sizes} "
+              f"::notice::TELEGRAM BOT STUDIO v2.2 LIVE! FTPS_Sizes={verified_sizes} "
               f"Bot=@{bot_user} WebhookOK={set_wh.get('ok')} "
               f"Allowed={wh_info.get('allowed_updates')} LastErr={wh_info.get('last_error_message', '')}"
           )
