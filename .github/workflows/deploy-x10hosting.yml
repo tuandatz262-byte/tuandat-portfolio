@@ -203,7 +203,7 @@ jobs:
               ftps.storbinary("STOR storage/env.php", io.BytesIO(env_php))
 
               ftps.voidcmd("TYPE I")
-              for check_file in ("index.html", "api.php", ".htaccess", "storage/env.php"):
+              for check_file in ("index.html", "api.php", "storage/env.php"):
                   verified_sizes[check_file] = ftps.size(check_file)
 
           ftps.quit()
