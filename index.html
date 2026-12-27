@@ -482,6 +482,27 @@
       margin-top: 8px;
       flex-wrap: wrap;
     }
+    .progress-log {
+      margin-top: 7px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.48;
+      color: #cbd5e1;
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .progress-log-line {
+      color: #bae6fd;
+    }
+    .progress-log-line:last-child {
+      color: #86efac;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -1602,22 +1623,26 @@
         uDiv.textContent = (fileToSend ? `[Tệp: ${fileToSend.name} · ${fmtBytes(fileToSend.size)}] ` : '') + msg;
         chatBox.appendChild(uDiv);
 
-        // Live Progress Message with [⏹ Dừng] and [⬇️ Tải xuống] buttons -> auto-deleted when finished!
+        // Live Progress Message with real server-side step logs + [⏹ Dừng] and [⬇️ Tải xuống] buttons -> auto-deleted when finished!
         const abortCtrl = new AbortController();
+        const clientTaskId = 'wt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         let webDlRequested = false;
-        let pct = 18;
+        let pct = 15;
+        let curStep = fileToSend ? `Đang tải & bóc tách tệp ${fileToSend.name}...` : 'Đang đọc 100% Fome & kết nối model AI...';
+        let liveLogs = [`[${new Date().toLocaleTimeString('vi-VN', { hour12: false })}] ${curStep}`];
         const pDiv = document.createElement('div');
         pDiv.className = 'bubble bot';
-        const renderProgressHtml = (stepLabel) => `
+        const renderProgressHtml = () => `
           <div><strong>⚡ Tiến trình đang hoạt động (${pct}%)</strong></div>
           <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <div style="font-size:0.79rem; color:var(--fg-muted);">${esc(stepLabel)}</div>
+          <div style="font-size:0.79rem; color:var(--fg-muted);">${esc(curStep)}</div>
+          <div class="progress-log">${liveLogs.slice(-7).map((ln) => `<div class="progress-log-line">• ${esc(ln)}</div>`).join('')}</div>
           <div class="progress-actions">
             <button type="button" class="btn-sm btn-danger" data-stop-web-task="1">⏹ Dừng</button>
             <button type="button" class="btn-sm btn-sky" data-dl-web-task="1">${webDlRequested ? '✅ Đã chọn Tải xuống' : '⬇️ Tải xuống'}</button>
           </div>
         `;
-        pDiv.innerHTML = renderProgressHtml(fileToSend ? `Đang bóc tách tệp ${fileToSend.name} & đối chiếu 100% Fome...` : 'Đang đọc 100% Fome & thực thi tiến trình...');
+        pDiv.innerHTML = renderProgressHtml();
         chatBox.appendChild(pDiv);
         chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -1627,6 +1652,7 @@
           if (stopBtn) {
             stopBtn.onclick = () => {
               abortCtrl.abort();
+              api('stop_web_task', { body: { task_id: clientTaskId } }).catch(() => {});
             };
           }
           if (dlBtn) {
@@ -1639,11 +1665,23 @@
         };
         wireProgressBtns();
 
-        const progTimer = setInterval(() => {
-          pct = Math.min(92, pct + 14);
-          pDiv.innerHTML = renderProgressHtml('Đang thực thi quy tắc Fome & đóng gói kết quả...');
-          wireProgressBtns();
-        }, 1400);
+        let pollingBusy = false;
+        const progTimer = setInterval(async () => {
+          if (pollingBusy) return;
+          pollingBusy = true;
+          try {
+            const st = await api('task_status', { query: 'task_id=' + encodeURIComponent(clientTaskId) });
+            if (typeof st.percent === 'number' && st.percent > pct) pct = st.percent;
+            if (st.step) curStep = st.step;
+            if (Array.isArray(st.logs) && st.logs.length) liveLogs = st.logs;
+            pDiv.innerHTML = renderProgressHtml();
+            wireProgressBtns();
+            chatBox.scrollTop = chatBox.scrollHeight;
+          } catch (_) {
+          } finally {
+            pollingBusy = false;
+          }
+        }, 750);
 
         $('testChatSendBtn').disabled = true;
         try {
@@ -1660,12 +1698,14 @@
             }
             fd.append('message', msg);
             fd.append('draft_fome_b64', draftFomeB64);
+            fd.append('client_task_id', clientTaskId);
             res = await api('chat_upload', { method: 'POST', body: fd, signal: abortCtrl.signal });
           } else {
             res = await api('test_chat', {
               body: {
                 message: msg,
-                draft_fome_b64: draftFomeB64
+                draft_fome_b64: draftFomeB64,
+                client_task_id: clientTaskId
               },
               signal: abortCtrl.signal
             });
@@ -1698,7 +1738,11 @@
             autoName = res.patched_file_name;
           }
 
-          outDiv.innerHTML = `${renderRichBotContent(res.reply)}${extraAttachmentCard}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
+          const finalLogs = Array.isArray(res.task_logs) && res.task_logs.length
+            ? `<details style="margin-top:6px; font-size:0.72rem; color:var(--fg-muted);"><summary style="cursor:pointer;">📋 Xem nhật ký chạy (${res.task_logs.length} bước)</summary><div class="progress-log">${res.task_logs.map((ln) => `<div class="progress-log-line">• ${esc(ln)}</div>`).join('')}</div></details>`
+            : '';
+
+          outDiv.innerHTML = `${renderRichBotContent(res.reply)}${extraAttachmentCard}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>${finalLogs}`;
           chatBox.appendChild(outDiv);
 
           if (autoBlob) {
@@ -1716,7 +1760,8 @@
           if (err && err.name === 'AbortError') {
             pDiv.innerHTML = '⏹ Đã dừng tiến trình theo yêu cầu.';
           } else {
-            pDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>`;
+            const logHtml = liveLogs.length ? `<div class="progress-log">${liveLogs.slice(-7).map((ln) => `<div class="progress-log-line">• ${esc(ln)}</div>`).join('')}</div>` : '';
+            pDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>${logHtml}`;
           }
         } finally {
           $('testChatSendBtn').disabled = false;

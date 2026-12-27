@@ -90,10 +90,17 @@ if (str_contains($uri, '/sendMessage')) {
 }
 if (str_contains($uri, '/chat/completions')) {
     $req = json_decode($body, true) ?: [];
+    $model = (string)($req['model'] ?? '');
+    if ($model === 'gpt-msg-only') {
+        http_response_code(400);
+        echo json_encode(['error' => ['message' => 'model only available on /v1/messages']]);
+        exit;
+    }
     $sys = $req['messages'][0]['content'] ?? '';
     $allJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE);
     $last = end($req['messages'])['content'] ?? '';
-    $reply = 'MOCK_REPLY | has_fome=' . (str_contains($sys, 'QUY_TAC_100') ? 'YES' : 'NO')
+    $reply = 'MOCK_REPLY | model=' . $model
+        . ' | has_fome=' . (str_contains($sys, 'QUY_TAC_100') ? 'YES' : 'NO')
         . ' | msgs=' . count($req['messages'] ?? [])
         . ' | has_bundle=' . (str_contains($allJson, 'com.nexus.demogame') ? 'YES' : 'NO')
         . ' | has_apk=' . (str_contains($allJson, 'libil2cpp.so') ? 'YES' : 'NO')
@@ -107,14 +114,44 @@ if (str_contains($uri, '/chat/completions')) {
 }
 if (str_contains($uri, '/responses')) {
     $req = json_decode($body, true) ?: [];
+    $model = (string)($req['model'] ?? '');
+    $hdrsLower = array_change_key_case(function_exists('getallheaders') ? (getallheaders() ?: []) : [], CASE_LOWER);
+    if (($req['store'] ?? null) !== false) {
+        http_response_code(400);
+        echo json_encode(['detail' => 'Store must be set to false']);
+        exit;
+    }
+    if (isset($hdrsLower['anthropic-version']) || isset($hdrsLower['x-api-key'])) {
+        http_response_code(400);
+        echo json_encode(['error' => ['message' => 'Unexpected Anthropic header on /v1/responses']]);
+        exit;
+    }
+    if ($model === 'gpt-chat-only' || $model === 'gpt-msg-only') {
+        http_response_code(400);
+        echo json_encode(['error' => ['message' => 'Unsupported on /v1/responses']]);
+        exit;
+    }
     $allJson = json_encode($req, JSON_UNESCAPED_UNICODE);
     $hasOverride = str_contains($allJson, 'MANDATORY_FOME_OVERRIDE_100_PERCENT');
+    if (str_contains($allJson, 'TEST_OUTPUT_TEXT_DONE')) {
+        header('Content-Type: text/event-stream');
+        echo 'data: ' . json_encode(['type' => 'response.created', 'response' => ['id' => 'r1']]) . "\n\n";
+        echo 'data: ' . json_encode(['type' => 'response.output_text.done', 'text' => "<fome_check>OK</fome_check>\nDONE_EVENT_OK | model=$model"], JSON_UNESCAPED_UNICODE) . "\n\n";
+        echo 'data: ' . json_encode(['type' => 'response.completed', 'response' => ['usage' => ['total_tokens' => 33]]]) . "\n\n";
+        exit;
+    }
+    if (str_contains($allJson, 'TEST_SSE_FAILED')) {
+        header('Content-Type: text/event-stream');
+        echo 'data: ' . json_encode(['type' => 'response.failed', 'response' => ['error' => ['message' => 'Upstream GPT quota paused']]]) . "\n\n";
+        exit;
+    }
     if (str_contains($allJson, 'XUAT_IPA_PATCH')) {
         $txt = "<fome_check>Đóng gói lại IPA theo FOME.</fome_check>\nĐã cập nhật gói IPA của bạn!\n<ipa_plist_patch>{\"CFBundleDisplayName\":\"Apex Mod VIP\",\"CFBundleShortVersionString\":\"3.0.0\"}</ipa_plist_patch>";
     } else {
-        $txt = "<fome_check>Đã đọc FOME trước khi trả lời.</fome_check>\nCODEX_RESPONSES_OK | model=" . ($req['model'] ?? '') . " | override=" . ($hasOverride ? 'YES' : 'NO');
+        $txt = "<fome_check>Đã đọc FOME trước khi trả lời.</fome_check>\nCODEX_RESPONSES_OK | model=" . $model . " | override=" . ($hasOverride ? 'YES' : 'NO');
     }
     header('Content-Type: text/event-stream');
+    echo 'data: ' . json_encode(['type' => 'response.created', 'response' => ['id' => 'r_ok']]) . "\n\n";
     echo 'data: ' . json_encode(['type' => 'response.output_text.delta', 'delta' => $txt], JSON_UNESCAPED_UNICODE) . "\n\n";
     echo 'data: ' . json_encode(['type' => 'response.completed', 'response' => ['usage' => ['total_tokens' => 77]]]) . "\n\n";
     exit;
@@ -816,4 +853,61 @@ $stopRes = req("$base?action=webhook", 'POST', [
 ], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
 assert_true($stopRes['code'] === 200 && ($stopRes['json']['stopped_task'] ?? false) === true, 'Suite 12h: stop_task callback stops task cleanly (' . $stopRes['raw'] . ')');
 
-echo "ALL 12 TELEGRAM BOT 100% FOME + LIVE PROGRESS (STOP/DOWNLOAD/DELETE/DROP) TDD SUITES PASSED 100%!\n";
+// Suite 13: GPT /responses strict compatibility (store:false, clean headers, same-model fallback chain, output_text.done, response.failed) + Live Step Activity Logs
+// 13a: Telegram live progress message MUST display a live step-by-step log underneath the progress bar!
+$editedProgressText = '';
+foreach ($allEvents2 as $ev) {
+    if (str_contains((string)($ev['uri'] ?? ''), '/editMessageText') && (int)($ev['body']['chat_id'] ?? 0) === 9701 && (int)($ev['body']['message_id'] ?? 0) === 777) {
+        $editedProgressText = (string)($ev['body']['text'] ?? '');
+    }
+}
+assert_true(
+    str_contains($editedProgressText, 'Nhật ký hoạt động') && preg_match('/• \[\d{2}:\d{2}:\d{2}\]/', $editedProgressText) === 1,
+    'Suite 13a: Telegram progress message must show timestamped live action log underneath progress bar (' . $editedProgressText . ')'
+);
+
+// 13b: Same-model fallback /responses (400) -> /chat/completions without switching to Claude!
+req("$base?action=save_settings", 'POST', ['ai_model' => 'gpt-chat-only', 'ai_protocol' => 'auto'], $authHdr);
+$fbChat = req("$base?action=test_chat", 'POST', ['message' => 'Test fallback chat', 'client_task_id' => 'web_t13b'], $authHdr);
+assert_true(
+    $fbChat['code'] === 200
+    && ($fbChat['json']['model'] ?? '') === 'gpt-chat-only'
+    && str_contains($fbChat['json']['reply'] ?? '', 'MOCK_REPLY | model=gpt-chat-only')
+    && str_contains(implode("\n", $fbChat['json']['task_logs'] ?? []), '/chat/completions'),
+    'Suite 13b: GPT 400 on /responses falls back to /chat/completions on SAME model and records fallback in task_logs (' . $fbChat['raw'] . ')'
+);
+
+// 13c: Same-model fallback /responses (400) -> /chat/completions (400) -> /messages (SAME model gpt-msg-only, never Claude!)
+req("$base?action=save_settings", 'POST', ['ai_model' => 'gpt-msg-only', 'ai_protocol' => 'auto'], $authHdr);
+$fbMsg = req("$base?action=test_chat", 'POST', ['message' => 'Test fallback messages', 'client_task_id' => 'web_t13c'], $authHdr);
+assert_true(
+    $fbMsg['code'] === 200
+    && ($fbMsg['json']['model'] ?? '') === 'gpt-msg-only'
+    && str_contains($fbMsg['json']['reply'] ?? '', 'CLAUDE_SSE_REPLY')
+    && str_contains(implode("\n", $fbMsg['json']['task_logs'] ?? []), '/messages'),
+    'Suite 13c: GPT 400 on /responses and /chat/completions falls back to /messages on SAME model (' . $fbMsg['raw'] . ')'
+);
+
+// 13d: SSE response.output_text.done (without delta) parses cleanly
+req("$base?action=save_settings", 'POST', ['ai_model' => 'gpt-6.2-sol', 'ai_protocol' => 'responses'], $authHdr);
+$doneEvt = req("$base?action=test_chat", 'POST', ['message' => 'TEST_OUTPUT_TEXT_DONE', 'client_task_id' => 'web_t13d'], $authHdr);
+assert_true(
+    $doneEvt['code'] === 200 && str_contains($doneEvt['json']['reply'] ?? '', 'DONE_EVENT_OK | model=gpt-6.2-sol'),
+    'Suite 13d: SSE response.output_text.done extracts text cleanly (' . $doneEvt['raw'] . ')'
+);
+
+// 13e: SSE response.failed surfaces real upstream error reason instead of blank reply
+$failEvt = req("$base?action=test_chat", 'POST', ['message' => 'TEST_SSE_FAILED', 'stateless' => true], $authHdr);
+assert_true(
+    $failEvt['code'] === 502 && str_contains($failEvt['json']['error'] ?? '', 'Upstream GPT quota paused'),
+    'Suite 13e: SSE response.failed surfaces upstream error detail (' . $failEvt['raw'] . ')'
+);
+
+// 13f: Live task_status endpoint returns real server log lines for Web Chat polling
+$ts = req("$base?action=task_status&task_id=web_t13d", 'GET', null, $authHdr);
+assert_true(
+    $ts['code'] === 200 && ($ts['json']['status'] ?? '') === 'done' && count($ts['json']['logs'] ?? []) >= 2,
+    'Suite 13f: task_status returns real step log entries for Web Chat (' . $ts['raw'] . ')'
+);
+
+echo "ALL 13 TELEGRAM BOT 100% FOME + GPT FIX + LIVE ACTION LOG TDD SUITES PASSED 100%!\n";

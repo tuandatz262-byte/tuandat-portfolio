@@ -61,11 +61,14 @@ if "data-copy-code" not in html or "data-dl-code" not in html:
 if "data-stop-web-task" not in html or "data-dl-web-task" not in html:
     fail("Web chat live progress bubble must include [Dừng] (data-stop-web-task) and [Tải xuống] (data-dl-web-task) buttons")
 
+if "progress-log" not in html or "task_status" not in html or "client_task_id" not in html:
+    fail("Web chat live progress bubble must poll task_status with client_task_id and display .progress-log step logs")
+
 # 3. Required API actions wired in frontend JS
 for action in (
     "status", "login", "dashboard", "save_fome", "upload_fome", "download_fome",
     "sync_webhook", "test_chat", "chat_upload", "new_session", "sessions",
-    "session_messages", "adjust_tokens", "save_settings", "ai_info",
+    "session_messages", "adjust_tokens", "save_settings", "ai_info", "task_status",
 ):
     if action not in html:
         fail(f"Missing frontend wiring for api.php?action={action}")

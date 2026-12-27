@@ -153,6 +153,10 @@ function open_db(string $storageDir, array $env): PDO {
 
     ensure_column($pdo, 'chat_messages', 'session_id', 'INTEGER NOT NULL DEFAULT 0');
     ensure_column($pdo, 'session_files', 'local_blob_path', "TEXT NOT NULL DEFAULT ''");
+    ensure_column($pdo, 'bot_tasks', 'progress_log', "TEXT NOT NULL DEFAULT ''");
+    ensure_column($pdo, 'bot_tasks', 'progress_pct', 'INTEGER NOT NULL DEFAULT 15');
+    ensure_column($pdo, 'bot_tasks', 'step_text', "TEXT NOT NULL DEFAULT ''");
+    ensure_column($pdo, 'bot_tasks', 'client_task_id', "TEXT NOT NULL DEFAULT ''");
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_chat_messages_sess ON chat_messages(session_id, id);');
 
     $uploadsDir = $storageDir . '/uploads';
@@ -896,11 +900,18 @@ function strip_fome_check_block(string $text): string {
 
 function parse_ai_response_body(string $raw, bool $isAnthropic): array {
     $trimmed = trim($raw);
-    if ($trimmed === '') return ['text' => '', 'tokens' => 0];
+    if ($trimmed === '') return ['text' => '', 'tokens' => 0, 'error' => ''];
 
     if (str_starts_with($trimmed, '{')) {
         $json = json_decode($trimmed, true);
         if (is_array($json)) {
+            if (!empty($json['error'])) {
+                $errVal = is_array($json['error']) ? (string)($json['error']['message'] ?? json_encode($json['error'], JSON_UNESCAPED_UNICODE)) : (string)$json['error'];
+                return ['text' => '', 'tokens' => 0, 'error' => $errVal];
+            }
+            if (!empty($json['detail']) && is_string($json['detail']) && empty($json['choices']) && empty($json['output']) && empty($json['content'])) {
+                return ['text' => '', 'tokens' => 0, 'error' => $json['detail']];
+            }
             $usedTokens = (int)($json['usage']['total_tokens'] ?? (($json['usage']['input_tokens'] ?? 0) + ($json['usage']['output_tokens'] ?? 0)));
             if ($isAnthropic && !empty($json['content']) && is_array($json['content'])) {
                 $parts = [];
@@ -909,11 +920,11 @@ function parse_ai_response_body(string $raw, bool $isAnthropic): array {
                         $parts[] = (string)$blk['text'];
                     }
                 }
-                if ($parts) return ['text' => strip_fome_check_block(implode('', $parts)), 'tokens' => $usedTokens];
+                if ($parts) return ['text' => strip_fome_check_block(implode('', $parts)), 'tokens' => $usedTokens, 'error' => ''];
             }
             $choiceContent = $json['choices'][0]['message']['content'] ?? null;
-            if (is_string($choiceContent)) return ['text' => strip_fome_check_block($choiceContent), 'tokens' => $usedTokens];
-            if (isset($json['output_text']) && is_string($json['output_text'])) return ['text' => strip_fome_check_block($json['output_text']), 'tokens' => $usedTokens];
+            if (is_string($choiceContent)) return ['text' => strip_fome_check_block($choiceContent), 'tokens' => $usedTokens, 'error' => ''];
+            if (isset($json['output_text']) && is_string($json['output_text'])) return ['text' => strip_fome_check_block($json['output_text']), 'tokens' => $usedTokens, 'error' => ''];
             if (!empty($json['output']) && is_array($json['output'])) {
                 $outParts = [];
                 foreach ($json['output'] as $item) {
@@ -921,13 +932,15 @@ function parse_ai_response_body(string $raw, bool $isAnthropic): array {
                         if (isset($c['text']) && is_string($c['text'])) $outParts[] = $c['text'];
                     }
                 }
-                if ($outParts) return ['text' => strip_fome_check_block(implode('', $outParts)), 'tokens' => $usedTokens];
+                if ($outParts) return ['text' => strip_fome_check_block(implode('', $outParts)), 'tokens' => $usedTokens, 'error' => ''];
             }
         }
     }
 
     $chunks = [];
     $completedText = '';
+    $completedParts = [];
+    $sseError = '';
     $tokens = 0;
     foreach (explode("\n", $raw) as $line) {
         $line = trim($line);
@@ -941,32 +954,57 @@ function parse_ai_response_body(string $raw, bool $isAnthropic): array {
             $chunks[] = (string)$ev['delta']['text'];
         } elseif (isset($ev['choices'][0]['delta']['content']) && is_string($ev['choices'][0]['delta']['content'])) {
             $chunks[] = $ev['choices'][0]['delta']['content'];
-        } elseif ($evType === 'response.output_text.delta' && isset($ev['delta'])) {
-            $chunks[] = (string)$ev['delta'];
+        } elseif ($evType === 'response.output_text.delta' && isset($ev['delta']) && is_string($ev['delta'])) {
+            $chunks[] = $ev['delta'];
+        } elseif ($evType === 'response.output_text.done' && isset($ev['text']) && is_string($ev['text'])) {
+            $completedText = $ev['text'];
+        } elseif ($evType === 'response.content_part.done' && isset($ev['part']['text']) && is_string($ev['part']['text'])) {
+            $completedParts[] = $ev['part']['text'];
+        } elseif ($evType === 'response.output_item.done' && !empty($ev['item']['content']) && is_array($ev['item']['content'])) {
+            foreach ($ev['item']['content'] as $c) {
+                if (isset($c['text']) && is_string($c['text'])) $completedParts[] = $c['text'];
+            }
+        } elseif ($evType === 'error') {
+            $sseError = is_array($ev['error'] ?? null)
+                ? (string)($ev['error']['message'] ?? json_encode($ev['error'], JSON_UNESCAPED_UNICODE))
+                : (string)($ev['message'] ?? $ev['error'] ?? 'SSE error');
+        } elseif ($evType === 'response.failed') {
+            $sseError = (string)($ev['response']['error']['message'] ?? $ev['response']['status_details']['error']['message'] ?? 'response.failed');
         } elseif ($evType === 'response.completed' && !empty($ev['response'])) {
             $resp = $ev['response'];
             if (!empty($resp['usage']['total_tokens'])) {
                 $tokens = max($tokens, (int)$resp['usage']['total_tokens']);
             }
-            if (!$chunks && !empty($resp['output']) && is_array($resp['output'])) {
-                $tmp = [];
-                foreach ($resp['output'] as $item) {
-                    foreach (($item['content'] ?? []) as $c) {
-                        if (isset($c['text']) && is_string($c['text'])) $tmp[] = $c['text'];
+            if (!$chunks && $completedText === '' && !$completedParts) {
+                if (!empty($resp['output_text']) && is_string($resp['output_text'])) {
+                    $completedText = $resp['output_text'];
+                } elseif (!empty($resp['output']) && is_array($resp['output'])) {
+                    $tmp = [];
+                    foreach ($resp['output'] as $item) {
+                        foreach (($item['content'] ?? []) as $c) {
+                            if (isset($c['text']) && is_string($c['text'])) $tmp[] = $c['text'];
+                        }
                     }
+                    $completedText = implode('', $tmp);
                 }
-                $completedText = implode('', $tmp);
             }
         }
         if (!empty($ev['usage'])) {
             $tokens = max($tokens, (int)($ev['usage']['total_tokens'] ?? (($ev['usage']['input_tokens'] ?? 0) + ($ev['usage']['output_tokens'] ?? 0))));
         }
     }
-    $joined = $chunks ? implode('', $chunks) : $completedText;
-    return ['text' => strip_fome_check_block($joined), 'tokens' => $tokens];
+    $joined = $chunks ? implode('', $chunks) : ($completedText !== '' ? $completedText : implode('', $completedParts));
+    return ['text' => strip_fome_check_block($joined), 'tokens' => $tokens, 'error' => $sseError];
 }
 
-function execute_ai_http_post(string $endpoint, string $apiKey, array $payload, int $timeoutSec, ?callable $onStreamProgress = null): array {
+function sanitize_ai_error(string $err): string {
+    $clean = preg_replace('/sk-[A-Za-z0-9_-]{8,}/', 'sk-***', $err) ?? $err;
+    $clean = preg_replace('/\b\d{8,12}:AA[A-Za-z0-9_-]{10,}\b/', '***', $clean) ?? $clean;
+    $clean = trim(preg_replace('/\s+/', ' ', $clean) ?? $clean);
+    return mb_substr($clean, 0, 260);
+}
+
+function execute_ai_http_post(string $endpoint, string $apiKey, array $payload, int $timeoutSec, ?callable $onStreamProgress = null, bool $isAnthropic = false, ?callable $onLog = null): array {
     $maxAttempts = 3;
     $raw = '';
     $err = '';
@@ -974,22 +1012,32 @@ function execute_ai_http_post(string $endpoint, string $apiKey, array $payload, 
     $abortedByStop = false;
     $t0 = microtime(true);
 
+    $headers = $isAnthropic
+        ? [
+            'Authorization: Bearer ' . $apiKey,
+            'x-api-key: ' . $apiKey,
+            'anthropic-version: 2023-06-01',
+            'Content-Type: application/json',
+            'Accept: text/event-stream, application/json',
+            'User-Agent: TelegramBotStudio/2.4',
+        ]
+        : [
+            'Authorization: Bearer ' . $apiKey,
+            'Content-Type: application/json',
+            'Accept: text/event-stream, application/json',
+            'User-Agent: TelegramBotStudio/2.4',
+        ];
+
     for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
         $raw = '';
         $abortedByStop = false;
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $apiKey,
-                'x-api-key: ' . $apiKey,
-                'anthropic-version: 2023-06-01',
-                'Content-Type: application/json',
-                'User-Agent: TelegramBotStudio/2.3',
-            ],
+            CURLOPT_HTTPHEADER     => $headers,
             CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE),
             CURLOPT_TIMEOUT        => $timeoutSec,
-            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_WRITEFUNCTION  => function ($ch, string $chunk) use (&$raw, &$abortedByStop, $onStreamProgress): int {
                 $raw .= $chunk;
                 if ($onStreamProgress !== null) {
@@ -1018,7 +1066,9 @@ function execute_ai_http_post(string $endpoint, string $apiKey, array $payload, 
         }
 
         if ($code === 429 && $attempt < $maxAttempts) {
-            usleep($attempt === 1 ? 1800000 : 3000000);
+            $waitSec = $attempt === 1 ? 1.8 : 3.0;
+            if ($onLog !== null) $onLog("⏳ Chạm giới hạn 429 (max 4 luồng) · thử lại lần " . ($attempt + 1) . "...");
+            usleep((int)($waitSec * 1000000));
             continue;
         }
         break;
@@ -1033,15 +1083,8 @@ function execute_ai_http_post(string $endpoint, string $apiKey, array $payload, 
     ];
 }
 
-function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, string $systemPrompt, string $activeFome, array $sessionFiles, array $history, string $userText, ?array $imagePayload = null, string $protocol = 'auto', int $timeoutSec = 38, ?callable $onStreamProgress = null): array {
-    $isClaude = str_starts_with($model, 'claude-') || $protocol === 'messages';
-    $enforcedUserText = wrap_user_message_with_mandatory_fome(
-        $userText !== '' ? $userText : 'Hãy xem ảnh này và thực hiện đúng 100% theo FOME.',
-        $activeFome,
-        $sessionFiles
-    );
-
-    if ($isClaude) {
+function invoke_single_ai_protocol(string $baseUrl, string $apiKey, string $model, string $systemPrompt, string $enforcedUserText, array $history, ?array $imagePayload, string $targetProto, int $timeoutSec, ?callable $onStreamProgress, ?callable $onLog): array {
+    if ($targetProto === 'messages') {
         $msgs = [];
         foreach ($history as $h) {
             $role = ($h['role'] === 'assistant') ? 'assistant' : 'user';
@@ -1054,31 +1097,25 @@ function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, 
         if ($msgs && $msgs[count($msgs) - 1]['role'] === 'user') {
             $msgs[] = ['role' => 'assistant', 'content' => 'Đã ghi nhận.'];
         }
-        if ($imagePayload !== null) {
-            $userContent = [
-                [
-                    'type'   => 'image',
-                    'source' => [
-                        'type'       => 'base64',
-                        'media_type' => $imagePayload['mime'],
-                        'data'       => $imagePayload['b64'],
-                    ],
-                ],
+        $userContent = $imagePayload !== null
+            ? [
+                ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $imagePayload['mime'], 'data' => $imagePayload['b64']]],
                 ['type' => 'text', 'text' => $enforcedUserText],
-            ];
-        } else {
-            $userContent = $enforcedUserText;
-        }
+            ]
+            : $enforcedUserText;
         $msgs[] = ['role' => 'user', 'content' => $userContent];
-
         $payload = [
             'model'      => $model,
             'max_tokens' => 4096,
             'system'     => [['type' => 'text', 'text' => $systemPrompt]],
             'messages'   => $msgs,
         ];
-        $http = execute_ai_http_post($baseUrl . '/messages', $apiKey, $payload, $timeoutSec, $onStreamProgress);
-    } elseif ($protocol === 'responses' || ($protocol === 'auto' && str_contains($baseUrl, 'fosta.app'))) {
+        if ($onLog !== null) $onLog("🚀 Gọi {$model} qua /messages...");
+        $http = execute_ai_http_post($baseUrl . '/messages', $apiKey, $payload, $timeoutSec, $onStreamProgress, true, $onLog);
+        return ['http' => $http, 'is_anthropic' => true, 'endpoint' => '/messages'];
+    }
+
+    if ($targetProto === 'responses') {
         $inputItems = [];
         foreach ($history as $h) {
             $inputItems[] = [
@@ -1086,74 +1123,134 @@ function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, 
                 'content' => (string)$h['content'],
             ];
         }
-        if ($imagePayload !== null) {
-            $inputItems[] = [
+        $inputItems[] = $imagePayload !== null
+            ? [
                 'role'    => 'user',
                 'content' => [
                     ['type' => 'input_text', 'text' => $enforcedUserText],
                     ['type' => 'input_image', 'image_url' => 'data:' . $imagePayload['mime'] . ';base64,' . $imagePayload['b64']],
                 ],
-            ];
-        } else {
-            $inputItems[] = ['role' => 'user', 'content' => $enforcedUserText];
-        }
+            ]
+            : ['role' => 'user', 'content' => $enforcedUserText];
+
         $respPayload = [
             'model'        => $model,
             'stream'       => true,
+            'store'        => false,
             'instructions' => $systemPrompt,
             'input'        => $inputItems,
         ];
-        $http = execute_ai_http_post($baseUrl . '/responses', $apiKey, $respPayload, $timeoutSec, $onStreamProgress);
+        if ($onLog !== null) $onLog("🚀 Gọi {$model} qua /responses (store:false, SSE)...");
+        $http = execute_ai_http_post($baseUrl . '/responses', $apiKey, $respPayload, $timeoutSec, $onStreamProgress, false, $onLog);
 
-        if ($http['code'] === 404) {
-            return invoke_single_ai_model($baseUrl, $apiKey, $model, $systemPrompt, $activeFome, $sessionFiles, $history, $userText, $imagePayload, 'chat', $timeoutSec, $onStreamProgress);
+        // Retry once without `store` if a non-Codex OpenAI relay rejects the field explicitly
+        if (empty($http['stopped']) && in_array($http['code'], [400, 422], true) && stripos((string)$http['raw'], 'store') !== false && stripos((string)$http['raw'], 'must be set to false') === false) {
+            unset($respPayload['store']);
+            if ($onLog !== null) $onLog("↪ Cổng /responses không nhận field store → thử lại không kèm store...");
+            $http = execute_ai_http_post($baseUrl . '/responses', $apiKey, $respPayload, $timeoutSec, $onStreamProgress, false, $onLog);
         }
-    } else {
-        $msgs = [['role' => 'system', 'content' => $systemPrompt]];
-        foreach ($history as $h) {
-            $msgs[] = [
-                'role'    => ($h['role'] === 'assistant') ? 'assistant' : 'user',
-                'content' => (string)$h['content'],
-            ];
-        }
-        if ($imagePayload !== null) {
-            $userContent = [
-                ['type' => 'text', 'text' => $enforcedUserText],
-                ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $imagePayload['mime'] . ';base64,' . $imagePayload['b64']]],
-            ];
-        } else {
-            $userContent = $enforcedUserText;
-        }
-        $msgs[] = ['role' => 'user', 'content' => $userContent];
+        return ['http' => $http, 'is_anthropic' => false, 'endpoint' => '/responses'];
+    }
 
-        $payload = [
-            'model'    => $model,
-            'messages' => $msgs,
+    // OpenAI /chat/completions
+    $msgs = [['role' => 'system', 'content' => $systemPrompt]];
+    foreach ($history as $h) {
+        $msgs[] = [
+            'role'    => ($h['role'] === 'assistant') ? 'assistant' : 'user',
+            'content' => (string)$h['content'],
         ];
-        $http = execute_ai_http_post($baseUrl . '/chat/completions', $apiKey, $payload, $timeoutSec, $onStreamProgress);
+    }
+    $userContent = $imagePayload !== null
+        ? [
+            ['type' => 'text', 'text' => $enforcedUserText],
+            ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $imagePayload['mime'] . ';base64,' . $imagePayload['b64']]],
+        ]
+        : $enforcedUserText;
+    $msgs[] = ['role' => 'user', 'content' => $userContent];
+    $payload = [
+        'model'    => $model,
+        'stream'   => true,
+        'messages' => $msgs,
+    ];
+    if ($onLog !== null) $onLog("🚀 Gọi {$model} qua /chat/completions...");
+    $http = execute_ai_http_post($baseUrl . '/chat/completions', $apiKey, $payload, $timeoutSec, $onStreamProgress, false, $onLog);
+    return ['http' => $http, 'is_anthropic' => false, 'endpoint' => '/chat/completions'];
+}
+
+function invoke_single_ai_model(string $baseUrl, string $apiKey, string $model, string $systemPrompt, string $activeFome, array $sessionFiles, array $history, string $userText, ?array $imagePayload = null, string $protocol = 'auto', int $timeoutSec = 65, ?callable $onStreamProgress = null, ?callable $onLog = null): array {
+    $isClaude = str_starts_with($model, 'claude-');
+    $enforcedUserText = wrap_user_message_with_mandatory_fome(
+        $userText !== '' ? $userText : 'Hãy xem ảnh này và thực hiện đúng 100% theo FOME.',
+        $activeFome,
+        $sessionFiles
+    );
+
+    if ($protocol === 'messages') {
+        $chain = ['messages'];
+    } elseif ($protocol === 'responses') {
+        $chain = ['responses'];
+    } elseif ($protocol === 'chat') {
+        $chain = ['chat'];
+    } elseif ($isClaude) {
+        $chain = ['messages'];
+    } elseif (str_contains($baseUrl, 'fosta.app')) {
+        $chain = ['responses', 'chat', 'messages'];
+    } else {
+        $chain = ['chat', 'responses', 'messages'];
     }
 
-    if (!empty($http['stopped'])) {
-        return ['ok' => false, 'stopped' => true, 'error' => 'Đã dừng tiến trình theo yêu cầu.', 'latency_ms' => $http['latency_ms'], 'model' => $model, 'tokens' => 0];
+    $totalMs = 0;
+    $lastErr = '';
+    foreach ($chain as $idx => $proto) {
+        $attempt = invoke_single_ai_protocol($baseUrl, $apiKey, $model, $systemPrompt, $enforcedUserText, $history, $imagePayload, $proto, $timeoutSec, $onStreamProgress, $onLog);
+        $http = $attempt['http'];
+        $totalMs += (int)$http['latency_ms'];
+
+        if (!empty($http['stopped'])) {
+            return ['ok' => false, 'stopped' => true, 'error' => 'Đã dừng tiến trình theo yêu cầu.', 'latency_ms' => $totalMs, 'model' => $model, 'tokens' => 0];
+        }
+
+        $raw = (string)$http['raw'];
+        $code = (int)$http['code'];
+        $endpoint = $attempt['endpoint'];
+
+        if ($code >= 200 && $code < 300 && $raw !== '') {
+            $parsed = parse_ai_response_body($raw, $attempt['is_anthropic']);
+            if ($parsed['text'] !== '') {
+                $estTokens = $parsed['tokens'] > 0
+                    ? $parsed['tokens']
+                    : (int)ceil((mb_strlen($systemPrompt) + mb_strlen($userText) + mb_strlen($parsed['text'])) / 3.5);
+                if ($onLog !== null) $onLog("✅ Đã nhận xong phản hồi từ {$model} ({$endpoint} · {$totalMs}ms)");
+                return ['ok' => true, 'reply' => $parsed['text'], 'latency_ms' => $totalMs, 'model' => $model, 'tokens' => $estTokens];
+            }
+            $lastErr = $parsed['error'] !== ''
+                ? "SSE Error ($model @ $endpoint): " . sanitize_ai_error($parsed['error'])
+                : "Phản hồi rỗng từ $model @ $endpoint";
+        } else {
+            $detail = $raw !== '' ? sanitize_ai_error($raw) : sanitize_ai_error((string)$http['err']);
+            $lastErr = "HTTP $code ($model @ $endpoint): $detail";
+        }
+
+        // Never retry across protocols on auth failure or rate limit exhaustion
+        if ($code === 401 || $code === 429) {
+            break;
+        }
+        // Surface explicit SSE failure when user pinned a single protocol
+        $hasNext = isset($chain[$idx + 1]);
+        if ($hasNext) {
+            $nextEp = match ($chain[$idx + 1]) {
+                'responses' => '/responses',
+                'messages'  => '/messages',
+                default     => '/chat/completions',
+            };
+            if ($onLog !== null) {
+                $onLog("↪ {$endpoint} lỗi ({$lastErr}) → tự chuyển {$nextEp} ({$model})...");
+            }
+        }
     }
 
-    $raw  = $http['raw'];
-    $code = $http['code'];
-    $ms   = $http['latency_ms'];
-
-    if (!is_string($raw) || $code < 200 || $code >= 300) {
-        $errDetail = is_string($raw) && $raw !== '' ? mb_substr($raw, 0, 260) : $http['err'];
-        return ['ok' => false, 'error' => "HTTP $code ($model): $errDetail", 'latency_ms' => $ms, 'model' => $model, 'tokens' => 0];
-    }
-
-    $parsed = parse_ai_response_body($raw, $isClaude);
-    if ($parsed['text'] === '') {
-        return ['ok' => false, 'error' => "Phản hồi rỗng từ model $model", 'latency_ms' => $ms, 'model' => $model, 'tokens' => 0];
-    }
-    $estTokens = $parsed['tokens'] > 0
-        ? $parsed['tokens']
-        : (int)ceil((mb_strlen($systemPrompt) + mb_strlen($userText) + mb_strlen($parsed['text'])) / 3.5);
-    return ['ok' => true, 'reply' => $parsed['text'], 'latency_ms' => $ms, 'model' => $model, 'tokens' => $estTokens];
+    if ($onLog !== null) $onLog("❌ Thất bại: " . sanitize_ai_error($lastErr));
+    return ['ok' => false, 'error' => $lastErr !== '' ? $lastErr : "Không nhận được phản hồi từ $model", 'latency_ms' => $totalMs, 'model' => $model, 'tokens' => 0];
 }
 
 function append_session_message(PDO $pdo, string $chatId, int $sessionId, string $role, string $content): void {
@@ -1165,7 +1262,7 @@ function append_session_message(PDO $pdo, string $chatId, int $sessionId, string
     $upd->execute([':t' => $now, ':s' => $sessionId]);
 }
 
-function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string $overrideFome = null, ?array $imagePayload = null, bool $persistMemory = true, ?int $explicitSessionId = null, ?callable $onStreamProgress = null): array {
+function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string $overrideFome = null, ?array $imagePayload = null, bool $persistMemory = true, ?int $explicitSessionId = null, ?callable $onStreamProgress = null, ?callable $onLog = null): array {
     $sess = $explicitSessionId !== null
         ? ['id' => $explicitSessionId]
         : get_or_create_active_session($pdo, $chatId);
@@ -1177,6 +1274,12 @@ function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string
 
     $activeFome = $overrideFome !== null ? $overrideFome : get_setting($pdo, 'fome', '');
     $systemPrompt = build_strict_system_prompt($activeFome, $sessionFiles);
+
+    if ($onLog !== null) {
+        $fomeLen = mb_strlen(trim($activeFome));
+        $fileCnt = count($sessionFiles);
+        $onLog("✅ Đã đọc 100% Fome ({$fomeLen} ký tự)" . ($fileCnt > 0 ? " & {$fileCnt} tệp đính kèm" : ''));
+    }
 
     $baseUrl  = rtrim(get_setting($pdo, 'ai_base_url', 'https://codex.fosta.app/v1'), '/');
     $apiKey   = get_setting($pdo, 'ai_api_key', '');
@@ -1196,7 +1299,8 @@ function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string
         $history = array_reverse($st->fetchAll());
     }
 
-    $res = invoke_single_ai_model($baseUrl, $apiKey, $model, $systemPrompt, $activeFome, $sessionFiles, $history, $userText, $imagePayload, $protocol, 40, $onStreamProgress);
+    $timeoutSec = (($_GET['action'] ?? '') === 'webhook') ? 70 : 55;
+    $res = invoke_single_ai_model($baseUrl, $apiKey, $model, $systemPrompt, $activeFome, $sessionFiles, $history, $userText, $imagePayload, $protocol, $timeoutSec, $onStreamProgress, $onLog);
 
     if ($res['ok'] && $persistMemory) {
         append_session_message($pdo, $chatId, $sessionId, 'user', $userText !== '' ? $userText : '[Hình ảnh]');
@@ -1214,7 +1318,7 @@ function generate_fome_reply(PDO $pdo, string $chatId, string $userText, ?string
     return $res;
 }
 
-function handle_uploaded_file_in_session(PDO $pdo, string $chatId, int $sessionId, array $inspected, string $caption = '', ?string $draftFome = null, string $localBlobPath = '', ?callable $onStreamProgress = null): array {
+function handle_uploaded_file_in_session(PDO $pdo, string $chatId, int $sessionId, array $inspected, string $caption = '', ?string $draftFome = null, string $localBlobPath = '', ?callable $onStreamProgress = null, ?callable $onLog = null): array {
     $now = gmdate('Y-m-d\TH:i:s\Z');
     $ins = $pdo->prepare('INSERT INTO session_files(chat_id, session_id, file_name, file_ext, file_size, mime_type, summary_text, local_blob_path, created_at) VALUES(:c, :s, :fn, :fe, :fs, :mm, :sm, :lb, :t)');
     $ins->execute([
@@ -1269,7 +1373,7 @@ function handle_uploaded_file_in_session(PDO $pdo, string $chatId, int $sessionI
         ? "[Người dùng vừa tải lên tệp \"{$inspected['file_name']}\" kèm yêu cầu]: {$cleanCaption}"
         : "[Người dùng vừa tải lên tệp \"{$inspected['file_name']}\" đúng như yêu cầu đã nói từ trước ở tin nhắn trên. Hãy thực hiện ngay yêu cầu đó trên tệp này theo đúng 100% FOME.]";
 
-    $ai = generate_fome_reply($pdo, $chatId, $promptForAi, $draftFome, null, true, $sessionId, $onStreamProgress);
+    $ai = generate_fome_reply($pdo, $chatId, $promptForAi, $draftFome, null, true, $sessionId, $onStreamProgress, $onLog);
     $ai['asked_intent'] = false;
     $ai['file'] = $inspected;
     return $ai;
@@ -1561,24 +1665,109 @@ function progress_task_markup(int $taskId, bool $dlRequested = false): array {
     ];
 }
 
-function render_progress_text(string $stepText, int $percent, bool $dlRequested = false): string {
+function vietnam_hms(): string {
+    return gmdate('H:i:s', time() + 7 * 3600);
+}
+
+function decode_task_logs(string $raw): array {
+    $lines = [];
+    foreach (explode("\n", $raw) as $ln) {
+        $t = trim($ln);
+        if ($t !== '') $lines[] = $t;
+    }
+    return $lines;
+}
+
+function append_task_log(PDO $pdo, int $taskId, string $line, int $percent = -1, string $stepText = ''): array {
+    $clean = trim(preg_replace('/\s+/', ' ', $line) ?? $line);
+    if ($clean === '') return [];
+    $entry = '[' . vietnam_hms() . '] ' . mb_substr($clean, 0, 180);
+    if ($taskId <= 0) return [$entry];
+
+    $row = get_bot_task_row($pdo, $taskId);
+    $logs = $row !== null ? decode_task_logs((string)($row['progress_log'] ?? '')) : [];
+    $lastBody = $logs ? (string)preg_replace('/^\[\d{2}:\d{2}:\d{2}\]\s*/', '', end($logs)) : '';
+    if ($lastBody !== mb_substr($clean, 0, 180)) {
+        $logs[] = $entry;
+    }
+    if (count($logs) > 8) {
+        $logs = array_slice($logs, -8);
+    }
+
+    $newPct = $percent >= 0 ? max(5, min(99, $percent)) : (int)($row['progress_pct'] ?? 15);
+    $newStep = $stepText !== '' ? $stepText : ($clean !== '' ? $clean : (string)($row['step_text'] ?? ''));
+    $pdo->prepare('UPDATE bot_tasks SET progress_log = :lg, progress_pct = :pct, step_text = :st, updated_at = :t WHERE id = :id')
+        ->execute([
+            ':lg'  => implode("\n", $logs),
+            ':pct' => $newPct,
+            ':st'  => $newStep,
+            ':t'   => time(),
+            ':id'  => $taskId,
+        ]);
+    return $logs;
+}
+
+function detect_stream_milestone(string $rawSoFar, array &$seenFlags): ?array {
+    $tail = mb_strlen($rawSoFar) > 4000 ? substr($rawSoFar, -4000) : $rawSoFar;
+    $norm = str_replace(['\\u003c', '\\u003e'], ['<', '>'], $tail);
+
+    if (empty($seenFlags['ipa']) && str_contains($norm, '<ipa_plist_patch>')) {
+        $seenFlags['ipa'] = true;
+        return [86, '📦 Đang tạo cấu trúc đóng gói lại IPA...'];
+    }
+    if (empty($seenFlags['code']) && str_contains($norm, '```')) {
+        $seenFlags['code'] = true;
+        return [78, '💻 Đang viết mã nguồn...'];
+    }
+    if (empty($seenFlags['fome_done']) && str_contains($norm, '</fome_check>')) {
+        $seenFlags['fome_done'] = true;
+        return [68, '✍️ Đã đối chiếu Fome · Đang xuất câu trả lời...'];
+    }
+    if (empty($seenFlags['fome_start']) && str_contains($norm, '<fome_check>')) {
+        $seenFlags['fome_start'] = true;
+        return [58, '✅ AI đang kiểm tra & đối chiếu 100% Fome...'];
+    }
+    if (empty($seenFlags['reasoning']) && (str_contains($norm, 'reasoning_summary') || str_contains($norm, 'reasoning_text') || str_contains($norm, '"type":"thinking"'))) {
+        $seenFlags['reasoning'] = true;
+        return [48, '🧠 Model đang suy luận & phân tích logic...'];
+    }
+    if (empty($seenFlags['created']) && (str_contains($norm, 'response.created') || str_contains($norm, 'message_start') || str_contains($norm, 'chat.completion.chunk') || str_contains($norm, 'output_text.delta'))) {
+        $seenFlags['created'] = true;
+        return [36, '📡 Đã kết nối & nhận luồng dữ liệu từ AI'];
+    }
+    return null;
+}
+
+function render_progress_text(string $stepText, int $percent, bool $dlRequested = false, array $logLines = []): string {
     $pct = max(5, min(99, $percent));
     $filled = max(1, min(10, (int)round($pct / 10)));
     $bar = str_repeat('▓', $filled) . str_repeat('░', 10 - $filled);
     $dlLine = $dlRequested ? "\n📦 Chế độ: Sẽ đóng gói & gửi File tải xuống ngay khi xong" : '';
-    return "⚡ Tiến trình đang hoạt động ({$pct}%)\n[{$bar}]\n🔄 {$stepText}{$dlLine}";
+    $logBlock = '';
+    if ($logLines) {
+        $bullets = array_map(fn($ln) => '• ' . $ln, array_slice($logLines, -7));
+        $logBlock = "\n\n📋 Nhật ký hoạt động:\n" . implode("\n", $bullets);
+    }
+    return "⚡ Tiến trình đang hoạt động ({$pct}%)\n[{$bar}]\n🔄 {$stepText}{$dlLine}{$logBlock}";
 }
 
-function start_telegram_progress_task(PDO $pdo, array $env, $chatId, int $sessionId, ?int $replyToId = null): array {
+function start_telegram_progress_task(PDO $pdo, array $env, $chatId, int $sessionId, ?int $replyToId = null, string $initLog = 'Khởi tạo tác vụ & kiểm tra 100% Fome'): array {
     $now = time();
     $pdo->exec('DELETE FROM bot_tasks WHERE created_at < ' . ($now - 86400));
-    $ins = $pdo->prepare("INSERT INTO bot_tasks(chat_id, session_id, progress_msg_id, status, download_requested, result_text, created_at, updated_at) VALUES(:c, :s, 0, 'running', 0, '', :t, :t)");
-    $ins->execute([':c' => (string)$chatId, ':s' => $sessionId, ':t' => $now]);
+    $firstLine = '[' . vietnam_hms() . '] ' . $initLog;
+    $ins = $pdo->prepare("INSERT INTO bot_tasks(chat_id, session_id, progress_msg_id, status, download_requested, result_text, progress_log, progress_pct, step_text, created_at, updated_at) VALUES(:c, :s, 0, 'running', 0, '', :lg, 15, :st, :t, :t)");
+    $ins->execute([
+        ':c'  => (string)$chatId,
+        ':s'  => $sessionId,
+        ':lg' => $firstLine,
+        ':st' => $initLog,
+        ':t'  => $now,
+    ]);
     $taskId = (int)$pdo->lastInsertId();
 
     $params = [
         'chat_id'      => $chatId,
-        'text'         => render_progress_text('Đang đọc 100% Fome & khởi tạo tiến trình...', 15, false),
+        'text'         => render_progress_text($initLog, 15, false, [$firstLine]),
         'reply_markup' => progress_task_markup($taskId, false),
     ];
     if ($replyToId !== null) {
@@ -1602,11 +1791,14 @@ function get_bot_task_row(PDO $pdo, int $taskId): ?array {
     return $row !== false ? $row : null;
 }
 
-function edit_telegram_progress_task(PDO $pdo, array $env, $chatId, int $taskId, int $msgId, string $stepText, int $percent): bool {
+function edit_telegram_progress_task(PDO $pdo, array $env, $chatId, int $taskId, int $msgId, string $stepText, int $percent, string $logLine = ''): bool {
     $row = get_bot_task_row($pdo, $taskId);
     if ($row !== null && ($row['status'] ?? '') === 'stopped') {
         return false;
     }
+    $logs = $logLine !== ''
+        ? append_task_log($pdo, $taskId, $logLine, $percent, $stepText)
+        : append_task_log($pdo, $taskId, $stepText, $percent, $stepText);
     if ($msgId <= 0) {
         return true;
     }
@@ -1614,7 +1806,7 @@ function edit_telegram_progress_task(PDO $pdo, array $env, $chatId, int $taskId,
     tg_api_call($pdo, $env, 'editMessageText', [
         'chat_id'      => $chatId,
         'message_id'   => $msgId,
-        'text'         => render_progress_text($stepText, $percent, $dlReq),
+        'text'         => render_progress_text($stepText, $percent, $dlReq, $logs),
         'reply_markup' => progress_task_markup($taskId, $dlReq),
     ], 6);
     return true;
@@ -2133,7 +2325,7 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         $prog = ['task_id' => 0, 'msg_id' => 0];
         if ($willInvokeAi) {
             finish_http_early_for_webhook(['ok' => true, 'queued' => true]);
-            $prog = start_telegram_progress_task($pdo, $env, $chatId, $sessionId, $msgId);
+            $prog = start_telegram_progress_task($pdo, $env, $chatId, $sessionId, $msgId, '📥 Đang tải tệp ' . $attachment['file_name'] . '...');
         } else {
             tg_api_call($pdo, $env, 'sendChatAction', ['chat_id' => $chatId, 'action' => 'typing'], 5);
         }
@@ -2166,26 +2358,41 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         }
 
         $onStream = null;
+        $onLog = null;
         if ($willInvokeAi && $prog['task_id'] > 0) {
-            if (!edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đã bóc tách tệp ' . $attachment['file_name'] . ' · Đang thực thi 100% Fome...', 45)) {
+            $sizeTxt = format_bytes((int)$inspected['file_size']);
+            if (!edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], "Đang thực thi yêu cầu trên {$attachment['file_name']}...", 28, "🔬 Đã bóc tách {$attachment['file_name']} ({$sizeTxt})")) {
                 return ['ok' => true, 'stopped' => true, 'session_id' => $sessionId];
             }
             $lastEditAt = microtime(true);
-            $onStream = function (int $bytesReceived) use ($pdo, $env, $chatId, $prog, &$lastEditAt): bool {
+            $seenFlags = [];
+            $curPct = 28;
+            $onLog = function (string $msgLog) use ($pdo, $env, $chatId, $prog, &$lastEditAt, &$curPct): void {
+                $curPct = min(90, $curPct + 6);
+                $lastEditAt = microtime(true);
+                edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], $msgLog, $curPct, $msgLog);
+            };
+            $onStream = function (int $bytesReceived, string $rawSoFar = '') use ($pdo, $env, $chatId, $prog, &$lastEditAt, &$seenFlags, &$curPct): bool {
                 $row = get_bot_task_row($pdo, $prog['task_id']);
                 if ($row !== null && ($row['status'] ?? '') === 'stopped') {
                     return false;
                 }
-                if ((microtime(true) - $lastEditAt) >= 1.5) {
+                $milestone = detect_stream_milestone($rawSoFar, $seenFlags);
+                if ($milestone !== null) {
+                    $curPct = max($curPct, (int)$milestone[0]);
                     $lastEditAt = microtime(true);
-                    $pct = min(92, 50 + (int)floor($bytesReceived / 450));
-                    return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang sinh kết quả (' . format_bytes($bytesReceived) . ')...', $pct);
+                    return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], (string)$milestone[1], $curPct, (string)$milestone[1]);
+                }
+                if ((microtime(true) - $lastEditAt) >= 1.8) {
+                    $lastEditAt = microtime(true);
+                    $curPct = max($curPct, min(94, 52 + (int)floor($bytesReceived / 450)));
+                    return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang nhận & đóng gói dữ liệu (' . format_bytes($bytesReceived) . ')...', $curPct);
                 }
                 return true;
             };
         }
 
-        $fileRes = handle_uploaded_file_in_session($pdo, $chatIdStr, $sessionId, $inspected, $text, null, $localBlobPath, $onStream);
+        $fileRes = handle_uploaded_file_in_session($pdo, $chatIdStr, $sessionId, $inspected, $text, null, $localBlobPath, $onStream, $onLog);
         $now = gmdate('Y-m-d\TH:i:s\Z');
 
         if ($willInvokeAi && $prog['task_id'] > 0) {
@@ -2219,7 +2426,8 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
                     ':t'  => $now,
                 ]);
         } else {
-            send_long_telegram_message($pdo, $env, $chatId, 'Đã nhận tệp ' . $attachment['file_name'] . ' nhưng gặp lỗi xử lý AI tạm thời. Bạn hãy nhắn lại yêu cầu cho tệp này nhé!', $msgId);
+            $diag = sanitize_ai_error((string)($fileRes['error'] ?? ''));
+            send_long_telegram_message($pdo, $env, $chatId, '⚠️ Đã nhận tệp ' . $attachment['file_name'] . ' nhưng model ' . ($fileRes['model'] ?? '') . " chưa phản hồi.\nChi tiết: " . ($diag !== '' ? $diag : 'Lỗi kết nối AI'), $msgId);
         }
 
         return [
@@ -2248,28 +2456,41 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         return ['ok' => true, 'ignored' => true];
     }
 
-    // 8. Live Progress Message -> Edit with [⏹ Dừng] & [⬇️ Tải xuống] -> Delete when finished -> Drop Code / IPA / Document!
+    // 8. Live Progress Message -> Edit with Live Action Log + [⏹ Dừng] & [⬇️ Tải xuống] -> Delete when finished -> Drop Code / IPA / Document!
     finish_http_early_for_webhook(['ok' => true, 'queued' => true]);
-    $prog = start_telegram_progress_task($pdo, $env, $chatId, $sessionId, $msgId);
-    if (!edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang đối chiếu 100% Fome & thực thi yêu cầu...', 45)) {
+    $prog = start_telegram_progress_task($pdo, $env, $chatId, $sessionId, $msgId, 'Đang đọc tin nhắn & chuẩn bị nạp 100% Fome...');
+    if (!edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang kết nối cổng AI & thực thi Fome...', 25, '🔍 Đang nạp ngữ cảnh phiên chat #' . $sessionId)) {
         return ['ok' => true, 'stopped' => true, 'session_id' => $sessionId];
     }
 
     $lastEditAt = microtime(true);
-    $onStream = function (int $bytesReceived) use ($pdo, $env, $chatId, $prog, &$lastEditAt): bool {
+    $seenFlags = [];
+    $curPct = 25;
+    $onLog = function (string $msgLog) use ($pdo, $env, $chatId, $prog, &$lastEditAt, &$curPct): void {
+        $curPct = min(90, $curPct + 7);
+        $lastEditAt = microtime(true);
+        edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], $msgLog, $curPct, $msgLog);
+    };
+    $onStream = function (int $bytesReceived, string $rawSoFar = '') use ($pdo, $env, $chatId, $prog, &$lastEditAt, &$seenFlags, &$curPct): bool {
         $row = get_bot_task_row($pdo, $prog['task_id']);
         if ($row !== null && ($row['status'] ?? '') === 'stopped') {
             return false;
         }
-        if ((microtime(true) - $lastEditAt) >= 1.5) {
+        $milestone = detect_stream_milestone($rawSoFar, $seenFlags);
+        if ($milestone !== null) {
+            $curPct = max($curPct, (int)$milestone[0]);
             $lastEditAt = microtime(true);
-            $pct = min(94, 50 + (int)floor($bytesReceived / 450));
-            return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang xử lý & đóng gói dữ liệu (' . format_bytes($bytesReceived) . ')...', $pct);
+            return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], (string)$milestone[1], $curPct, (string)$milestone[1]);
+        }
+        if ((microtime(true) - $lastEditAt) >= 1.8) {
+            $lastEditAt = microtime(true);
+            $curPct = max($curPct, min(94, 52 + (int)floor($bytesReceived / 450)));
+            return edit_telegram_progress_task($pdo, $env, $chatId, $prog['task_id'], $prog['msg_id'], 'Đang xử lý & đóng gói dữ liệu (' . format_bytes($bytesReceived) . ')...', $curPct);
         }
         return true;
     };
 
-    $ai = generate_fome_reply($pdo, $chatIdStr, $text, null, $imagePayload, true, $sessionId, $onStream);
+    $ai = generate_fome_reply($pdo, $chatIdStr, $text, null, $imagePayload, true, $sessionId, $onStream, $onLog);
     $now = gmdate('Y-m-d\TH:i:s\Z');
 
     $taskAfter = get_bot_task_row($pdo, $prog['task_id']);
@@ -2299,9 +2520,10 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
             ':t'  => $now,
         ]);
     } else {
-        $errMsg = str_contains((string)($ai['error'] ?? ''), '429')
+        $diag = sanitize_ai_error((string)($ai['error'] ?? ''));
+        $errMsg = str_contains($diag, '429')
             ? '⏳ Cổng AI đang xử lý tối đa 4 yêu cầu cùng lúc, bạn vui lòng gửi lại sau vài giây nhé!'
-            : ('⚠️ Tạm thời chưa nhận được phản hồi từ model ' . $ai['model'] . '. Vui lòng thử lại sau giây lát.');
+            : ('⚠️ Model ' . $ai['model'] . " chưa phản hồi được.\n📋 Chi tiết lỗi: " . ($diag !== '' ? $diag : 'Timeout / Không có dữ liệu'));
         send_long_telegram_message($pdo, $env, $chatId, $errMsg, $msgId);
         $log = $pdo->prepare('INSERT INTO message_logs(chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at) VALUES(:c, :n, :u, :r, :m, :ms, :s, :t)');
         $log->execute([
@@ -2603,14 +2825,50 @@ switch ($action) {
             $localBlobPath = $uploadsDir . '/web_' . (int)$activeSess['id'] . '_' . time() . '_' . $safeFn;
             @copy($_FILES['file']['tmp_name'], $localBlobPath);
         }
-        $res = handle_uploaded_file_in_session($pdo, $chatId, (int)$activeSess['id'], $inspected, $caption, $draftFome, $localBlobPath);
+        $clientTaskId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['client_task_id'] ?? '')) ?? '';
+        $webTaskId = 0;
+        $webLogs = [];
+        $onWebLog = null;
+        $onWebStream = null;
+        if ($clientTaskId !== '') {
+            $initMsg = '📥 Đã nhận tệp ' . $inspected['file_name'] . ' (' . format_bytes((int)$inspected['file_size']) . ')';
+            $nowT = time();
+            $pdo->prepare("INSERT INTO bot_tasks(chat_id, session_id, progress_msg_id, status, download_requested, result_text, progress_log, progress_pct, step_text, client_task_id, created_at, updated_at) VALUES('web_playground', :s, 0, 'running', 0, '', :lg, 24, :st, :cid, :t, :t)")
+                ->execute([':s' => (int)$activeSess['id'], ':lg' => '[' . vietnam_hms() . '] ' . $initMsg, ':st' => $initMsg, ':cid' => $clientTaskId, ':t' => $nowT]);
+            $webTaskId = (int)$pdo->lastInsertId();
+            $seenFlags = [];
+            $curPct = 24;
+            $onWebLog = function (string $m) use ($pdo, $webTaskId, &$webLogs, &$curPct): void {
+                $curPct = min(90, $curPct + 8);
+                $webLogs = append_task_log($pdo, $webTaskId, $m, $curPct, $m);
+            };
+            $onWebStream = function (int $bytes, string $rawSoFar = '') use ($pdo, $webTaskId, &$webLogs, &$seenFlags, &$curPct): bool {
+                $row = get_bot_task_row($pdo, $webTaskId);
+                if ($row !== null && ($row['status'] ?? '') === 'stopped') return false;
+                $ms = detect_stream_milestone($rawSoFar, $seenFlags);
+                if ($ms !== null) {
+                    $curPct = max($curPct, (int)$ms[0]);
+                    $webLogs = append_task_log($pdo, $webTaskId, (string)$ms[1], $curPct, (string)$ms[1]);
+                }
+                return true;
+            };
+        }
+        $res = handle_uploaded_file_in_session($pdo, $chatId, (int)$activeSess['id'], $inspected, $caption, $draftFome, $localBlobPath, $onWebStream, $onWebLog);
         if (!empty($res['ok']) && !empty($res['reply'])) {
             $repacked = try_build_patched_archive($pdo, (int)$activeSess['id'], (string)$res['reply']);
             $res['reply'] = $repacked['clean_reply'];
             if ($repacked['archive_bytes'] !== null && strlen($repacked['archive_bytes']) <= 12 * 1048576) {
                 $res['patched_file_name'] = $repacked['archive_name'];
                 $res['patched_file_b64']  = base64_encode($repacked['archive_bytes']);
+                if ($onWebLog !== null) $onWebLog('📦 Đã đóng gói ' . $repacked['archive_name']);
             }
+        }
+        if ($webTaskId > 0) {
+            $stFinal = !empty($res['stopped']) ? 'stopped' : (!empty($res['ok']) ? 'done' : 'error');
+            $pdo->prepare('UPDATE bot_tasks SET status = :st, progress_pct = :pct, updated_at = :t WHERE id = :id')
+                ->execute([':st' => $stFinal, ':pct' => $stFinal === 'done' ? 100 : 90, ':t' => time(), ':id' => $webTaskId]);
+            $rowEnd = get_bot_task_row($pdo, $webTaskId);
+            $res['task_logs'] = $rowEnd !== null ? decode_task_logs((string)($rowEnd['progress_log'] ?? '')) : $webLogs;
         }
         json_out($res, $res['ok'] ? 200 : 502);
 
@@ -2779,16 +3037,82 @@ switch ($action) {
             json_out(['ok' => false, 'error' => 'Vui lòng nhập tin nhắn thử nghiệm.'], 400);
         }
         $draftFome = extract_fome_input($in, 'draft_fome', 'draft_fome_b64');
-        $res = generate_fome_reply($pdo, 'admin_playground', $message, $draftFome, null, empty($in['stateless']));
+        $clientTaskId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($in['client_task_id'] ?? '')) ?? '';
+        $webTaskId = 0;
+        $webLogs = [];
+        $onWebLog = null;
+        $onWebStream = null;
+        if ($clientTaskId !== '') {
+            $initMsg = '🔍 Đang nạp tin nhắn & khởi tạo phiên chat...';
+            $nowT = time();
+            $pdo->prepare("INSERT INTO bot_tasks(chat_id, session_id, progress_msg_id, status, download_requested, result_text, progress_log, progress_pct, step_text, client_task_id, created_at, updated_at) VALUES('web_playground', 0, 0, 'running', 0, '', :lg, 18, :st, :cid, :t, :t)")
+                ->execute([':lg' => '[' . vietnam_hms() . '] ' . $initMsg, ':st' => $initMsg, ':cid' => $clientTaskId, ':t' => $nowT]);
+            $webTaskId = (int)$pdo->lastInsertId();
+            $seenFlags = [];
+            $curPct = 18;
+            $onWebLog = function (string $m) use ($pdo, $webTaskId, &$webLogs, &$curPct): void {
+                $curPct = min(90, $curPct + 8);
+                $webLogs = append_task_log($pdo, $webTaskId, $m, $curPct, $m);
+            };
+            $onWebStream = function (int $bytes, string $rawSoFar = '') use ($pdo, $webTaskId, &$webLogs, &$seenFlags, &$curPct): bool {
+                $row = get_bot_task_row($pdo, $webTaskId);
+                if ($row !== null && ($row['status'] ?? '') === 'stopped') return false;
+                $ms = detect_stream_milestone($rawSoFar, $seenFlags);
+                if ($ms !== null) {
+                    $curPct = max($curPct, (int)$ms[0]);
+                    $webLogs = append_task_log($pdo, $webTaskId, (string)$ms[1], $curPct, (string)$ms[1]);
+                }
+                return true;
+            };
+        }
+        $res = generate_fome_reply($pdo, 'admin_playground', $message, $draftFome, null, empty($in['stateless']), null, $onWebStream, $onWebLog);
         if (!empty($res['ok']) && !empty($res['reply']) && !empty($res['session_id'])) {
             $repacked = try_build_patched_archive($pdo, (int)$res['session_id'], (string)$res['reply']);
             $res['reply'] = $repacked['clean_reply'];
             if ($repacked['archive_bytes'] !== null && strlen($repacked['archive_bytes']) <= 12 * 1048576) {
                 $res['patched_file_name'] = $repacked['archive_name'];
                 $res['patched_file_b64']  = base64_encode($repacked['archive_bytes']);
+                if ($onWebLog !== null) $onWebLog('📦 Đã đóng gói ' . $repacked['archive_name']);
             }
         }
+        if ($webTaskId > 0) {
+            $stFinal = !empty($res['stopped']) ? 'stopped' : (!empty($res['ok']) ? 'done' : 'error');
+            $pdo->prepare('UPDATE bot_tasks SET status = :st, progress_pct = :pct, updated_at = :t WHERE id = :id')
+                ->execute([':st' => $stFinal, ':pct' => $stFinal === 'done' ? 100 : 90, ':t' => time(), ':id' => $webTaskId]);
+            $rowEnd = get_bot_task_row($pdo, $webTaskId);
+            $res['task_logs'] = $rowEnd !== null ? decode_task_logs((string)($rowEnd['progress_log'] ?? '')) : $webLogs;
+        }
         json_out($res, $res['ok'] ? 200 : 502);
+
+    case 'task_status':
+        require_admin($pdo);
+        $cid = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_GET['task_id'] ?? '')) ?? '';
+        if ($cid === '') {
+            json_out(['ok' => false, 'error' => 'Thiếu task_id'], 400);
+        }
+        $st = $pdo->prepare('SELECT status, progress_pct, step_text, progress_log FROM bot_tasks WHERE client_task_id = :cid ORDER BY id DESC LIMIT 1');
+        $st->execute([':cid' => $cid]);
+        $row = $st->fetch();
+        if ($row === false) {
+            json_out(['ok' => true, 'status' => 'pending', 'percent' => 15, 'step' => 'Đang khởi tạo...', 'logs' => []]);
+        }
+        json_out([
+            'ok'      => true,
+            'status'  => (string)$row['status'],
+            'percent' => (int)$row['progress_pct'],
+            'step'    => (string)$row['step_text'],
+            'logs'    => decode_task_logs((string)$row['progress_log']),
+        ]);
+
+    case 'stop_web_task':
+        require_admin($pdo);
+        $in = read_json_body();
+        $cid = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($in['task_id'] ?? '')) ?? '';
+        if ($cid !== '') {
+            $pdo->prepare("UPDATE bot_tasks SET status = 'stopped', updated_at = :t WHERE client_task_id = :cid")
+                ->execute([':t' => time(), ':cid' => $cid]);
+        }
+        json_out(['ok' => true]);
 
     case 'deploy_sync':
         $deployHdr = $_SERVER['HTTP_X_DEPLOY_SECRET'] ?? '';
