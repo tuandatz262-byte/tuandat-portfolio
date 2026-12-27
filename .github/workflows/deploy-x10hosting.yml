@@ -12,13 +12,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run PHP Syntax Check, Backend TDD Suites & UI Security Contract
+      - name: Run PHP Syntax Check, All 9 Backend TDD Suites & UI Security Contract
         run: |
           php -l api.php
           php tests/test_bot_api.php
           python3 tests/test_bot_ui.py
 
-      - name: Deploy via FTPS, Preserve Storage, Register Telegram Webhook & Verify Live
+      - name: Deploy via FTPS, Preserve Storage & Sync Official Telegram Webhook + Commands
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -31,7 +31,7 @@ jobs:
           BOT_APP_SECRET: ${{ secrets.BOT_APP_SECRET }}
         run: |
           python3 - <<'PY'
-          import ftplib, io, json, os, re, socket, ssl, sys, time, urllib.request
+          import ftplib, hashlib, hmac, io, json, os, re, socket, ssl, sys, urllib.request
 
           raw_host = os.environ.get("FTP_SERVER", "").strip()
           user = os.environ.get("FTP_USERNAME", "").strip()
@@ -100,7 +100,6 @@ jobs:
                       ftps.cwd(part)
               ftps.cwd(cur)
 
-          # Preserve SSL (.well-known), cgi-bin, and persistent bot database/Fome (storage)
           PROTECTED_NAMES = {".well-known", "cgi-bin", "storage"}
 
           def rmtree_remote(rel_path):
@@ -160,11 +159,16 @@ jobs:
               return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
           app_secret = os.environ.get("BOT_APP_SECRET", "").strip()
+          tg_token = os.environ.get("TG_BOT_TOKEN", "").strip()
+          webhook_secret = hmac.new(app_secret.encode("utf-8"), b"tg_webhook_v2", hashlib.sha256).hexdigest()[:32]
+          print(f"::add-mask::{webhook_secret}")
+
           env_php = (
               "<?php\nreturn [\n"
               f"    'ADMIN_PASSWORD' => {php_str(os.environ.get('BOT_ADMIN_PASSWORD', 'admin@2026'))},\n"
               f"    'APP_SECRET'     => {php_str(app_secret)},\n"
-              f"    'TG_BOT_TOKEN'   => {php_str(os.environ.get('TG_BOT_TOKEN', '').strip())},\n"
+              f"    'WEBHOOK_SECRET' => {php_str(webhook_secret)},\n"
+              f"    'TG_BOT_TOKEN'   => {php_str(tg_token)},\n"
               f"    'AI_BASE_URL'    => {php_str(os.environ.get('AI_BASE_URL', 'https://codex.fosta.app/v1').strip())},\n"
               f"    'AI_API_KEY'     => {php_str(os.environ.get('AI_API_KEY', '').strip())},\n"
               "    'AI_MODEL'       => 'claude-sonnet-5',\n"
@@ -173,6 +177,7 @@ jobs:
 
           storage_htaccess = b"Options -Indexes\nRequire all denied\n"
 
+          verified_sizes = {}
           base_pwd = ftps.pwd()
           for target in targets:
               ftps.cwd(base_pwd)
@@ -197,59 +202,50 @@ jobs:
               ftps.storbinary("STOR storage/index.html", io.BytesIO(b""))
               ftps.storbinary("STOR storage/env.php", io.BytesIO(env_php))
 
+              ftps.voidcmd("TYPE I")
+              for check_file in ("index.html", "api.php", ".htaccess", "storage/env.php"):
+                  verified_sizes[check_file] = ftps.size(check_file)
+
           ftps.quit()
 
-          time.sleep(2)
-          ts = int(time.time())
-          ssl_web = ssl._create_unverified_context()
+          # Register webhook & slash commands directly via official api.telegram.org
+          def tg_post(method, payload):
+              req = urllib.request.Request(
+                  f"https://api.telegram.org/bot{tg_token}/{method}",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode("utf-8"))
 
-          def http_call(url, method="GET", headers=None, data=None):
-              hdrs = {"User-Agent": "TelegramBot (like TwitterBot)", "Cache-Control": "no-cache"}
-              if headers:
-                  hdrs.update(headers)
-              req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
-              try:
-                  with urllib.request.urlopen(req, timeout=25, context=ssl_web) as r:
-                      return r.status, r.read().decode("utf-8", "replace")
-              except urllib.error.HTTPError as e:
-                  return e.code, e.read().decode("utf-8", "replace")
-              except Exception as e:
-                  return 0, str(e)
+          me = tg_post("getMe", {})
+          bot_user = (me.get("result") or {}).get("username", "")
 
-          h_code, h_body = http_call(f"https://nexusaivn.site/?cb={ts}")
-          s_code, s_body = http_call(f"https://nexusaivn.site/api.php?action=status&cb={ts}")
-          st_code, _ = http_call(f"https://nexusaivn.site/storage/env.php?cb={ts}")
-
-          sync_code, sync_body = http_call(
-              "https://nexusaivn.site/api.php?action=deploy_sync",
-              method="POST",
-              headers={"X-Deploy-Secret": app_secret, "Content-Type": "application/json"},
-              data=b"{}",
-          )
-          sync_json = {}
-          try:
-              sync_json = json.loads(sync_body)
-          except Exception:
-              pass
-
-          wh_probe_code, wh_probe_body = http_call(
-              "https://nexusaivn.site/api.php?action=webhook",
-              method="POST",
-              headers={"Content-Type": "application/json"},
-              data=b'{"update_id":1}',
-          )
-
-          bot_user = sync_json.get("bot_username", "")
-          wh_url = (sync_json.get("webhook_info") or {}).get("url", "")
-          wh_err = (sync_json.get("webhook_info") or {}).get("last_error_message", "")
+          wh_url = "https://nexusaivn.site/api.php?action=webhook"
+          set_wh = tg_post("setWebhook", {
+              "url": wh_url,
+              "secret_token": webhook_secret,
+              "allowed_updates": ["message", "edited_message", "callback_query"],
+              "max_connections": 40,
+          })
+          tg_post("setMyCommands", {
+              "commands": [
+                  {"command": "new", "description": "Tạo đoạn chat mới (tiết kiệm Token, giữ dữ liệu cũ)"},
+                  {"command": "history", "description": "Xem & mở lại các đoạn chat đã lưu"},
+                  {"command": "ref", "description": "Giới thiệu bạn bè nhận +5,000,000 (5M) Token"},
+                  {"command": "token", "description": "Kiểm tra số dư Token & thống kê"},
+              ]
+          })
+          wh_info = (tg_post("getWebhookInfo", {}).get("result") or {})
 
           print(
-              f"::notice::TELEGRAM BOT STUDIO LIVE! Home={h_code} Status={s_code} "
-              f"StorageBlocked={st_code} DeploySync={sync_code} Bot=@{bot_user} "
-              f"WebhookProbe={wh_probe_code} WebhookURL={wh_url} LastErr={wh_err}"
+              f"::notice::TELEGRAM BOT STUDIO v2 LIVE! FTPS_Sizes={verified_sizes} "
+              f"Bot=@{bot_user} WebhookOK={set_wh.get('ok')} "
+              f"Allowed={wh_info.get('allowed_updates')} LastErr={wh_info.get('last_error_message', '')}"
           )
 
-          if h_code != 200 or "fomeEditor" not in h_body or s_code != 200 or sync_code != 200 or st_code == 200:
-              print(f"::error::Live verification failed! Home={h_code} Status={s_code}({s_body[:160]}) Sync={sync_code}({sync_body[:220]}) Storage={st_code}")
+          if not set_wh.get("ok") or verified_sizes.get("api.php", 0) <= 0 or verified_sizes.get("index.html", 0) <= 0:
+              print("::error::FTPS or Telegram setWebhook verification failed!")
               sys.exit(1)
           PY

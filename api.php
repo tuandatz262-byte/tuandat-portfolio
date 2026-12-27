@@ -165,6 +165,9 @@ function open_db(string $storageDir, array $env): PDO {
     if (!empty($env['AI_API_KEY']) && get_setting($pdo, 'ai_api_key') === '') {
         set_setting($pdo, 'ai_api_key', (string)$env['AI_API_KEY']);
     }
+    if (!empty($env['WEBHOOK_SECRET'])) {
+        set_setting($pdo, 'webhook_secret', (string)$env['WEBHOOK_SECRET']);
+    }
     if (get_setting($pdo, 'admin_password_hash') === '') {
         $initPw = (string)($env['ADMIN_PASSWORD'] ?? 'admin@2026');
         set_setting($pdo, 'admin_password_hash', password_hash($initPw, PASSWORD_DEFAULT));
