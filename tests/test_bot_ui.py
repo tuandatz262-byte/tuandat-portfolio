@@ -37,6 +37,7 @@ required_ids = [
     "newSessionBtn",
     "sessionSelect",
     "referralUsersList",
+    "codeDeliverySelect",
     "modelSelect",
 ]
 for el_id in required_ids:
@@ -45,6 +46,9 @@ for el_id in required_ids:
 
 if ".txt" not in html or ".md" not in html or ".ipa" not in html or ".apk" not in html:
     fail("UI must explicitly support .txt, .md, .ipa, .apk and universal file uploads")
+
+if "data-copy-code" not in html or "data-dl-code" not in html:
+    fail("Web chat bubbles must render interactive Copy Code and Download Code File buttons for code blocks")
 
 # 3. Required API actions wired in frontend JS
 for action in (

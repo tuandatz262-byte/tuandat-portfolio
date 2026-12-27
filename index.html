@@ -339,6 +339,46 @@
       margin-top: 4px;
       font-family: var(--font-mono);
     }
+    .code-card {
+      margin: 8px 0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #020617;
+      white-space: normal;
+    }
+    .code-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #0f172a;
+      border-bottom: 1px solid #293548;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #cbd5e1;
+    }
+    .code-card-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .code-card-actions button {
+      min-height: 26px;
+      padding: 3px 9px;
+      font-size: 0.73rem;
+      border-radius: 7px;
+    }
+    .code-pre {
+      margin: 0;
+      padding: 11px 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      white-space: pre;
+    }
     .pending-file-chip {
       display: flex;
       align-items: center;
@@ -671,6 +711,16 @@
             </select>
           </div>
 
+          <div class="full-col">
+            <label for="codeDeliverySelect">Chế độ trả Code khi khách yêu cầu viết Code</label>
+            <select id="codeDeliverySelect">
+              <option value="smart">Thông minh: Hiện trong Chat (có nút Copy) + Nút tải File (Tự gửi File nếu code dài / khách dặn gửi file)</option>
+              <option value="both">Gửi cả 2 cùng lúc: Vừa hiện trong Chat (có nút Copy) + Vừa gửi luôn File code</option>
+              <option value="ask">Hỏi khách chọn 2 nút: [1. Gửi File Code] hoặc [2. Hiện trong Chat có nút Copy]</option>
+              <option value="file_only">Ưu tiên gửi File code đính kèm + Nút bấm hiện trong Chat</option>
+            </select>
+          </div>
+
           <div>
             <label for="refBonusInput">Thưởng mỗi lượt Giới Thiệu Bạn Bè (Token)</label>
             <input type="number" id="refBonusInput" min="0" step="100000" value="5000000">
@@ -779,6 +829,103 @@
         if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
         return (n / 1048576).toFixed(2) + ' MB';
       }
+
+      const codeStore = new Map();
+      let codeSeq = 1;
+
+      function inferWebCodeFile(header, idx) {
+        const h = String(header || '').trim();
+        const fileMatch = h.match(/([a-zA-Z0-9_.-]+\.[a-zA-Z0-9]+)/);
+        if (fileMatch) return { lang: h.split(/\s+/)[0] || 'code', fileName: fileMatch[1] };
+        const lang = (h.split(/\s+/)[0] || 'txt').toLowerCase().replace(/[^a-z0-9_+-]/g, '') || 'txt';
+        const extMap = {
+          python: 'code.py', py: 'code.py', php: 'code.php', html: 'index.html', htm: 'index.html',
+          css: 'style.css', javascript: 'script.js', js: 'script.js', typescript: 'script.ts', ts: 'script.ts',
+          json: 'data.json', sql: 'query.sql', bash: 'script.sh', sh: 'script.sh', cpp: 'main.cpp', 'c++': 'main.cpp',
+          c: 'main.c', objc: 'Tweak.mm', mm: 'Tweak.mm', swift: 'App.swift', java: 'Main.java', kt: 'Main.kt',
+          go: 'main.go', rs: 'main.rs', rust: 'main.rs', lua: 'script.lua', xml: 'config.xml', yml: 'config.yml',
+          yaml: 'config.yml', md: 'document.md'
+        };
+        let fn = extMap[lang] || 'code.txt';
+        if (idx > 0) {
+          const dot = fn.lastIndexOf('.');
+          fn = fn.slice(0, dot) + '_' + (idx + 1) + fn.slice(dot);
+        }
+        return { lang, fileName: fn };
+      }
+
+      function renderRichBotContent(raw) {
+        const str = String(raw ?? '');
+        if (!str.includes('```')) return esc(str);
+        let out = '';
+        let lastIdx = 0;
+        let blockIdx = 0;
+        const re = /```([^\n`]*)\n([\s\S]*?)```/g;
+        let m;
+        while ((m = re.exec(str)) !== null) {
+          if (m.index > lastIdx) {
+            out += esc(str.slice(lastIdx, m.index));
+          }
+          const code = m[2].replace(/\r?\n$/, '');
+          const meta = inferWebCodeFile(m[1], blockIdx++);
+          const cid = 'c_' + (codeSeq++);
+          codeStore.set(cid, { code, fileName: meta.fileName });
+          out += `
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>${esc(meta.fileName)} (${esc(meta.lang)})</span>
+                <div class="code-card-actions">
+                  <button type="button" class="btn-sky" data-copy-code="${cid}">Copy Code</button>
+                  <button type="button" data-dl-code="${cid}">Tải File</button>
+                </div>
+              </div>
+              <pre class="code-pre"><code>${esc(code)}</code></pre>
+            </div>`;
+          lastIdx = re.lastIndex;
+        }
+        if (lastIdx < str.length) {
+          out += esc(str.slice(lastIdx));
+        }
+        return out;
+      }
+
+      document.addEventListener('click', async (e) => {
+        const copyBtn = e.target.closest('[data-copy-code]');
+        if (copyBtn) {
+          const item = codeStore.get(copyBtn.dataset.copyCode);
+          if (!item) return;
+          try {
+            await navigator.clipboard.writeText(item.code);
+          } catch (_) {
+            const ta = document.createElement('textarea');
+            ta.value = item.code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          const oldTxt = copyBtn.textContent;
+          copyBtn.textContent = 'Đã Copy!';
+          setTimeout(() => { copyBtn.textContent = oldTxt; }, 1600);
+          showToast(`Đã copy mã nguồn ${item.fileName}!`);
+          return;
+        }
+        const dlBtn = e.target.closest('[data-dl-code]');
+        if (dlBtn) {
+          const item = codeStore.get(dlBtn.dataset.dlCode);
+          if (!item) return;
+          const blob = new Blob([item.code], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = item.fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast(`Đang tải tệp ${item.fileName}!`);
+        }
+      });
 
       async function api(action, opts = {}) {
         const headers = Object.assign({}, opts.headers || {});
@@ -974,7 +1121,7 @@
           return;
         }
         box.innerHTML = msgs.map((m) => `
-          <div class="bubble ${m.role === 'user' ? 'user' : 'bot'}">${esc(m.content)}<div class="bubble-meta">${esc(m.created_at)}</div></div>
+          <div class="bubble ${m.role === 'user' ? 'user' : 'bot'}">${m.role === 'user' ? esc(m.content) : renderRichBotContent(m.content)}<div class="bubble-meta">${esc(m.created_at)}</div></div>
         `).join('');
         box.scrollTop = box.scrollHeight;
       }
@@ -993,7 +1140,7 @@
               <span>${esc(l.model_used)} · ${Number(l.latency_ms)}ms · ${esc(l.created_at)}</span>
             </div>
             <div style="margin-bottom:5px;"><strong>Khách:</strong> ${esc(l.user_text)}</div>
-            <div style="color:${l.status === 'ok' ? '#cbd5e1' : '#fca5a5'}; white-space:pre-wrap;"><strong>Bot:</strong> ${esc(l.bot_reply)}</div>
+            <div style="color:${l.status === 'ok' ? '#cbd5e1' : '#fca5a5'}; white-space:pre-wrap;"><strong>Bot:</strong> ${l.status === 'ok' ? renderRichBotContent(l.bot_reply) : esc(l.bot_reply)}</div>
           </div>
         `).join('');
       }
@@ -1031,6 +1178,7 @@
         });
 
         $('botEnabledSelect').value = s.bot_enabled ? '1' : '0';
+        $('codeDeliverySelect').value = s.code_delivery_mode || 'smart';
         $('refBonusInput').value = s.referral_bonus_tokens ?? 5000000;
         $('starterTokensInput').value = s.starter_tokens ?? 1000000;
         $('enforceTokenSelect').value = s.enforce_token_limit ? '1' : '0';
@@ -1357,7 +1505,7 @@
               }
             });
           }
-          bDiv.innerHTML = `${esc(res.reply)}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
+          bDiv.innerHTML = `${renderRichBotContent(res.reply)}<div class="bubble-meta">${esc(res.model)} · ${Number(res.latency_ms)}ms</div>`;
         } catch (err) {
           bDiv.innerHTML = `<span style="color:#fca5a5;">Lỗi: ${esc(err.message)}</span>`;
         } finally {
@@ -1374,6 +1522,7 @@
             body: {
               bot_enabled: $('botEnabledSelect').value === '1',
               ai_model: $('modelSelect').value,
+              code_delivery_mode: $('codeDeliverySelect').value,
               referral_bonus_tokens: Number($('refBonusInput').value),
               starter_tokens: Number($('starterTokensInput').value),
               enforce_token_limit: $('enforceTokenSelect').value === '1',

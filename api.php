@@ -130,6 +130,14 @@ function open_db(string $storageDir, array $env): PDO {
             status TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS code_stashes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chat_id TEXT NOT NULL,
+            file_name TEXT NOT NULL,
+            lang TEXT NOT NULL,
+            code TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
     SQL);
 
     ensure_column($pdo, 'chat_messages', 'session_id', 'INTEGER NOT NULL DEFAULT 0');
@@ -146,6 +154,7 @@ function open_db(string $storageDir, array $env): PDO {
         'ai_api_key'            => (string)($env['AI_API_KEY'] ?? ''),
         'ai_model'              => (string)($env['AI_MODEL'] ?? 'claude-sonnet-5'),
         'max_history_turns'     => '10',
+        'code_delivery_mode'    => 'smart',
         'referral_bonus_tokens' => '5000000',
         'starter_tokens'        => '1000000',
         'enforce_token_limit'   => '1',
@@ -769,6 +778,7 @@ function build_strict_system_prompt(string $fome, array $sessionFiles = []): str
         }
         $base .= "\n\n<UPLOADED_FILES_IN_CURRENT_CHAT>\n" . implode("\n\n", $fileBlocks) . "\n</UPLOADED_FILES_IN_CURRENT_CHAT>";
     }
+    $base .= "\n\n[ĐỊNH DẠNG MÃ NGUỒN]: Mỗi khi viết hoặc chỉnh sửa code, luôn đặt mã nguồn bên trong khối ```ngôn_ngữ ... ``` chuẩn để hệ thống tạo nút Copy và đóng gói thành File cho người dùng.";
     return $base;
 }
 
@@ -1056,27 +1066,211 @@ function handle_uploaded_file_in_session(PDO $pdo, string $chatId, int $sessionI
     return $ai;
 }
 
-function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text, ?int $replyToId = null, ?array $replyMarkup = null): void {
+function tg_send_document(PDO $pdo, array $env, $chatId, string $fileName, string $content, string $caption = '', ?int $replyToId = null, ?array $replyMarkup = null): array {
+    $token = get_setting($pdo, 'bot_token');
+    if ($token === '') {
+        return ['ok' => false, 'description' => 'Chưa cấu hình Telegram Bot Token'];
+    }
+    $apiBase = (string)($env['TG_API_BASE'] ?? 'https://api.telegram.org/bot');
+    $url = $apiBase . $token . '/sendDocument';
+
+    $tmpPath = null;
+    if (class_exists('CURLStringFile')) {
+        $fileObj = new CURLStringFile($content, $fileName, 'text/plain; charset=utf-8');
+    } else {
+        $tmpPath = tempnam(sys_get_temp_dir(), 'tg_code_');
+        file_put_contents((string)$tmpPath, $content);
+        $fileObj = new CURLFile((string)$tmpPath, 'text/plain; charset=utf-8', $fileName);
+    }
+
+    $fields = [
+        'chat_id'  => (string)$chatId,
+        'document' => $fileObj,
+    ];
+    if ($caption !== '') {
+        $fields['caption'] = mb_substr($caption, 0, 1000);
+    }
+    if ($replyToId !== null) {
+        $fields['reply_to_message_id'] = (string)$replyToId;
+        $fields['allow_sending_without_reply'] = 'true';
+    }
+    if ($replyMarkup !== null) {
+        $fields['reply_markup'] = json_encode($replyMarkup, JSON_UNESCAPED_UNICODE);
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $fields,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_CONNECTTIMEOUT => 8,
+    ]);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($tmpPath !== null && is_file($tmpPath)) {
+        @unlink($tmpPath);
+    }
+    if (!is_string($raw) || $raw === '') {
+        return ['ok' => false, 'description' => 'Lỗi gửi file Telegram: ' . $err];
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : ['ok' => false, 'description' => 'Phản hồi sendDocument không hợp lệ'];
+}
+
+function infer_code_filename(string $fenceHeader, string $code, int $index, string $userPrompt = ''): array {
+    $hdr = trim($fenceHeader);
+    $parts = preg_split('/\s+/', $hdr) ?: [];
+    $rawLang = strtolower((string)($parts[0] ?? ''));
+
+    $extPattern = 'py|php|html|htm|css|js|mjs|ts|tsx|jsx|json|sql|sh|bash|c|cpp|cc|h|hpp|m|mm|swift|kt|java|go|rs|rb|lua|xml|plist|yml|yaml|md|txt|cs|vue|svelte';
+
+    // 1. Filename explicitly written in fence header (e.g. ```python tinh_tong.py or ```tinh_tong.py)
+    if (preg_match('/\b([a-zA-Z0-9_.-]+\.(?:' . $extPattern . '))\b/i', $hdr, $m)) {
+        $fn = basename($m[1]);
+        $ext = strtolower(pathinfo($fn, PATHINFO_EXTENSION));
+        return ['file_name' => $fn, 'lang' => ($rawLang !== '' && !str_contains($rawLang, '.')) ? $rawLang : $ext];
+    }
+
+    // 2. Filename mentioned in user prompt (when single/first code block matches or prompt names target file)
+    if ($index === 0 && $userPrompt !== '' && preg_match('/\b([a-zA-Z0-9_.-]+\.(?:' . $extPattern . '))\b/i', $userPrompt, $mPrompt)) {
+        $fn = basename($mPrompt[1]);
+        $ext = strtolower(pathinfo($fn, PATHINFO_EXTENSION));
+        $lang = preg_replace('/[^a-z0-9_+-]/', '', $rawLang) ?: $ext;
+        return ['file_name' => $fn, 'lang' => $lang];
+    }
+
+    // 3. First-line filename comment inside code (e.g. // main.js or # bot.py)
+    $firstLine = trim((string)strtok($code, "\n"));
+    if (preg_match('#^(?://|\#|<!--|/\*+)\s*([a-zA-Z0-9_.-]+\.(?:' . $extPattern . '))#i', $firstLine, $mFirst)) {
+        $fn = basename($mFirst[1]);
+        $ext = strtolower(pathinfo($fn, PATHINFO_EXTENSION));
+        $lang = preg_replace('/[^a-z0-9_+-]/', '', $rawLang) ?: $ext;
+        return ['file_name' => $fn, 'lang' => $lang];
+    }
+
+    $langClean = preg_replace('/[^a-z0-9_+-]/', '', $rawLang) ?: 'txt';
+    $map = [
+        'python' => ['code.py', 'python'], 'py' => ['code.py', 'python'],
+        'php' => ['code.php', 'php'],
+        'html' => ['index.html', 'html'], 'htm' => ['index.html', 'html'],
+        'css' => ['style.css', 'css'],
+        'javascript' => ['script.js', 'javascript'], 'js' => ['script.js', 'javascript'],
+        'typescript' => ['script.ts', 'typescript'], 'ts' => ['script.ts', 'typescript'],
+        'tsx' => ['Component.tsx', 'tsx'], 'jsx' => ['Component.jsx', 'jsx'],
+        'json' => ['data.json', 'json'],
+        'sql' => ['query.sql', 'sql'],
+        'bash' => ['script.sh', 'bash'], 'sh' => ['script.sh', 'bash'], 'shell' => ['script.sh', 'bash'],
+        'cpp' => ['main.cpp', 'cpp'], 'c++' => ['main.cpp', 'cpp'], 'c' => ['main.c', 'c'],
+        'objc' => ['Tweak.mm', 'objc'], 'objective-c' => ['Tweak.mm', 'objc'], 'mm' => ['Tweak.mm', 'objc'],
+        'swift' => ['App.swift', 'swift'],
+        'java' => ['Main.java', 'java'],
+        'kotlin' => ['Main.kt', 'kotlin'], 'kt' => ['Main.kt', 'kotlin'],
+        'go' => ['main.go', 'go'], 'golang' => ['main.go', 'go'],
+        'rust' => ['main.rs', 'rust'], 'rs' => ['main.rs', 'rust'],
+        'csharp' => ['Program.cs', 'csharp'], 'cs' => ['Program.cs', 'csharp'],
+        'lua' => ['script.lua', 'lua'],
+        'ruby' => ['script.rb', 'ruby'], 'rb' => ['script.rb', 'ruby'],
+        'xml' => ['config.xml', 'xml'], 'plist' => ['Info.plist', 'xml'],
+        'yaml' => ['config.yml', 'yaml'], 'yml' => ['config.yml', 'yaml'],
+        'md' => ['document.md', 'markdown'], 'markdown' => ['document.md', 'markdown'],
+    ];
+    [$defaultName, $normLang] = $map[$langClean] ?? ['code.txt', $langClean];
+    if ($index > 0) {
+        $dotPos = strrpos($defaultName, '.');
+        $defaultName = substr($defaultName, 0, (int)$dotPos) . '_' . ($index + 1) . substr($defaultName, (int)$dotPos);
+    }
+    return ['file_name' => $defaultName, 'lang' => $normLang];
+}
+
+function extract_code_blocks(string $reply, string $userPrompt = ''): array {
+    $blocks = [];
+    if (!preg_match_all('/```([^\n`]*)\n(.*?)```/s', $reply, $matches, PREG_SET_ORDER)) {
+        return ['blocks' => [], 'prose' => trim($reply)];
+    }
+    $prose = $reply;
+    foreach ($matches as $idx => $m) {
+        $codeBody = rtrim((string)$m[2], "\r\n");
+        if (trim($codeBody) === '') continue;
+        $meta = infer_code_filename((string)$m[1], $codeBody, $idx, $userPrompt);
+        $blocks[] = [
+            'raw_match' => $m[0],
+            'file_name' => $meta['file_name'],
+            'lang'      => $meta['lang'],
+            'code'      => $codeBody,
+        ];
+        $prose = str_replace($m[0], "[📄 Đã đóng gói tệp mã nguồn: {$meta['file_name']}]", $prose);
+    }
+    return ['blocks' => $blocks, 'prose' => trim($prose)];
+}
+
+function markdown_to_telegram_html(string $markdown): string {
+    $codePlaceholders = [];
+    $inlinePlaceholders = [];
+
+    // 1. Extract fenced code blocks -> <pre><code class="language-...">...</code></pre> (enables Telegram native Copy button!)
+    $step1 = (string)preg_replace_callback('/```([^\n`]*)\n(.*?)```/s', function (array $m) use (&$codePlaceholders): string {
+        $hdrParts = preg_split('/\s+/', trim((string)$m[1])) ?: [];
+        $lang = preg_replace('/[^a-zA-Z0-9_+-]/', '', strtolower((string)($hdrParts[0] ?? '')));
+        $escapedCode = htmlspecialchars(rtrim((string)$m[2], "\r\n"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = $lang !== ''
+            ? '<pre><code class="language-' . $lang . '">' . $escapedCode . '</code></pre>'
+            : '<pre><code>' . $escapedCode . '</code></pre>';
+        $key = "\x00CODEBLOCK_" . count($codePlaceholders) . "\x00";
+        $codePlaceholders[$key] = $html;
+        return $key;
+    }, $markdown);
+
+    // 2. Extract inline `code` -> <code>...</code> (tap-to-copy in Telegram)
+    $step2 = (string)preg_replace_callback('/`([^`\n]+)`/', function (array $m) use (&$inlinePlaceholders): string {
+        $key = "\x00INLINECODE_" . count($inlinePlaceholders) . "\x00";
+        $inlinePlaceholders[$key] = '<code>' . htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>';
+        return $key;
+    }, $step1);
+
+    // 3. Escape prose & convert **bold**
+    $escapedProse = htmlspecialchars($step2, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $formatted = (string)preg_replace('/\*\*(.+?)\*\*/s', '<b>$1</b>', $escapedProse);
+
+    // 4. Restore placeholders
+    if ($inlinePlaceholders) {
+        $formatted = strtr($formatted, $inlinePlaceholders);
+    }
+    if ($codePlaceholders) {
+        $formatted = strtr($formatted, $codePlaceholders);
+    }
+    return $formatted;
+}
+
+function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text, ?int $replyToId = null, ?array $replyMarkup = null, bool $useHtml = false): void {
     $remaining = trim($text);
     if ($remaining === '') return;
     $first = true;
+    $limit = $useHtml ? 3900 : 4000;
+
     while ($remaining !== '') {
-        if (mb_strlen($remaining) <= 4000) {
+        if (mb_strlen($remaining) <= $limit) {
             $chunk = $remaining;
             $remaining = '';
         } else {
-            $slice = mb_substr($remaining, 0, 4000);
+            $slice = mb_substr($remaining, 0, $limit);
             $pos = mb_strrpos($slice, "\n");
-            if ($pos === false || $pos < 1500) {
-                $pos = 4000;
+            if ($pos === false || $pos < 1400) {
+                $pos = $limit;
             }
             $chunk = trim(mb_substr($remaining, 0, $pos));
             $remaining = trim(mb_substr($remaining, $pos));
         }
+
+        $bodyText = $useHtml ? markdown_to_telegram_html($chunk) : $chunk;
         $params = [
             'chat_id' => $chatId,
-            'text'    => $chunk,
+            'text'    => $bodyText,
         ];
+        if ($useHtml) {
+            $params['parse_mode'] = 'HTML';
+        }
         if ($first && $replyToId !== null) {
             $params['reply_to_message_id'] = $replyToId;
             $params['allow_sending_without_reply'] = true;
@@ -1084,8 +1278,109 @@ function send_long_telegram_message(PDO $pdo, array $env, $chatId, string $text,
         if ($remaining === '') {
             $params['reply_markup'] = $replyMarkup ?? default_reply_keyboard();
         }
-        tg_api_call($pdo, $env, 'sendMessage', $params, 15);
+        $res = tg_api_call($pdo, $env, 'sendMessage', $params, 15);
+        if ($useHtml && empty($res['ok'])) {
+            // Safe plain-text fallback so no message is ever dropped on unbalanced HTML chunking
+            unset($params['parse_mode']);
+            $params['text'] = $chunk;
+            tg_api_call($pdo, $env, 'sendMessage', $params, 15);
+        }
         $first = false;
+    }
+}
+
+function save_code_stash(PDO $pdo, string $chatId, array $block): int {
+    $pdo->exec('DELETE FROM code_stashes WHERE created_at < ' . (time() - 604800));
+    $ins = $pdo->prepare('INSERT INTO code_stashes(chat_id, file_name, lang, code, created_at) VALUES(:c, :fn, :lg, :cd, :t)');
+    $ins->execute([
+        ':c'  => $chatId,
+        ':fn' => $block['file_name'],
+        ':lg' => $block['lang'],
+        ':cd' => $block['code'],
+        ':t'  => time(),
+    ]);
+    $id = (int)$pdo->lastInsertId();
+    $pdo->exec('DELETE FROM code_stashes WHERE id NOT IN (SELECT id FROM code_stashes ORDER BY id DESC LIMIT 300)');
+    return $id;
+}
+
+function deliver_bot_reply_to_telegram(PDO $pdo, array $env, $chatId, string $reply, string $userPrompt = '', ?int $replyToId = null): void {
+    $chatIdStr = (string)$chatId;
+    $extracted = extract_code_blocks($reply, $userPrompt);
+    $blocks = $extracted['blocks'];
+
+    if (!$blocks) {
+        send_long_telegram_message($pdo, $env, $chatId, $reply, $replyToId, null, true);
+        return;
+    }
+
+    foreach ($blocks as $i => $blk) {
+        $blocks[$i]['stash_id'] = save_code_stash($pdo, $chatIdStr, $blk);
+    }
+
+    $wantsFile = (bool)preg_match('/(gửi\s*file|xuất\s*file|tạo\s*file|tải\s*file|đóng\s*file|ra\s*file|dạng\s*file|cho\s*xin\s*file)/iu', $userPrompt);
+    $wantsChat = (bool)preg_match('/(hiện\s*trong\s*chat|gửi\s*trong\s*chat|xem\s*trong\s*chat|hiện\s*code)/iu', $userPrompt);
+    $tooLongForChatPre = mb_strlen($reply) > 3500;
+    $mode = get_setting($pdo, 'code_delivery_mode', 'smart');
+
+    // Mode 'ask': ask user whether to (1) Receive as File or (2) Display in Chat with Copy button
+    if ($mode === 'ask' && !$wantsFile && !$wantsChat && !$tooLongForChatPre) {
+        $first = $blocks[0];
+        $intro = $extracted['prose'] !== '' ? ($extracted['prose'] . "\n\n") : '';
+        $askMsg = $intro . "💻 Đã tạo xong mã nguồn **{$first['file_name']}**. Bạn muốn nhận theo cách nào?";
+        $inline = [];
+        foreach (array_slice($blocks, 0, 4) as $b) {
+            $inline[] = [
+                ['text' => "1️⃣ Gửi File ({$b['file_name']})", 'callback_data' => 'send_code_file:' . $b['stash_id']],
+                ['text' => '2️⃣ Hiện trong Chat + Copy', 'callback_data' => 'show_code:' . $b['stash_id']],
+            ];
+        }
+        send_long_telegram_message($pdo, $env, $chatId, $askMsg, $replyToId, ['inline_keyboard' => $inline], true);
+        return;
+    }
+
+    // (1) Send as downloadable code File when requested as file, when code > 3500 chars, or when mode === 'file_only'
+    if ($wantsFile || $tooLongForChatPre || $mode === 'file_only') {
+        if ($extracted['prose'] !== '' && $extracted['prose'] !== "[📄 Đã đóng gói tệp mã nguồn: {$blocks[0]['file_name']}]") {
+            send_long_telegram_message($pdo, $env, $chatId, $extracted['prose'], $replyToId, null, true);
+        }
+        foreach ($blocks as $idx => $b) {
+            $linesCount = substr_count($b['code'], "\n") + 1;
+            $markup = null;
+            if (mb_strlen($b['code']) <= 3500) {
+                $markup = [
+                    'inline_keyboard' => [
+                        [['text' => "👁 Hiện trong Chat (Có nút Copy)", 'callback_data' => 'show_code:' . $b['stash_id']]],
+                    ],
+                ];
+            }
+            tg_send_document(
+                $pdo,
+                $env,
+                $chatId,
+                $b['file_name'],
+                $b['code'],
+                "📄 {$b['file_name']} ({$linesCount} dòng code)",
+                $idx === 0 ? $replyToId : null,
+                $markup
+            );
+        }
+        return;
+    }
+
+    // (2) Show in Chat with Telegram's native Copy button (<pre><code class="language-...">) + 1-tap File download button (or auto-attach file in 'both' mode)
+    $inlineButtons = [];
+    foreach (array_slice($blocks, 0, 4) as $b) {
+        $inlineButtons[] = [['text' => "📄 Gửi File ({$b['file_name']})", 'callback_data' => 'send_code_file:' . $b['stash_id']]];
+    }
+    $markup = ($mode === 'both') ? null : ['inline_keyboard' => $inlineButtons];
+    send_long_telegram_message($pdo, $env, $chatId, $reply, $replyToId, $markup, true);
+
+    if ($mode === 'both') {
+        foreach ($blocks as $b) {
+            $linesCount = substr_count($b['code'], "\n") + 1;
+            tg_send_document($pdo, $env, $chatId, $b['file_name'], $b['code'], "📄 {$b['file_name']} ({$linesCount} dòng)");
+        }
     }
 }
 
@@ -1134,7 +1429,7 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         return ['ok' => true, 'paused' => true];
     }
 
-    // Handle inline button callbacks (new session / switch session)
+    // Handle inline button callbacks (new session / switch session / send code file / show code in chat)
     if (!empty($update['callback_query']['id'])) {
         $cb = $update['callback_query'];
         $cbData = (string)($cb['data'] ?? '');
@@ -1153,6 +1448,31 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
                     send_long_telegram_message($pdo, $env, $cbChatId, "🗂 Đã mở lại \"{$sw['title']}\" ({$sw['msg_count']} tin nhắn đã lưu). Bạn có thể tiếp tục trò chuyện!");
                 }
                 return ['ok' => true, 'switched_session' => true];
+            }
+            if (preg_match('/^send_code_file:(\d+)$/', $cbData, $m)) {
+                $st = $pdo->prepare('SELECT * FROM code_stashes WHERE id = :id AND chat_id = :c LIMIT 1');
+                $st->execute([':id' => (int)$m[1], ':c' => $cbChatStr]);
+                $stash = $st->fetch();
+                if ($stash !== false) {
+                    $linesCount = substr_count((string)$stash['code'], "\n") + 1;
+                    tg_send_document($pdo, $env, $cbChatId, (string)$stash['file_name'], (string)$stash['code'], "📄 {$stash['file_name']} ({$linesCount} dòng code)");
+                }
+                return ['ok' => true, 'sent_code_file' => true];
+            }
+            if (preg_match('/^show_code:(\d+)$/', $cbData, $m)) {
+                $st = $pdo->prepare('SELECT * FROM code_stashes WHERE id = :id AND chat_id = :c LIMIT 1');
+                $st->execute([':id' => (int)$m[1], ':c' => $cbChatStr]);
+                $stash = $st->fetch();
+                if ($stash !== false) {
+                    $fenced = "```{$stash['lang']}\n{$stash['code']}\n```";
+                    $markup = [
+                        'inline_keyboard' => [
+                            [['text' => "📄 Gửi File ({$stash['file_name']})", 'callback_data' => 'send_code_file:' . (int)$stash['id']]],
+                        ],
+                    ];
+                    send_long_telegram_message($pdo, $env, $cbChatId, "📋 **{$stash['file_name']}** (bấm biểu tượng Copy ở góc khối code):\n" . $fenced, null, $markup, true);
+                }
+                return ['ok' => true, 'shown_code' => true];
             }
         }
         return ['ok' => true];
@@ -1205,7 +1525,9 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
             "✨ Đã tạo **{$newS['title']}** mới tinh!\n"
             . "• Ngữ cảnh gửi lên AI đã về 0 để **tiết kiệm tối đa Token**.\n"
             . "• Toàn bộ tin nhắn & file ở đoạn chat cũ **vẫn được giữ nguyên 100%** (bấm \"🗂 Lịch sử chat\" hoặc /history để mở lại bất cứ lúc nào).",
-            $msgId
+            $msgId,
+            null,
+            true
         );
         return ['ok' => true, 'new_session' => true, 'session_id' => $newS['id']];
     }
@@ -1278,7 +1600,9 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
             "⚠️ Bạn đã dùng hết số dư Token hiện tại.\n"
             . "🎁 Hãy chia sẻ link giới thiệu bên dưới cho bạn bè — mỗi người bạn bấm tham gia bạn được cộng ngay **+5,000,000 (5M) Token**!\n\n"
             . "🔗 {$refLink}",
-            $msgId
+            $msgId,
+            null,
+            true
         );
         return ['ok' => true, 'out_of_tokens' => true];
     }
@@ -1316,7 +1640,7 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
                 $pdo->prepare('UPDATE bot_users SET token_balance = MAX(0, token_balance - :tk), tokens_used = tokens_used + :tk, updated_at = :t WHERE chat_id = :c')
                     ->execute([':tk' => (int)$fileRes['tokens'], ':t' => $now, ':c' => $chatIdStr]);
             }
-            send_long_telegram_message($pdo, $env, $chatId, $fileRes['reply'], $msgId);
+            deliver_bot_reply_to_telegram($pdo, $env, $chatId, $fileRes['reply'], $text, $msgId);
             $pdo->prepare('INSERT INTO message_logs(chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at) VALUES(:c, :n, :u, :r, :m, :ms, :s, :t)')
                 ->execute([
                     ':c'  => $chatIdStr,
@@ -1368,7 +1692,7 @@ function process_telegram_update(PDO $pdo, array $env, array $update): array {
         $pdo->prepare('UPDATE bot_users SET token_balance = MAX(0, token_balance - :tk), tokens_used = tokens_used + :tk, updated_at = :t WHERE chat_id = :c')
             ->execute([':tk' => $usedTk, ':t' => $now, ':c' => $chatIdStr]);
 
-        send_long_telegram_message($pdo, $env, $chatId, $ai['reply'], $msgId);
+        deliver_bot_reply_to_telegram($pdo, $env, $chatId, $ai['reply'], $text, $msgId);
         $log = $pdo->prepare('INSERT INTO message_logs(chat_id, sender_name, user_text, bot_reply, model_used, latency_ms, status, created_at) VALUES(:c, :n, :u, :r, :m, :ms, :s, :t)');
         $log->execute([
             ':c'  => $chatIdStr,
@@ -1526,6 +1850,7 @@ switch ($action) {
                 'ai_base_url'           => get_setting($pdo, 'ai_base_url'),
                 'ai_api_key_masked'     => mask_secret(get_setting($pdo, 'ai_api_key')),
                 'ai_model'              => get_setting($pdo, 'ai_model'),
+                'code_delivery_mode'    => get_setting($pdo, 'code_delivery_mode', 'smart'),
                 'max_history_turns'     => (int)get_setting($pdo, 'max_history_turns', '10'),
                 'referral_bonus_tokens' => (int)get_setting($pdo, 'referral_bonus_tokens', '5000000'),
                 'starter_tokens'        => (int)get_setting($pdo, 'starter_tokens', '1000000'),
@@ -1743,6 +2068,9 @@ switch ($action) {
         }
         if (!empty($in['ai_model'])) {
             set_setting($pdo, 'ai_model', trim((string)$in['ai_model']));
+        }
+        if (!empty($in['code_delivery_mode']) && in_array((string)$in['code_delivery_mode'], ['smart', 'both', 'ask', 'file_only'], true)) {
+            set_setting($pdo, 'code_delivery_mode', (string)$in['code_delivery_mode']);
         }
         if (isset($in['max_history_turns'])) {
             $turns = max(0, min(30, (int)$in['max_history_turns']));

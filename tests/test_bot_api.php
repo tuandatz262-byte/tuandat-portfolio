@@ -67,6 +67,20 @@ if (str_contains($uri, '/sendChatAction')) {
     echo json_encode(['ok' => true, 'result' => true]);
     exit;
 }
+if (str_contains($uri, '/sendDocument')) {
+    $docInfo = [
+        'chat_id'      => $_POST['chat_id'] ?? null,
+        'caption'      => $_POST['caption'] ?? '',
+        'reply_markup' => isset($_POST['reply_markup']) ? json_decode((string)$_POST['reply_markup'], true) : null,
+        'file_name'    => $_FILES['document']['name'] ?? '',
+        'file_content' => isset($_FILES['document']['tmp_name']) && is_file($_FILES['document']['tmp_name'])
+            ? (string)file_get_contents($_FILES['document']['tmp_name'])
+            : '',
+    ];
+    file_put_contents($logFile, json_encode(['uri' => '/sendDocument_parsed', 'doc' => $docInfo], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
+    echo json_encode(['ok' => true, 'result' => ['message_id' => 202]]);
+    exit;
+}
 if (str_contains($uri, '/sendMessage')) {
     echo json_encode(['ok' => true, 'result' => ['message_id' => 101]]);
     exit;
@@ -93,11 +107,17 @@ if (str_contains($uri, '/messages')) {
     $sys = is_string($req['system'] ?? null) ? $req['system'] : json_encode($req['system'] ?? '', JSON_UNESCAPED_UNICODE);
     $allJson = json_encode($req['messages'] ?? [], JSON_UNESCAPED_UNICODE) . ' ' . $sys;
     $last = end($req['messages'])['content'] ?? '';
-    $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO')
-        . ' | msgs=' . count($req['messages'] ?? [])
-        . ' | has_bundle=' . (str_contains($allJson, 'com.nexus.demogame') ? 'YES' : 'NO')
-        . ' | has_apk=' . (str_contains($allJson, 'libil2cpp.so') ? 'YES' : 'NO')
-        . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    if (is_string($last) && str_contains($last, 'VIET_CODE_HTML')) {
+        $txt = "Đây là giao diện đăng nhập:\n```html\n<div class=\"login-box\">Xin chào &copy; 2026</div>\n```";
+    } elseif (is_string($last) && str_contains($last, 'VIET_CODE_PYTHON')) {
+        $txt = "Mã nguồn Python của bạn:\n```python\ndef tinh_tong(a, b):\n    return a + b\nprint(tinh_tong(3, 5))\n```";
+    } else {
+        $txt = 'CLAUDE_SSE_REPLY | has_fome=' . (str_contains($sys, 'FOME_V2_ONLY') ? 'YES' : 'NO')
+            . ' | msgs=' . count($req['messages'] ?? [])
+            . ' | has_bundle=' . (str_contains($allJson, 'com.nexus.demogame') ? 'YES' : 'NO')
+            . ' | has_apk=' . (str_contains($allJson, 'libil2cpp.so') ? 'YES' : 'NO')
+            . ' | user=' . (is_string($last) ? $last : 'multimodal');
+    }
     header('Content-Type: text/event-stream');
     echo "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n";
     echo "event: content_block_delta\ndata: " . json_encode(['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => $txt]], JSON_UNESCAPED_UNICODE) . "\n\n";
@@ -510,4 +530,111 @@ assert_true(
     'Suite 9c/9d: referrer must earn exact +5,000,000 (5M) tokens once without duplicate credit (' . json_encode($user9101After) . ')'
 );
 
-echo "ALL 9 TELEGRAM BOT FOME + FILE UPLOAD + SESSIONS + 5M REFERRAL TDD SUITES PASSED 100%!\n";
+// Suite 10: Code Delivery — (1) Send as File & (2) Show in Chat with Copy Button (<pre><code class="language-...">)
+// 10a: Normal code request -> shows in chat with Telegram HTML <pre><code class="language-html"> (native Copy button!) + inline "Gửi File" button
+req("$base?action=webhook", 'POST', [
+    'update_id' => 10001,
+    'message' => [
+        'message_id' => 101,
+        'from' => ['id' => 9501, 'first_name' => 'CoderA'],
+        'chat' => ['id' => 9501, 'type' => 'private'],
+        'text' => 'VIET_CODE_HTML form đăng nhập',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allMockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$lastSendMsg9501 = null;
+foreach ($allMockLines as $ln) {
+    $ev = json_decode($ln, true);
+    if (str_contains($ev['uri'] ?? '', '/sendMessage') && (int)($ev['body']['chat_id'] ?? 0) === 9501) {
+        $lastSendMsg9501 = $ev['body'];
+    }
+}
+assert_true(
+    $lastSendMsg9501 !== null
+    && ($lastSendMsg9501['parse_mode'] ?? '') === 'HTML'
+    && str_contains($lastSendMsg9501['text'] ?? '', '<pre><code class="language-html">')
+    && str_contains($lastSendMsg9501['text'] ?? '', '&lt;div class='),
+    'Suite 10a: in-chat code must use HTML <pre><code class="language-html"> with escaped entities for Telegram native Copy button (' . json_encode($lastSendMsg9501) . ')'
+);
+
+$cbFileData = $lastSendMsg9501['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '';
+assert_true(str_starts_with($cbFileData, 'send_code_file:'), 'Suite 10b: inline button offers 1-tap send_code_file callback (' . $cbFileData . ')');
+
+// 10b: Tapping inline "Gửi File" button sends real .html file via /sendDocument
+req("$base?action=webhook", 'POST', [
+    'update_id' => 10002,
+    'callback_query' => [
+        'id' => 'cb_10002',
+        'from' => ['id' => 9501, 'first_name' => 'CoderA'],
+        'message' => ['message_id' => 101, 'chat' => ['id' => 9501, 'type' => 'private']],
+        'data' => $cbFileData,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allMockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$docs9501 = [];
+foreach ($allMockLines as $ln) {
+    $ev = json_decode($ln, true);
+    if (($ev['uri'] ?? '') === '/sendDocument_parsed' && (int)($ev['doc']['chat_id'] ?? 0) === 9501) {
+        $docs9501[] = $ev['doc'];
+    }
+}
+assert_true(
+    count($docs9501) === 1
+    && str_ends_with($docs9501[0]['file_name'], '.html')
+    && str_contains($docs9501[0]['file_content'], '<div class="login-box">'),
+    'Suite 10c: tapping send_code_file uploads intact .html source file via sendDocument (' . json_encode($docs9501) . ')'
+);
+
+// 10d: User explicitly asks to send code as a file ("gửi file tinh_tong.py") -> sends .py file directly via sendDocument + inline button to show in chat with Copy button!
+req("$base?action=webhook", 'POST', [
+    'update_id' => 10003,
+    'message' => [
+        'message_id' => 102,
+        'from' => ['id' => 9502, 'first_name' => 'CoderB'],
+        'chat' => ['id' => 9502, 'type' => 'private'],
+        'text' => 'VIET_CODE_PYTHON rồi gửi file tinh_tong.py cho anh',
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allMockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$docs9502 = [];
+foreach ($allMockLines as $ln) {
+    $ev = json_decode($ln, true);
+    if (($ev['uri'] ?? '') === '/sendDocument_parsed' && (int)($ev['doc']['chat_id'] ?? 0) === 9502) {
+        $docs9502[] = $ev['doc'];
+    }
+}
+assert_true(
+    count($docs9502) === 1
+    && $docs9502[0]['file_name'] === 'tinh_tong.py'
+    && str_contains($docs9502[0]['file_content'], 'def tinh_tong'),
+    'Suite 10d: requesting "gửi file tinh_tong.py" immediately sends tinh_tong.py via sendDocument (' . json_encode($docs9502) . ')'
+);
+
+$cbShowCode = $docs9502[0]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '';
+assert_true(str_starts_with($cbShowCode, 'show_code:'), 'Suite 10e: sent code file includes inline show_code button (' . $cbShowCode . ')');
+
+// Tapping show_code:<id> displays <pre><code class="language-python"> in chat with Copy button!
+req("$base?action=webhook", 'POST', [
+    'update_id' => 10004,
+    'callback_query' => [
+        'id' => 'cb_10004',
+        'from' => ['id' => 9502, 'first_name' => 'CoderB'],
+        'message' => ['message_id' => 202, 'chat' => ['id' => 9502, 'type' => 'private']],
+        'data' => $cbShowCode,
+    ],
+], ['X-Telegram-Bot-Api-Secret-Token' => $webhookSecret]);
+
+$allMockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$shownCode9502 = false;
+foreach ($allMockLines as $ln) {
+    $ev = json_decode($ln, true);
+    if (str_contains($ev['uri'] ?? '', '/sendMessage') && (int)($ev['body']['chat_id'] ?? 0) === 9502 && str_contains($ev['body']['text'] ?? '', '<pre><code class="language-python">')) {
+        $shownCode9502 = true;
+    }
+}
+assert_true($shownCode9502, 'Suite 10f: tapping show_code displays syntax-highlighted <pre><code> block with Copy button in chat');
+
+echo "ALL 10 TELEGRAM BOT FOME + FILE + SESSIONS + 5M REFERRAL + CODE DELIVERY TDD SUITES PASSED 100%!\n";

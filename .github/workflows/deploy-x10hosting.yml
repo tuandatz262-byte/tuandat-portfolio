@@ -12,7 +12,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run PHP Syntax Check, All 9 Backend TDD Suites & UI Security Contract
+      - name: Run PHP Syntax Check, All 10 Backend TDD Suites & UI Security Contract
         run: |
           php -l api.php
           php tests/test_bot_api.php
