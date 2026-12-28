@@ -28,6 +28,7 @@ jobs:
             -framework UIKit \
             -framework Security \
             -framework QuartzCore \
+            -framework CoreGraphics \
             -o dist/NexusKeyAuth.dylib \
             ios_dylib/NexusKeyAuth.mm
 

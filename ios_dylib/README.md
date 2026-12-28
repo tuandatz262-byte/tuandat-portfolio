@@ -22,7 +22,7 @@ Thư viện iOS (`arm64`, iOS 13+) kết nối trực tiếp tới **Nexus Key S
 ```bash
 xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=13.0 \
   -dynamiclib -fobjc-arc -O2 -install_name @rpath/NexusKeyAuth.dylib \
-  -framework Foundation -framework UIKit -framework Security -framework QuartzCore \
+  -framework Foundation -framework UIKit -framework Security -framework QuartzCore -framework CoreGraphics \
   -o NexusKeyAuth.dylib NexusKeyAuth.mm
 codesign --force --sign - NexusKeyAuth.dylib
 ```
