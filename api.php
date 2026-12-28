@@ -38,6 +38,7 @@ switch ($action) {
             'site_name'        => ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER'),
             'server_time'      => time(),
             'server_time_iso'  => gmdate('Y-m-d\TH:i:s\Z'),
+            'server_time_vn'   => ks_format_vn_time(time()),
             'free_key_enabled' => ks_get_setting($ksPdo, 'free_key_enabled', '1') === '1',
             'free_key_hours'   => max(1, (int)ks_get_setting($ksPdo, 'free_key_hours', '24')),
             'link4m_ready'     => ks_get_setting($ksPdo, 'link4m_api_token') !== '',
@@ -52,7 +53,8 @@ switch ($action) {
 
     case 'check':
         $keyCode = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
-        $res = ks_check_key_readonly($ksPdo, $keyCode);
+        $hwid    = (string)($in['hwid'] ?? $in['device_id'] ?? $in['uuid'] ?? '');
+        $res = ks_check_key_readonly($ksPdo, $keyCode, $hwid);
         ks_json_out($res, 200);
 
     case 'my_free_key':

@@ -155,6 +155,12 @@ $api = "$baseRoot/api.php";
 $health = req("$api?action=health");
 assert_true($health['code'] === 200 && ($health['json']['ok'] ?? false) === true, 'Suite 1a: health must return 200 ok (' . $health['raw'] . ')');
 assert_true(($health['json']['status'] ?? '') === 'online' && ($health['json']['link4m_ready'] ?? true) === false, 'Suite 1b: health reports online & link4m_ready=false initially');
+assert_true(
+    is_int($health['json']['server_time'] ?? null)
+    && ($health['json']['server_time'] ?? 0) > 1700000000
+    && preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/', (string)($health['json']['server_time_vn'] ?? '')) === 1,
+    'Suite 1b2: health includes server_time and server_time_vn (' . $health['raw'] . ')'
+);
 assert_true(!str_contains($health['raw'], 'secretAdmin123') && !str_contains($health['raw'], 'ks_test_secret_2026'), 'Suite 1c: health must never leak secrets');
 
 $unauthDash = req("$api?action=admin_dashboard");
@@ -265,13 +271,41 @@ $firstUseVip = req("$api?action=admin_create_keys", 'POST', [
 ], $authHdr);
 assert_true($firstUseVip['code'] === 200, 'Suite 4c: activate_on_first_use key created');
 
-// Verify binds DEV_A & returns decrypt_key
+// Verify binds DEV_A & returns decrypt_key + rich time metadata
 $vA = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_A']);
-assert_true($vA['code'] === 200 && ($vA['json']['status'] ?? '') === 'valid' && !empty($vA['json']['decrypt_key']) && (int)($vA['json']['remaining_seconds'] ?? 0) > 600000, 'Suite 4d: verify binds DEV_A and returns decrypt_key (' . $vA['raw'] . ')');
+assert_true(
+    $vA['code'] === 200
+    && ($vA['json']['status'] ?? '') === 'valid'
+    && ($vA['json']['is_valid'] ?? false) === true
+    && ($vA['json']['is_expired'] ?? true) === false
+    && !empty($vA['json']['decrypt_key'])
+    && (int)($vA['json']['remaining_seconds'] ?? 0) > 600000
+    && is_int($vA['json']['server_time'] ?? null)
+    && ($vA['json']['server_time'] ?? 0) > 1700000000
+    && !empty($vA['json']['server_time_iso'])
+    && !empty($vA['json']['server_time_vn'])
+    && !empty($vA['json']['expires_vn'])
+    && ($vA['json']['expires_vn'] ?? '') !== 'Vĩnh viễn'
+    && (str_contains((string)($vA['json']['remaining_human'] ?? ''), 'ngày') || str_contains((string)($vA['json']['remaining_human'] ?? ''), 'giờ'))
+    && is_array($vA['json']['remaining'] ?? null)
+    && is_int($vA['json']['remaining']['days'] ?? null)
+    && ($vA['json']['remaining']['days'] ?? 0) >= 6
+    && is_int($vA['json']['remaining']['hours'] ?? null)
+    && is_int($vA['json']['remaining']['minutes'] ?? null)
+    && is_int($vA['json']['remaining']['seconds'] ?? null),
+    'Suite 4d: verify binds DEV_A and returns decrypt_key + rich time metadata (' . $vA['raw'] . ')'
+);
 
 // Mismatched device rejected
 $vB = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
-assert_true(($vB['json']['status'] ?? '') === 'hwid_mismatch', 'Suite 4e: verify rejects DEV_B with hwid_mismatch (' . $vB['raw'] . ')');
+assert_true(
+    ($vB['json']['status'] ?? '') === 'hwid_mismatch'
+    && ($vB['json']['is_valid'] ?? true) === false
+    && is_int($vB['json']['server_time'] ?? null)
+    && ($vB['json']['server_time'] ?? 0) > 1700000000
+    && !empty($vB['json']['server_time_vn']),
+    'Suite 4e: verify rejects DEV_B with hwid_mismatch + server_time (' . $vB['raw'] . ')'
+);
 
 // Reset HWID allows DEV_B
 $rst = req("$api?action=admin_reset_hwid", 'POST', ['id' => $vipId1], $authHdr);
@@ -283,7 +317,15 @@ assert_true(($vB2['json']['status'] ?? '') === 'valid', 'Suite 4g: after reset H
 $lk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => true, 'reason' => 'Share key'], $authHdr);
 assert_true($lk['code'] === 200, 'Suite 4h: admin_lock_key locks key');
 $vLk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
-assert_true(($vLk['json']['status'] ?? '') === 'locked' && str_contains((string)($vLk['json']['msg'] ?? ''), 'Share key'), 'Suite 4i: locked key returns locked status with reason (' . $vLk['raw'] . ')');
+assert_true(
+    ($vLk['json']['status'] ?? '') === 'locked'
+    && ($vLk['json']['is_valid'] ?? true) === false
+    && is_int($vLk['json']['server_time'] ?? null)
+    && ($vLk['json']['server_time'] ?? 0) > 1700000000
+    && !empty($vLk['json']['server_time_vn'])
+    && str_contains((string)($vLk['json']['msg'] ?? ''), 'Share key'),
+    'Suite 4i: locked key returns locked status with reason + server_time (' . $vLk['raw'] . ')'
+);
 
 $unlk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => false], $authHdr);
 assert_true($unlk['code'] === 200, 'Suite 4j: unlock key');
@@ -302,12 +344,31 @@ assert_true($setLife['code'] === 200 && ($setLife['json']['key']['is_lifetime'] 
 $del = req("$api?action=admin_delete_key", 'POST', ['id' => $vipId2], $authHdr);
 assert_true($del['code'] === 200, 'Suite 4n: admin_delete_key removes key');
 $vDel = req("$api?action=verify", 'POST', ['key' => $vipKey2, 'hwid' => 'DEV_X']);
-assert_true(($vDel['json']['status'] ?? '') === 'invalid', 'Suite 4o: deleted key returns invalid');
+assert_true(
+    ($vDel['json']['status'] ?? '') === 'invalid'
+    && ($vDel['json']['is_valid'] ?? true) === false
+    && is_int($vDel['json']['server_time'] ?? null)
+    && ($vDel['json']['server_time'] ?? 0) > 1700000000
+    && !empty($vDel['json']['server_time_vn']),
+    'Suite 4o: deleted key returns invalid + server_time (' . $vDel['raw'] . ')'
+);
 
-// Purge expired keys
+// Expired key verify returns rich expired metadata before purge
 $pdoTest = new PDO('sqlite:' . $tmpDir . '/keys.sqlite');
 $pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, duration_seconds, expires_at, created_at) VALUES('EXP-OLD-001', 'free', 1, '[]', 86400, :exp, :crt)")
     ->execute([':exp' => time() - 3600, ':crt' => time() - 90000]);
+$vExp = req("$api?action=verify", 'POST', ['key' => 'EXP-OLD-001', 'hwid' => 'DEV_EXP']);
+assert_true(
+    ($vExp['json']['status'] ?? '') === 'expired'
+    && ($vExp['json']['is_expired'] ?? false) === true
+    && ($vExp['json']['is_valid'] ?? true) === false
+    && ($vExp['json']['remaining_seconds'] ?? -1) === 0
+    && ($vExp['json']['remaining_human'] ?? '') === 'Đã hết hạn'
+    && is_int($vExp['json']['server_time'] ?? null)
+    && ($vExp['json']['server_time'] ?? 0) > 1700000000,
+    'Suite 4p0: expired verify returns expired metadata (' . $vExp['raw'] . ')'
+);
+
 $purge = req("$api?action=admin_purge_expired", 'POST', [], $authHdr);
 assert_true($purge['code'] === 200 && (int)($purge['json']['deleted'] ?? 0) >= 1, 'Suite 4p: admin_purge_expired deletes expired keys (' . $purge['raw'] . ')');
 
@@ -319,17 +380,44 @@ assert_true(
     $apiServerPage['code'] === 200
     && str_contains($apiServerPage['raw'], 'api.php?action=verify')
     && str_contains($apiServerPage['raw'], 'verify.php')
-    && str_contains($apiServerPage['raw'], 'apiTestForm'),
-    'Suite 5a: public /api-server.php loads without auth with endpoints & tester'
+    && str_contains($apiServerPage['raw'], 'apiTestForm')
+    && str_contains($apiServerPage['raw'], 'copyFullDocsBtn')
+    && str_contains($apiServerPage['raw'], 'apiTestSummary')
+    && str_contains($apiServerPage['raw'], 'remaining_seconds')
+    && str_contains($apiServerPage['raw'], 'remaining_human')
+    && str_contains($apiServerPage['raw'], 'server_time')
+    && str_contains($apiServerPage['raw'], 'expires_vn')
+    && str_contains($apiServerPage['raw'], 'is_lifetime')
+    && str_contains($apiServerPage['raw'], 'hwid_mismatch')
+    && str_contains($apiServerPage['raw'], 'step-grid'),
+    'Suite 5a: public /api-server.php loads without auth with full guide, fields & tester'
 );
 
 $chkLife = req("$api?action=check&key=VIP-LIFETIME-2026");
 assert_true(
     $chkLife['code'] === 200
     && ($chkLife['json']['status'] ?? '') === 'valid'
+    && ($chkLife['json']['is_valid'] ?? false) === true
     && ($chkLife['json']['is_lifetime'] ?? false) === true
+    && ($chkLife['json']['remaining_human'] ?? '') === 'Vĩnh viễn'
+    && ($chkLife['json']['expires_vn'] ?? '') === 'Vĩnh viễn'
+    && is_int($chkLife['json']['server_time'] ?? null)
+    && ($chkLife['json']['server_time'] ?? 0) > 1700000000
     && !isset($chkLife['json']['decrypt_key']),
-    'Suite 5b: public check endpoint returns status without leaking decrypt_key (' . $chkLife['raw'] . ')'
+    'Suite 5b: public check endpoint returns rich lifetime metadata without leaking decrypt_key (' . $chkLife['raw'] . ')'
+);
+
+// Check read-only hwid_allowed accuracy without mutating bound_hwids
+$chkAllowedFull = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&hwid=DEV_NEW');
+assert_true(
+    ($chkAllowedFull['json']['hwid_allowed'] ?? true) === false
+    && (int)($chkAllowedFull['json']['bound_devices'] ?? 0) === 1,
+    'Suite 5b2: check with hwid reports hwid_allowed=false when device limit reached without mutating (' . $chkAllowedFull['raw'] . ')'
+);
+$chkAllowedSame = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&hwid=DEV_B');
+assert_true(
+    ($chkAllowedSame['json']['hwid_allowed'] ?? false) === true,
+    'Suite 5b3: check with already-bound hwid reports hwid_allowed=true (' . $chkAllowedSame['raw'] . ')'
 );
 
 $verifyAlias = req("$baseRoot/verify.php", 'POST', ['key' => 'VIP-LIFETIME-2026', 'hwid' => 'DEV_C']);

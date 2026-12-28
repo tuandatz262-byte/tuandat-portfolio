@@ -285,6 +285,38 @@ function ks_format_duration_vn(int $seconds): string {
     return max(1, intdiv($seconds, 60)) . ' phút';
 }
 
+function ks_format_vn_time(int $ts): string {
+    return $ts > 0 ? gmdate('d/m/Y H:i:s', $ts + 7 * 3600) : '';
+}
+
+function ks_format_remaining_parts(int $seconds, bool $isLifetime = false, bool $isPending = false): array {
+    if ($isLifetime || $seconds < 0) {
+        return ['days' => -1, 'hours' => 0, 'minutes' => 0, 'seconds' => 0, 'human' => 'Vĩnh viễn'];
+    }
+    if ($seconds <= 0) {
+        return ['days' => 0, 'hours' => 0, 'minutes' => 0, 'seconds' => 0, 'human' => 'Đã hết hạn'];
+    }
+    $days = intdiv($seconds, 86400);
+    $hours = intdiv($seconds % 86400, 3600);
+    $minutes = intdiv($seconds % 3600, 60);
+    $secs = $seconds % 60;
+
+    if ($days > 0) {
+        $human = "{$days} ngày {$hours} giờ {$minutes} phút";
+    } elseif ($hours > 0) {
+        $human = "{$hours} giờ {$minutes} phút {$secs} giây";
+    } elseif ($minutes > 0) {
+        $human = "{$minutes} phút {$secs} giây";
+    } else {
+        $human = "{$secs} giây";
+    }
+    if ($isPending) {
+        $human .= ' (chưa kích hoạt)';
+    }
+
+    return ['days' => $days, 'hours' => $hours, 'minutes' => $minutes, 'seconds' => $secs, 'human' => $human];
+}
+
 function ks_format_key_public(array $row, bool $includeSecret = false, string $decryptKey = ''): array {
     $now = time();
     $exp = (int)($row['expires_at'] ?? 0);
@@ -309,21 +341,37 @@ function ks_format_key_public(array $row, bool $includeSecret = false, string $d
         $state = 'pending';
     }
 
+    $isPending = ($state === 'pending');
+    $remParts = ks_format_remaining_parts($remaining, $isLifetime, $isPending);
+
     $out = [
         'id'                    => (int)($row['id'] ?? 0),
         'key_code'              => (string)($row['key_code'] ?? ''),
         'key_type'              => (string)($row['key_type'] ?? 'vip'),
         'note'                  => (string)($row['note'] ?? ''),
         'state'                 => $state,
+        'is_valid'              => ($state === 'active' || $state === 'pending'),
+        'is_expired'            => ($state === 'expired'),
         'is_locked'             => $locked,
         'lock_reason'           => (string)($row['lock_reason'] ?? ''),
         'is_lifetime'           => $isLifetime,
         'activate_on_first_use' => $firstUse,
         'duration_seconds'      => $dur,
         'duration_label'        => ks_format_duration_vn($dur),
+        'server_time'           => $now,
+        'server_time_iso'       => gmdate('Y-m-d\TH:i:s\Z', $now),
+        'server_time_vn'        => ks_format_vn_time($now),
         'expires_at'            => $exp,
         'expires_iso'           => $exp > 0 ? gmdate('Y-m-d\TH:i:s\Z', $exp) : '',
+        'expires_vn'            => $isLifetime ? 'Vĩnh viễn' : ($exp > 0 ? ks_format_vn_time($exp) : 'Chưa kích hoạt'),
         'remaining_seconds'     => $remaining,
+        'remaining_human'       => $remParts['human'],
+        'remaining'             => [
+            'days'    => $remParts['days'],
+            'hours'   => $remParts['hours'],
+            'minutes' => $remParts['minutes'],
+            'seconds' => $remParts['seconds'],
+        ],
         'max_devices'           => max(1, (int)($row['max_devices'] ?? 1)),
         'bound_devices'         => count($hwids),
         'bound_hwids'           => $hwids,
@@ -605,18 +653,40 @@ function ks_log_verify(PDO $pdo, string $keyCode, string $hwid, string $ip, stri
     $pdo->exec('DELETE FROM verify_logs WHERE id NOT IN (SELECT id FROM verify_logs ORDER BY id DESC LIMIT 300)');
 }
 
-function ks_check_key_readonly(PDO $pdo, string $keyCode): array {
+function ks_check_key_readonly(PDO $pdo, string $keyCode, string $hwid = ''): array {
     $k = trim($keyCode);
+    $now = time();
+    $timeMeta = [
+        'server_time'     => $now,
+        'server_time_iso' => gmdate('Y-m-d\TH:i:s\Z', $now),
+        'server_time_vn'  => ks_format_vn_time($now),
+    ];
     if ($k === '') {
-        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Vui lòng nhập mã Key.'];
+        return array_merge($timeMeta, [
+            'ok'         => false,
+            'status'     => 'invalid',
+            'is_valid'   => false,
+            'is_expired' => false,
+            'msg'        => 'Vui lòng nhập mã Key.',
+        ]);
     }
     $st = $pdo->prepare('SELECT * FROM license_keys WHERE UPPER(key_code) = UPPER(:k) LIMIT 1');
     $st->execute([':k' => $k]);
     $row = $st->fetch();
     if ($row === false) {
-        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Mã Key không tồn tại trên hệ thống.'];
+        return array_merge($timeMeta, [
+            'ok'         => false,
+            'status'     => 'invalid',
+            'is_valid'   => false,
+            'is_expired' => false,
+            'msg'        => 'Mã Key không tồn tại trên hệ thống.',
+        ]);
     }
     $pub = ks_format_key_public($row, false);
+    $cleanHwid = ks_clean_hwid($hwid);
+    if ($cleanHwid !== '') {
+        $pub['hwid_allowed'] = (in_array($cleanHwid, $pub['bound_hwids'], true) || $pub['bound_devices'] < $pub['max_devices']);
+    }
     if ($pub['is_locked']) {
         $reason = $pub['lock_reason'] !== '' ? " ({$pub['lock_reason']})" : '';
         return array_merge($pub, ['ok' => false, 'status' => 'locked', 'msg' => 'Key đã bị khoá bởi Admin' . $reason]);
@@ -634,10 +704,21 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     $k = trim($keyCode);
     $cleanHwid = ks_clean_hwid($hwid);
     $now = time();
+    $timeMeta = [
+        'server_time'     => $now,
+        'server_time_iso' => gmdate('Y-m-d\TH:i:s\Z', $now),
+        'server_time_vn'  => ks_format_vn_time($now),
+    ];
 
     if ($k === '') {
         if ($recordLog) ks_log_verify($pdo, '(trống)', $cleanHwid, $ip, 'invalid', 'Thiếu tham số key');
-        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Thiếu mã Key xác thực.'];
+        return array_merge($timeMeta, [
+            'ok'         => false,
+            'status'     => 'invalid',
+            'is_valid'   => false,
+            'is_expired' => false,
+            'msg'        => 'Thiếu mã Key xác thực.',
+        ]);
     }
 
     $st = $pdo->prepare('SELECT * FROM license_keys WHERE UPPER(key_code) = UPPER(:k) LIMIT 1');
@@ -646,14 +727,27 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
 
     if ($row === false) {
         if ($recordLog) ks_log_verify($pdo, $k, $cleanHwid, $ip, 'invalid', 'Key không tồn tại');
-        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Mã Key không tồn tại hoặc đã bị xoá.'];
+        return array_merge($timeMeta, [
+            'ok'         => false,
+            'status'     => 'invalid',
+            'is_valid'   => false,
+            'is_expired' => false,
+            'msg'        => 'Mã Key không tồn tại hoặc đã bị xoá.',
+        ]);
     }
 
     if (!empty($row['is_locked'])) {
         $reason = trim((string)($row['lock_reason'] ?? ''));
         $msg = 'Key đã bị Admin khoá' . ($reason !== '' ? ": {$reason}" : '.');
         if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'locked', $msg);
-        return ['ok' => false, 'status' => 'locked', 'lock_reason' => $reason, 'msg' => $msg];
+        return array_merge($timeMeta, [
+            'ok'          => false,
+            'status'      => 'locked',
+            'is_valid'    => false,
+            'is_expired'  => false,
+            'lock_reason' => $reason,
+            'msg'         => $msg,
+        ]);
     }
 
     $dur = (int)($row['duration_seconds'] ?? 0);
@@ -663,7 +757,18 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     // Check expiration before mutating anything
     if ($exp > 0 && $exp <= $now) {
         if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'expired', 'Key đã hết hạn');
-        return ['ok' => false, 'status' => 'expired', 'expires_at' => $exp, 'msg' => 'Key đã hết hạn sử dụng.'];
+        return array_merge($timeMeta, [
+            'ok'                => false,
+            'status'            => 'expired',
+            'is_valid'          => false,
+            'is_expired'        => true,
+            'expires_at'        => $exp,
+            'expires_vn'        => ks_format_vn_time($exp),
+            'remaining_seconds' => 0,
+            'remaining_human'   => 'Đã hết hạn',
+            'remaining'         => ['days' => 0, 'hours' => 0, 'minutes' => 0, 'seconds' => 0],
+            'msg'               => 'Key đã hết hạn sử dụng.',
+        ]);
     }
 
     $bound = json_decode((string)($row['bound_hwids'] ?? '[]'), true);
@@ -677,13 +782,15 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
         if (count($bound) >= $maxDevices) {
             $msg = "Key đã đạt giới hạn thiết bị ({$maxDevices}/{$maxDevices}). Liên hệ Admin để reset HWID.";
             if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'hwid_mismatch', $msg);
-            return [
+            return array_merge($timeMeta, [
                 'ok'            => false,
                 'status'        => 'hwid_mismatch',
+                'is_valid'      => false,
+                'is_expired'    => false,
                 'max_devices'   => $maxDevices,
                 'bound_devices' => count($bound),
                 'msg'           => $msg,
-            ];
+            ]);
         }
         $bound[] = $cleanHwid;
     }
