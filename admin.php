@@ -41,7 +41,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; min-height: 100vh;
+      margin: 0; padding: 0; min-height: 100vh; max-width: 100%; overflow-x: clip;
       font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--fg);
       background:
         radial-gradient(640px 440px at 6% 4%, rgba(191, 219, 254, 0.58), transparent 70%),
@@ -106,27 +106,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       -webkit-backdrop-filter: blur(28px) saturate(190%);
       border-right: 1px solid var(--border);
     }
-    @media (max-width: 960px) {
-      .shell { grid-template-columns: 1fr; }
-      .mobile-admin-bar {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        position: sticky; top: 0; z-index: 40; padding: 10px 14px;
-        background: rgba(255,255,255,0.88); backdrop-filter: blur(24px);
-        border-bottom: 1px solid var(--border);
-      }
-      .sidebar {
-        position: fixed; inset: 0 auto 0 0; width: 272px; height: 100vh; z-index: 60;
-        transform: translateX(-105%); transition: transform 240ms var(--ease-win);
-        box-shadow: 0 20px 50px rgba(15,23,42,0.18);
-      }
-      .sidebar.open { transform: translateX(0); }
-      .workspace { padding: 14px 12px 48px; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
-      .kpi { padding: 12px; }
-      .kpi-val { font-size: 1.2rem; }
-    }
+    .drawer-close-btn { display: none; margin-left: auto; flex-shrink: 0; }
     .bulk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-    @media (max-width: 680px) { .bulk-grid { grid-template-columns: 1fr; } }
     .bulk-box {
       padding: 14px; border-radius: 12px;
       border: 1px solid var(--border); background: rgba(248, 250, 252, 0.9);
@@ -134,7 +115,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .bulk-box.vip { border-color: rgba(0, 103, 192, 0.25); background: rgba(235, 245, 255, 0.65); }
     .bulk-box.all { border-color: rgba(15, 123, 15, 0.25); background: rgba(223, 246, 221, 0.55); }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px; min-width: 0; }
     .brand-icon {
       width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
       background: linear-gradient(145deg, #0078d4, #004e8c);
@@ -150,11 +131,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .side-nav { display: flex; flex-direction: column; gap: 3px; }
     .side-item {
-      position: relative; width: 100%; justify-content: flex-start; min-height: 40px; padding: 0 12px;
+      position: relative; width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+      min-height: 40px; padding: 0 12px;
       background: transparent; border: 1px solid transparent; box-shadow: none;
       color: #334155; font-size: 0.85rem; font-weight: 600; border-radius: 10px;
+      text-decoration: none; white-space: nowrap;
     }
-    .side-item:hover { background: rgba(15,23,42,0.05); border-color: transparent; box-shadow: none; color: var(--fg); }
+    .side-item svg { flex-shrink: 0; }
+    .side-item:hover { background: rgba(15,23,42,0.05); border-color: transparent; box-shadow: none; color: var(--fg); text-decoration: none; }
     .side-item.active {
       background: var(--accent-soft); color: var(--accent); font-weight: 700;
       border-color: rgba(0,103,192,0.16);
@@ -170,7 +154,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .side-footer { margin-top: auto; display: flex; flex-direction: column; gap: 7px; padding-top: 12px; border-top: 1px solid var(--border); }
 
     /* Main Workspace */
-    .workspace { padding: 20px 24px 60px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .workspace { padding: 20px 24px 60px; max-width: 1320px; width: 100%; min-width: 0; margin: 0 auto; }
+    .tab-pane { min-width: 0; max-width: 100%; }
     .ws-head {
       display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
       margin-bottom: 18px;
@@ -181,18 +166,19 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     /* KPI Grid */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .kpi {
-      padding: 15px 16px; border-radius: 14px;
+      min-width: 0; padding: 15px 16px; border-radius: 14px;
       background: var(--surface); backdrop-filter: blur(22px);
       border: 1px solid var(--border); box-shadow: var(--shadow-card);
     }
     .kpi-label { font-size: 0.74rem; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.45rem; font-weight: 800; font-family: var(--font-mono); margin-top: 4px; color: var(--fg); }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; font-family: var(--font-mono); margin-top: 4px; color: var(--fg); word-break: break-word; }
     .kpi-val.accent { color: var(--accent); }
     .kpi-val.ok { color: var(--success); }
     .kpi-val.warn { color: var(--warn); }
 
     /* Cards & Forms */
     .card {
+      min-width: 0; max-width: 100%;
       background: var(--surface); backdrop-filter: blur(24px) saturate(180%);
       border: 1px solid var(--border); border-radius: var(--radius);
       padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-card);
@@ -201,6 +187,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .card-title { margin: 0 0 12px; font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .field { min-width: 0; }
     .field label { display: block; font-size: 0.76rem; font-weight: 700; color: #364152; margin-bottom: 5px; }
     .field input, .field select, .field textarea {
       width: 100%; min-height: 39px; padding: 8px 11px; border-radius: 9px;
@@ -213,7 +200,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.75); }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.75); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); background: rgba(241,245,251,0.85); white-space: nowrap; }
@@ -226,7 +213,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .pill-bad { background: var(--danger-bg); color: var(--danger); }
     .pill-blue { background: var(--accent-soft); color: var(--accent); }
 
-    .apps-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .apps-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
     .app-adm-card {
       border-radius: 13px; overflow: hidden; background: rgba(255,255,255,0.92);
       border: 1px solid var(--border); display: flex; flex-direction: column;
@@ -244,12 +231,78 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
     #toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 95;
-      padding: 11px 16px; border-radius: 11px;
+      padding: 11px 16px; border-radius: 11px; max-width: min(92vw, 380px);
       background: rgba(255,255,255,0.96); backdrop-filter: blur(20px);
       border: 1px solid rgba(15,123,15,0.28); color: var(--success);
       font-size: 0.84rem; font-weight: 700; box-shadow: 0 12px 28px rgba(15,23,42,0.14);
     }
     #toast.err { border-color: rgba(196,43,28,0.3); color: var(--danger); }
+
+    /* Mobile & Tablet Responsive Overrides (placed last so cascade always wins) */
+    @media (max-width: 960px) {
+      body.drawer-open { overflow: hidden; }
+      .shell { display: block; width: 100%; max-width: 100vw; overflow-x: clip; }
+      .mobile-admin-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        position: sticky; top: 0; z-index: 40; padding: 10px 12px;
+        background: rgba(255,255,255,0.92); backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border-bottom: 1px solid var(--border);
+      }
+      .mobile-admin-bar strong { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        width: min(82vw, 290px); height: 100dvh; max-height: 100dvh; z-index: 60;
+        padding: 16px 14px max(18px, env(safe-area-inset-bottom));
+        transform: translateX(-105%); transition: transform 240ms var(--ease-win);
+        box-shadow: 0 24px 60px rgba(15,23,42,0.24);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .drawer-close-btn { display: inline-flex; width: 32px; min-height: 32px; padding: 0; }
+      .workspace { padding: 14px 12px 54px; max-width: 100%; }
+      .ws-head { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+      .ws-title { font-size: 1.2rem; }
+      .ws-head > div:last-child { display: flex; gap: 8px; }
+      .ws-head > div:last-child .btn { flex: 1; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+      .kpi { padding: 12px; }
+      .kpi-val { font-size: 1.15rem; }
+      .card { padding: 15px 13px; border-radius: 14px; margin-bottom: 13px; }
+      .card-title { font-size: 0.96rem; }
+      .field input, .field select, .field textarea, #searchKeyInput { font-size: 16px; min-height: 42px; }
+      #searchKeyInput { width: 100% !important; min-width: 0 !important; }
+      #toast { top: 62px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); text-align: center; }
+    }
+    @media (max-width: 680px) {
+      .bulk-grid, .form-grid, .apps-admin-grid { grid-template-columns: 1fr; }
+      .webhook-box { flex-direction: column; align-items: flex-start; }
+      .webhook-box .mono { word-break: break-all; }
+      /* Stacked Native Mobile Cards for Admin Tables */
+      .table-wrap { border: none; background: transparent; overflow-x: visible; border-radius: 0; }
+      table.mobile-cards, table.mobile-cards tbody, table.mobile-cards tr, table.mobile-cards td { display: block; width: 100%; }
+      table.mobile-cards thead { display: none; }
+      table.mobile-cards tr {
+        background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+        border-radius: 13px; padding: 10px 13px; margin-bottom: 10px;
+        box-shadow: 0 2px 10px rgba(15,23,42,0.045);
+      }
+      table.mobile-cards td {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 6px 0; border-bottom: 1px solid rgba(15,23,42,0.055);
+        text-align: right; white-space: normal !important; word-break: break-word; font-size: 0.83rem;
+      }
+      table.mobile-cards td::before {
+        content: attr(data-label); font-size: 0.7rem; font-weight: 800; color: var(--fg-muted);
+        text-transform: uppercase; letter-spacing: 0.03em; text-align: left; flex-shrink: 0;
+      }
+      table.mobile-cards td:last-child {
+        border-bottom: none; padding-top: 10px; justify-content: flex-start; flex-wrap: wrap; gap: 6px;
+      }
+      table.mobile-cards td.actions-cell::before { width: 100%; margin-bottom: 2px; }
+      table.mobile-cards td[colspan] { justify-content: center; text-align: center; padding: 14px 4px; }
+      table.mobile-cards td[colspan]::before { display: none; }
+      table.mobile-cards .btn-xs { min-height: 34px; padding: 0 11px; font-size: 0.78rem; }
+    }
   </style>
 </head>
 <body>
@@ -299,6 +352,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <div class="brand-title"><?= $e($siteName) ?></div>
           <div class="brand-sub">Admin Console v3</div>
         </div>
+        <button type="button" id="adminDrawerClose" class="btn btn-xs drawer-close-btn" aria-label="Đóng menu">✕</button>
       </div>
 
       <div>
@@ -447,7 +501,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:220px;">
           </div>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>Mã Key</th><th>Loại</th><th>Trạng thái</th><th>Thiết bị (1/1)</th><th>Hết hạn (VN)</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
               <tbody id="keysTableBody"><tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Đang tải...</td></tr></tbody>
             </table>
@@ -486,7 +540,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <div class="card">
           <h2 class="card-title">Danh sách gói Key đang cấu hình</h2>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>Tên gói</th><th>Giá bán</th><th>Thời hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody id="packagesAdminList"></tbody>
             </table>
@@ -499,7 +553,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <div class="card">
           <h2 class="card-title">Danh sách Thành viên (Gmail)</h2>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>ID</th><th>Gmail</th><th>Tên hiển thị</th><th>Số dư</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody id="usersTableBody"></tbody>
             </table>
@@ -509,7 +563,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <div class="card">
           <h2 class="card-title">Đơn nạp tiền SePay</h2>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>Mã đơn</th><th>Gmail</th><th>Cần nạp</th><th>Đã nhận</th><th>Trạng thái</th><th>Cổng/Ghi chú</th><th>Thao tác</th></tr></thead>
               <tbody id="topupsTableBody"></tbody>
             </table>
@@ -519,7 +573,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <div class="card">
           <h2 class="card-title">Nhật ký Webhook SePay</h2>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>TX ID</th><th>Ngân hàng</th><th>Số tiền</th><th>Nội dung CK</th><th>Khớp đơn</th><th>Trạng thái</th></tr></thead>
               <tbody id="sepayLogsTableBody"></tbody>
             </table>
@@ -653,7 +707,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <button type="button" id="clearLogsBtn" class="btn btn-danger btn-xs">Xoá nhật ký</button>
           </div>
           <div class="table-wrap">
-            <table>
+            <table class="mobile-cards">
               <thead><tr><th>Thời gian</th><th>Mã Key</th><th>Thiết bị</th><th>IP</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
               <tbody id="logsTableBody"></tbody>
             </table>
@@ -724,11 +778,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       function closeDrawer() {
         $('adminSidebar')?.classList.remove('open');
         $('sidebarBackdrop')?.classList.add('hidden');
+        document.body.classList.remove('drawer-open');
       }
       $('adminMenuToggle')?.addEventListener('click', () => {
         const open = $('adminSidebar')?.classList.toggle('open');
         $('sidebarBackdrop')?.classList.toggle('hidden', !open);
+        document.body.classList.toggle('drawer-open', !!open);
       });
+      $('adminDrawerClose')?.addEventListener('click', closeDrawer);
       $('sidebarBackdrop')?.addEventListener('click', closeDrawer);
       $('mobileRefreshBtn')?.addEventListener('click', () => { loadDashboard(); toast('Đã làm mới!'); });
 
@@ -840,13 +897,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         tbody.innerHTML = rows.map((k) => {
           const stCls = k.state === 'active' || k.state === 'pending' ? 'pill-ok' : (k.state === 'locked' ? 'pill-bad' : 'pill-warn');
           return `<tr>
-            <td class="mono"><strong>${esc(k.key_code)}</strong></td>
-            <td><span class="pill ${k.key_type === 'vip' ? 'pill-blue' : 'pill-ok'}">${esc(k.key_type.toUpperCase())}</span></td>
-            <td><span class="pill ${stCls}">${esc(k.state)}</span></td>
-            <td>${k.device_bound ? `<span class="pill pill-warn" title="${esc(k.device_id)}">1/1 đã khoá</span>` : '<span class="pill">Chưa gắn</span>'}</td>
-            <td class="mono">${esc(k.expires_vn)}</td>
-            <td>${esc(k.note || '—')}</td>
-            <td style="white-space:nowrap;">
+            <td data-label="Mã Key" class="mono"><strong>${esc(k.key_code)}</strong></td>
+            <td data-label="Loại"><span class="pill ${k.key_type === 'vip' ? 'pill-blue' : 'pill-ok'}">${esc(k.key_type.toUpperCase())}</span></td>
+            <td data-label="Trạng thái"><span class="pill ${stCls}">${esc(k.state)}</span></td>
+            <td data-label="Thiết bị">${k.device_bound ? `<span class="pill pill-warn" title="${esc(k.device_id)}">1/1 đã khoá</span>` : '<span class="pill">Chưa gắn</span>'}</td>
+            <td data-label="Hết hạn" class="mono">${esc(k.expires_vn)}</td>
+            <td data-label="Ghi chú">${esc(k.note || '—')}</td>
+            <td data-label="Thao tác" class="actions-cell" style="white-space:nowrap;">
               <button class="btn-xs" data-kact="copy" data-code="${esc(k.key_code)}">Copy</button>
               <button class="btn-xs" data-kact="reset" data-id="${k.id}">Gỡ máy</button>
               <button class="btn-xs btn-warn" data-kact="ext" data-id="${k.id}">+24h</button>
@@ -918,11 +975,11 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const list = state.packages || [];
         if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--fg-muted);">Chưa có gói nào.</td></tr>'; return; }
         tbody.innerHTML = list.map((p) => `<tr>
-          <td><strong>${esc(p.name)}</strong> ${p.badge ? `<span class="pill pill-blue">${esc(p.badge)}</span>` : ''}</td>
-          <td class="mono"><strong>${esc(p.price_label)}</strong></td>
-          <td>${esc(p.duration_label)}</td>
-          <td><span class="pill ${p.is_active ? 'pill-ok' : 'pill-warn'}">${p.is_active ? 'Đang bán' : 'Đang ẩn'}</span></td>
-          <td>
+          <td data-label="Tên gói"><strong>${esc(p.name)}</strong> ${p.badge ? `<span class="pill pill-blue">${esc(p.badge)}</span>` : ''}</td>
+          <td data-label="Giá bán" class="mono"><strong>${esc(p.price_label)}</strong></td>
+          <td data-label="Thời hạn">${esc(p.duration_label)}</td>
+          <td data-label="Trạng thái"><span class="pill ${p.is_active ? 'pill-ok' : 'pill-warn'}">${p.is_active ? 'Đang bán' : 'Đang ẩn'}</span></td>
+          <td data-label="Thao tác" class="actions-cell">
             <button class="btn-xs" data-pact="edit" data-id="${p.id}">Sửa</button>
             <button class="btn-xs btn-danger" data-pact="del" data-id="${p.id}">Xoá</button>
           </td>
@@ -971,12 +1028,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const uBody = $('usersTableBody');
         const users = state.users || [];
         uBody.innerHTML = users.length ? users.map((u) => `<tr>
-          <td class="mono">#${u.id}</td>
-          <td><strong>${esc(u.email)}</strong></td>
-          <td>${esc(u.display_name)}</td>
-          <td class="mono" style="color:var(--success);font-weight:700;">${esc(u.balance_vnd)}</td>
-          <td><span class="pill ${u.is_banned ? 'pill-bad' : 'pill-ok'}">${u.is_banned ? 'Đã khoá' : 'Hoạt động'}</span></td>
-          <td style="white-space:nowrap;">
+          <td data-label="ID" class="mono">#${u.id}</td>
+          <td data-label="Gmail"><strong>${esc(u.email)}</strong></td>
+          <td data-label="Tên">${esc(u.display_name)}</td>
+          <td data-label="Số dư" class="mono" style="color:var(--success);font-weight:700;">${esc(u.balance_vnd)}</td>
+          <td data-label="Trạng thái"><span class="pill ${u.is_banned ? 'pill-bad' : 'pill-ok'}">${u.is_banned ? 'Đã khoá' : 'Hoạt động'}</span></td>
+          <td data-label="Thao tác" class="actions-cell" style="white-space:nowrap;">
             <button class="btn-xs btn-subtle" data-uact="bal" data-id="${u.id}">± Số dư</button>
             <button class="btn-xs ${u.is_banned ? 'btn-success' : 'btn-danger'}" data-uact="ban" data-id="${u.id}" data-banned="${u.is_banned ? 1 : 0}">${u.is_banned ? 'Mở khoá' : 'Khoá'}</button>
           </td>
@@ -1002,13 +1059,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const tBody = $('topupsTableBody');
         const orders = state.topup_orders || [];
         tBody.innerHTML = orders.length ? orders.map((o) => `<tr>
-          <td class="mono"><strong>${esc(o.order_code)}</strong></td>
-          <td>${esc(o.user_email || ('#' + o.user_id))}</td>
-          <td class="mono">${esc(fmtVnd(o.amount_expected))}</td>
-          <td class="mono">${esc(fmtVnd(o.amount_paid))}</td>
-          <td><span class="pill ${o.status === 'paid' ? 'pill-ok' : 'pill-warn'}">${o.status === 'paid' ? 'Đã thanh toán' : 'Chờ CK'}</span></td>
-          <td>${esc(o.bank_gateway || o.note || '—')}</td>
-          <td>${o.status !== 'paid' ? `<button class="btn-xs btn-success" data-approve-id="${o.id}" data-amt="${o.amount_expected}">Duyệt tay</button>` : '—'}</td>
+          <td data-label="Mã đơn" class="mono"><strong>${esc(o.order_code)}</strong></td>
+          <td data-label="Email">${esc(o.user_email || ('#' + o.user_id))}</td>
+          <td data-label="Cần nạp" class="mono">${esc(fmtVnd(o.amount_expected))}</td>
+          <td data-label="Đã nhận" class="mono">${esc(fmtVnd(o.amount_paid))}</td>
+          <td data-label="Trạng thái"><span class="pill ${o.status === 'paid' ? 'pill-ok' : 'pill-warn'}">${o.status === 'paid' ? 'Đã thanh toán' : 'Chờ CK'}</span></td>
+          <td data-label="Cổng/Ghi chú">${esc(o.bank_gateway || o.note || '—')}</td>
+          <td data-label="Thao tác" class="actions-cell">${o.status !== 'paid' ? `<button class="btn-xs btn-success" data-approve-id="${o.id}" data-amt="${o.amount_expected}">Duyệt tay</button>` : '—'}</td>
         </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Chưa có đơn nạp tiền nào.</td></tr>';
         tBody.querySelectorAll('[data-approve-id]').forEach((b) => {
           b.addEventListener('click', async () => {
@@ -1021,12 +1078,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const sBody = $('sepayLogsTableBody');
         const txs = state.sepay_transactions || [];
         sBody.innerHTML = txs.length ? txs.map((tx) => `<tr>
-          <td class="mono">${esc(tx.sepay_tx_id)}</td>
-          <td>${esc(tx.gateway)}</td>
-          <td class="mono">${esc(fmtVnd(tx.transfer_amount))}</td>
-          <td>${esc(tx.content)}</td>
-          <td class="mono">${esc(tx.matched_order_code || '—')}</td>
-          <td><span class="pill ${tx.status === 'credited' ? 'pill-ok' : 'pill-warn'}">${esc(tx.status)}</span></td>
+          <td data-label="TX ID" class="mono">${esc(tx.sepay_tx_id)}</td>
+          <td data-label="Ngân hàng">${esc(tx.gateway)}</td>
+          <td data-label="Số tiền" class="mono">${esc(fmtVnd(tx.transfer_amount))}</td>
+          <td data-label="Nội dung CK">${esc(tx.content)}</td>
+          <td data-label="Khớp đơn" class="mono">${esc(tx.matched_order_code || '—')}</td>
+          <td data-label="Trạng thái"><span class="pill ${tx.status === 'credited' ? 'pill-ok' : 'pill-warn'}">${esc(tx.status)}</span></td>
         </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa nhận webhook SePay nào.</td></tr>';
       }
 
@@ -1175,12 +1232,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       function renderLogs() {
         const logs = state.verify_logs || [];
         $('logsTableBody').innerHTML = logs.length ? logs.map((l) => `<tr>
-          <td class="mono">${esc(fmtTime(l.created_at))}</td>
-          <td class="mono"><strong>${esc(l.key_code)}</strong></td>
-          <td class="mono">${esc(l.hwid || '—')}</td>
-          <td class="mono">${esc(l.ip)}</td>
-          <td><span class="pill ${l.result === 'valid' ? 'pill-ok' : 'pill-bad'}">${esc(l.result)}</span></td>
-          <td>${esc(l.message)}</td>
+          <td data-label="Thời gian" class="mono">${esc(fmtTime(l.created_at))}</td>
+          <td data-label="Mã Key" class="mono"><strong>${esc(l.key_code)}</strong></td>
+          <td data-label="Thiết bị" class="mono">${esc(l.hwid || '—')}</td>
+          <td data-label="IP" class="mono">${esc(l.ip)}</td>
+          <td data-label="Kết quả"><span class="pill ${l.result === 'valid' ? 'pill-ok' : 'pill-bad'}">${esc(l.result)}</span></td>
+          <td data-label="Chi tiết">${esc(l.message)}</td>
         </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa có nhật ký nào.</td></tr>';
       }
       $('clearLogsBtn').addEventListener('click', async () => {
