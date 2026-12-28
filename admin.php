@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
 $siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
+$webhookUrl = ks_base_url() . '/sepay_webhook.php';
 $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <!doctype html>
@@ -15,25 +16,24 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f3f6fc;
-      --surface: rgba(255, 255, 255, 0.82);
-      --surface-subtle: rgba(255, 255, 255, 0.58);
+      --bg: #f1f5fb;
+      --sidebar: rgba(255, 255, 255, 0.84);
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-solid: #ffffff;
       --border: rgba(15, 23, 42, 0.085);
       --border-strong: rgba(15, 23, 42, 0.16);
-      --fg: #191c22;
-      --fg-muted: #525c6e;
+      --fg: #141923;
+      --fg-muted: #526074;
       --accent: #0067c0;
       --accent-hover: #005a9e;
-      --accent-soft: rgba(0, 103, 192, 0.09);
+      --accent-soft: rgba(0, 103, 192, 0.10);
       --success: #0f7b0f;
       --success-bg: #dff6dd;
-      --info: #005fb8;
-      --info-bg: #ebf5ff;
       --warn: #8a5000;
       --warn-bg: #fff4ce;
       --danger: #c42b1c;
       --danger-bg: #fde7e9;
-      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 30px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255,255,255,0.96);
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255,255,255,0.95);
       --font-sans: 'Segoe UI Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
       --radius: 15px;
@@ -42,1206 +42,1064 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; min-height: 100vh;
-      font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; color: var(--fg);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--fg);
       background:
-        radial-gradient(640px 420px at 8% 6%, rgba(191, 219, 254, 0.65), transparent 70%),
-        radial-gradient(580px 400px at 94% 10%, rgba(221, 214, 254, 0.52), transparent 68%),
+        radial-gradient(640px 440px at 6% 4%, rgba(191, 219, 254, 0.58), transparent 70%),
+        radial-gradient(560px 420px at 94% 8%, rgba(221, 214, 254, 0.45), transparent 68%),
         var(--bg);
       background-attachment: fixed;
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
-    @keyframes winEnter {
-      from { opacity: 0; transform: translateY(12px) scale(0.99); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .hidden { display: none !important; }
-
-    .topbar {
-      position: sticky; top: 0; z-index: 25;
-      background: rgba(248, 250, 255, 0.80);
-      backdrop-filter: blur(26px) saturate(190%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
-      max-width: 1240px; margin: 0 auto; padding: 11px 18px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
-    .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(145deg, #0078d4, #005a9e);
-      color: #ffffff; display: grid; place-items: center;
-      box-shadow: 0 4px 12px rgba(0, 103, 192, 0.25), inset 0 1px 0 rgba(255,255,255,0.3);
-    }
-
-    button, .btn {
-      font: inherit; font-weight: 600; font-size: 0.85rem;
-      min-height: 40px; padding: 0 14px; border-radius: 9px;
-      border: 1px solid var(--border-strong); border-bottom-color: rgba(15, 23, 42, 0.22);
-      background: rgba(255, 255, 255, 0.85); color: var(--fg);
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255,255,255,0.9);
-      transition: background 170ms var(--ease-win), box-shadow 170ms var(--ease-win), transform 130ms var(--ease-win);
-      text-decoration: none;
-    }
-    button:hover, .btn:hover { background: #ffffff; border-color: rgba(0, 103, 192, 0.3); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07); text-decoration: none; }
-    button:active, .btn:active { transform: scale(0.985); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(180deg, #0b73d1 0%, var(--accent) 100%);
-      color: #ffffff; border-color: #005a9e;
-      box-shadow: 0 2px 8px rgba(0, 103, 192, 0.24), inset 0 1px 0 rgba(255,255,255,0.28);
-    }
-    .btn-primary:hover { background: linear-gradient(180deg, #0067c0 0%, var(--accent-hover) 100%); }
-    .btn-subtle { background: var(--accent-soft); border-color: rgba(0, 103, 192, 0.22); color: var(--accent); box-shadow: none; }
-    .btn-danger { background: var(--danger-bg); border-color: rgba(196, 43, 28, 0.24); color: var(--danger); box-shadow: none; }
-    .btn-amber { background: var(--warn-bg); border-color: rgba(138, 80, 0, 0.24); color: var(--warn); box-shadow: none; }
-    .btn-success { background: var(--success-bg); border-color: rgba(15, 123, 15, 0.24); color: var(--success); box-shadow: none; }
-    .btn-xs { min-height: 31px; padding: 0 10px; font-size: 0.76rem; border-radius: 7px; }
-
-    .login-wrap { max-width: 430px; margin: 78px auto; padding: 0 18px; }
-    .container { max-width: 1240px; margin: 0 auto; padding: 22px 18px 60px; }
-
-    .card {
-      position: relative; overflow: hidden;
-      background: var(--surface);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px; margin-bottom: 16px;
-      box-shadow: var(--shadow-card);
-      animation: winEnter 440ms var(--ease-win) both;
-    }
-    .card::before {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, -20%), rgba(0, 103, 192, 0.055), transparent 65%);
-      opacity: 0; transition: opacity 220ms ease;
-    }
-    .card:hover::before { opacity: 1; }
-    .card > * { position: relative; z-index: 1; }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
-    @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi {
-      background: var(--surface); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 13px; padding: 14px;
-      box-shadow: var(--shadow-card);
-      transition: transform 180ms var(--ease-win);
-    }
-    .kpi:hover { transform: translateY(-2px); }
-    .kpi-l { font-size: 0.72rem; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-v { font-size: 1.4rem; font-weight: 800; font-family: var(--font-mono); margin-top: 3px; }
-
-    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; background: rgba(255,255,255,0.58); padding: 5px; border-radius: 12px; border: 1px solid var(--border); width: fit-content; }
-    .nav-tab { min-height: 38px; padding: 0 15px; border: none; background: transparent; box-shadow: none; color: var(--fg-muted); border-radius: 8px; }
-    .nav-tab:hover { background: rgba(255,255,255,0.7); color: var(--fg); box-shadow: none; }
-    .nav-tab.active { background: #ffffff; color: var(--accent); font-weight: 700; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
-
-    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
-    .col-2 { grid-column: span 2; }
-    @media (max-width: 540px) { .col-2 { grid-column: span 1; } }
-
-    label { display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
-    input, select, textarea {
-      width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border-strong); border-bottom: 1.5px solid rgba(15, 23, 42, 0.3);
-      background: rgba(255,255,255,0.9); color: var(--fg);
-      font-family: inherit; font-size: 0.88rem;
-      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none; background: #ffffff;
-      border-color: rgba(0, 103, 192, 0.32); border-bottom: 2px solid var(--accent);
-      box-shadow: 0 3px 10px rgba(0, 103, 192, 0.11);
-    }
-    input.mono, textarea.mono { font-family: var(--font-mono); font-size: 0.82rem; }
-    textarea { min-height: 92px; resize: vertical; }
-
-    .infobar {
-      display: flex; align-items: center; gap: 9px;
-      padding: 10px 13px; border-radius: 10px;
-      background: var(--info-bg); border: 1px solid rgba(0, 103, 192, 0.18);
-      color: #003e7c; font-size: 0.82rem; margin-bottom: 14px;
-    }
-
-    .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
-    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .fpill { min-height: 32px; padding: 0 12px; font-size: 0.78rem; border-radius: 999px; }
-    .fpill.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 700; }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { font-size: 0.72rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; background: rgba(243, 246, 252, 0.65); }
-    tbody tr:hover { background: rgba(0, 103, 192, 0.03); }
     .mono { font-family: var(--font-mono); }
 
-    .tag {
-      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
-      font-size: 0.72rem; font-weight: 700; font-family: var(--font-mono); white-space: nowrap;
+    /* Buttons */
+    button, .btn {
+      font: inherit; font-weight: 600; font-size: 0.84rem;
+      min-height: 38px; padding: 0 14px; border-radius: 9px;
+      border: 1px solid var(--border-strong); border-bottom-color: rgba(15, 23, 42, 0.22);
+      background: rgba(255,255,255,0.92); color: var(--fg);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04), inset 0 1px 0 #fff;
+      transition: background 150ms var(--ease-win), box-shadow 150ms var(--ease-win), transform 120ms var(--ease-win), border-color 150ms var(--ease-win);
+      text-decoration: none; white-space: nowrap;
     }
-    .tag-active, .tag-valid { background: var(--success-bg); color: var(--success); }
-    .tag-pending { background: var(--info-bg); color: var(--info); }
-    .tag-locked { background: var(--danger-bg); color: var(--danger); }
-    .tag-expired, .tag-invalid, .tag-device_mismatch, .tag-hwid_mismatch { background: var(--warn-bg); color: var(--warn); }
-    .tag-vip { background: var(--warn-bg); color: #8a5000; }
-    .tag-free { background: var(--info-bg); color: var(--info); }
+    button:hover, .btn:hover { background: #fff; border-color: rgba(0,103,192,0.34); box-shadow: 0 4px 12px rgba(15,23,42,0.07); text-decoration: none; }
+    button:active, .btn:active { transform: scale(0.985); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(180deg, #0b73d1 0%, var(--accent) 100%); color: #fff; border-color: #005a9e; box-shadow: 0 2px 8px rgba(0,103,192,0.22); }
+    .btn-primary:hover { background: linear-gradient(180deg, #0067c0 0%, var(--accent-hover) 100%); color: #fff; }
+    .btn-subtle { background: var(--accent-soft); border-color: rgba(0,103,192,0.22); color: var(--accent); box-shadow: none; }
+    .btn-danger { background: var(--danger-bg); border-color: rgba(196,43,28,0.24); color: var(--danger); box-shadow: none; }
+    .btn-warn { background: var(--warn-bg); border-color: rgba(138,80,0,0.24); color: var(--warn); box-shadow: none; }
+    .btn-success { background: var(--success-bg); border-color: rgba(15,123,15,0.24); color: var(--success); box-shadow: none; }
+    .btn-xs { min-height: 29px; padding: 0 9px; font-size: 0.75rem; border-radius: 7px; }
 
-    .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
-    .created-box {
-      margin-top: 12px; padding: 13px; border-radius: 11px;
-      background: var(--success-bg); border: 1px solid rgba(15, 123, 15, 0.24);
+    /* Login View */
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+    .login-card {
+      width: 100%; max-width: 420px; padding: 28px 26px; border-radius: 18px;
+      background: var(--surface); backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--border); box-shadow: var(--shadow-card);
+      animation: fadeSlide 360ms var(--ease-win) both;
     }
 
-    #snowCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
-    .container, .login-wrap { position: relative; z-index: 20; }
-    @keyframes twinkle {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50%      { opacity: 0.42; transform: scale(0.84); }
+    /* Enterprise Sidebar Shell */
+    .shell { display: grid; grid-template-columns: 262px minmax(0, 1fr); min-height: 100vh; }
+    @media (max-width: 960px) { .shell { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 18px;
+      background: var(--sidebar);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border-right: 1px solid var(--border);
     }
-    .noel-garland {
-      position: relative; height: 10px; width: 100%; overflow: hidden;
-      display: flex; align-items: flex-start; justify-content: space-around;
-      background: linear-gradient(180deg, rgba(15,23,42,0.03), transparent);
-      border-top: 1px solid rgba(15,23,42,0.05); pointer-events: none;
+    @media (max-width: 960px) {
+      .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
     }
-    .bulb { width: 6px; height: 8px; border-radius: 50% 50% 55% 55%; margin-top: 1px; animation: twinkle 2.6s ease-in-out infinite; }
-    .bulb.r { background: #ef4444; box-shadow: 0 0 7px rgba(239,68,68,0.65); }
-    .bulb.g { background: #22c55e; box-shadow: 0 0 7px rgba(34,197,94,0.65); animation-delay: 0.55s; }
-    .bulb.y { background: #f59e0b; box-shadow: 0 0 7px rgba(245,158,11,0.65); animation-delay: 1.1s; }
-    .bulb.b { background: #38bdf8; box-shadow: 0 0 7px rgba(56,189,248,0.65); animation-delay: 1.65s; }
-    .app-admin-thumb {
-      width: 96px; height: 60px; border-radius: 9px; object-fit: cover;
-      border: 1px solid var(--border); background: #e0f2fe; display: block; flex-shrink: 0;
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(145deg, #0078d4, #004e8c);
+      color: #fff; display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgba(0,103,192,0.26), inset 0 1px 0 rgba(255,255,255,0.3);
     }
-    .app-admin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    @media (max-width: 820px) { .app-admin-grid { grid-template-columns: 1fr; } }
-    .app-admin-card {
-      display: flex; gap: 12px; align-items: flex-start;
-      padding: 12px; border-radius: 12px;
-      background: rgba(255,255,255,0.75); border: 1px solid var(--border);
+    .brand-title { font-weight: 800; font-size: 0.92rem; line-height: 1.2; }
+    .brand-sub { font-size: 0.72rem; color: var(--fg-muted); }
+
+    .side-group-label {
+      padding: 0 10px; margin: 4px 0 4px; font-size: 0.68rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted);
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 3px; }
+    @media (max-width: 960px) { .side-nav { flex-direction: row; flex-wrap: wrap; } }
+    .side-item {
+      position: relative; width: 100%; justify-content: flex-start; min-height: 40px; padding: 0 12px;
+      background: transparent; border: 1px solid transparent; box-shadow: none;
+      color: #334155; font-size: 0.85rem; font-weight: 600; border-radius: 10px;
+    }
+    @media (max-width: 960px) { .side-item { width: auto; } }
+    .side-item:hover { background: rgba(15,23,42,0.05); border-color: transparent; box-shadow: none; color: var(--fg); }
+    .side-item.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-color: rgba(0,103,192,0.16);
+    }
+    .side-item.active::before {
+      content: ''; position: absolute; left: 3px; top: 10px; bottom: 10px; width: 3px;
+      border-radius: 99px; background: var(--accent);
+    }
+    .side-badge {
+      margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800;
+      background: rgba(196,43,28,0.10); color: var(--danger);
+    }
+    .side-footer { margin-top: auto; display: flex; flex-direction: column; gap: 7px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    /* Main Workspace */
+    .workspace { padding: 20px 24px 60px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .ws-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .ws-title { margin: 0; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; }
+    .ws-sub { margin: 2px 0 0; font-size: 0.84rem; color: var(--fg-muted); }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      padding: 15px 16px; border-radius: 14px;
+      background: var(--surface); backdrop-filter: blur(22px);
+      border: 1px solid var(--border); box-shadow: var(--shadow-card);
+    }
+    .kpi-label { font-size: 0.74rem; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; font-family: var(--font-mono); margin-top: 4px; color: var(--fg); }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-val.ok { color: var(--success); }
+    .kpi-val.warn { color: var(--warn); }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface); backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-card);
+      animation: fadeSlide 280ms var(--ease-win) both;
+    }
+    .card-title { margin: 0 0 12px; font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 0.76rem; font-weight: 700; color: #364152; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 39px; padding: 8px 11px; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: rgba(255,255,255,0.92);
+      font: inherit; font-size: 0.86rem; color: var(--fg);
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,103,192,0.14); outline: none;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.75); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); background: rgba(241,245,251,0.85); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(0,103,192,0.025); }
+
+    .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+    .pill-ok { background: var(--success-bg); color: var(--success); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-bad { background: var(--danger-bg); color: var(--danger); }
+    .pill-blue { background: var(--accent-soft); color: var(--accent); }
+
+    .apps-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .app-adm-card {
+      border-radius: 13px; overflow: hidden; background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border); display: flex; flex-direction: column;
+    }
+    .app-adm-thumb { aspect-ratio: 16/9; background: #e2e8f0; overflow: hidden; display: grid; place-items: center; color: #64748b; }
+    .app-adm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .app-adm-body { padding: 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .app-adm-actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; }
+
+    .webhook-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 11px 14px; border-radius: 11px; background: #eef4fc;
+      border: 1px solid rgba(0,103,192,0.22); margin-bottom: 14px;
     }
 
     #toast {
-      position: fixed; bottom: 22px; right: 22px; z-index: 90;
-      padding: 12px 18px; border-radius: 12px;
-      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);
-      border: 1px solid rgba(15, 123, 15, 0.28); color: var(--success);
-      font-size: 0.85rem; font-weight: 700;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      position: fixed; bottom: 20px; right: 20px; z-index: 95;
+      padding: 11px 16px; border-radius: 11px;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(20px);
+      border: 1px solid rgba(15,123,15,0.28); color: var(--success);
+      font-size: 0.84rem; font-weight: 700; box-shadow: 0 12px 28px rgba(15,23,42,0.14);
     }
-    #toast.err { border-color: rgba(196, 43, 28, 0.35); color: var(--danger); }
+    #toast.err { border-color: rgba(196,43,28,0.3); color: var(--danger); }
   </style>
 </head>
 <body>
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
+  <!-- LOGIN PANEL -->
+  <section id="loginPanel" class="login-wrap">
+    <div class="login-card">
+      <div class="brand" style="justify-content:center; margin-bottom:16px;">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
         <div>
-          <div style="font-size:0.96rem;">ADMIN CONSOLE · <?= $e($siteName) ?></div>
-          <div style="font-size:0.74rem; color:var(--fg-muted); font-weight:500;">Quản trị License Key, Kho App &amp; Dylib iOS (Admin Only)</div>
+          <div class="brand-title"><?= $e($siteName) ?></div>
+          <div class="brand-sub">Quản trị viên (Enterprise Console)</div>
         </div>
       </div>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" id="toggleSnowBtn" class="btn btn-xs" aria-pressed="true">Tuyết rơi</button>
-        <a href="index.php" class="btn btn-xs">Trang GetKey</a>
-        <a href="api-server.php" class="btn btn-subtle btn-xs">API Key Server</a>
-        <button type="button" id="logoutBtn" class="btn-danger btn-xs hidden">Đăng xuất</button>
+      <div id="loginError" class="hidden" style="padding:10px 12px;border-radius:9px;background:var(--danger-bg);color:var(--danger);font-size:0.82rem;font-weight:700;margin-bottom:12px;"></div>
+      <form id="loginForm">
+        <div class="field" style="margin-bottom:14px;">
+          <label for="adminPassword">Mật khẩu Quản trị</label>
+          <input id="adminPassword" type="password" required placeholder="Nhập mật khẩu Admin" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập Admin</button>
+      </form>
+      <div style="text-align:center;margin-top:14px;font-size:0.8rem;">
+        <a href="index.php">← Quay về trang chủ</a>
       </div>
     </div>
-    <div class="noel-garland" aria-hidden="true">
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-    </div>
-  </header>
-
-  <!-- Separate Admin Login Panel -->
-  <section id="loginPanel" class="login-wrap">
-    <form class="card" id="loginForm">
-      <h1 style="margin:0 0 6px; font-size:1.35rem; font-weight:800;">Đăng Nhập Quản Trị</h1>
-      <p style="margin:0 0 18px; color:var(--fg-muted); font-size:0.87rem;">Khu vực riêng dành cho Admin tạo, khoá, gia hạn Key (1 Key = 1 thiết bị) và cấu hình API Token Link4m.</p>
-      <div style="margin-bottom:14px;">
-        <label for="adminPwInput">Mật khẩu Admin</label>
-        <input type="password" id="adminPwInput" placeholder="Nhập mật khẩu quản trị..." autocomplete="current-password" required>
-      </div>
-      <button type="submit" class="btn-primary" id="loginBtn" style="width:100%; min-height:44px;">Mở Bảng Quản Trị</button>
-    </form>
   </section>
 
-  <!-- Admin Application -->
-  <main id="adminApp" class="container hidden">
-    <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-l">Tổng Key</div><div class="kpi-v" id="kpiTotal">0</div></div>
-      <div class="kpi"><div class="kpi-l">Hoạt động</div><div class="kpi-v" style="color:var(--success);" id="kpiActive">0</div></div>
-      <div class="kpi"><div class="kpi-l">Key Free</div><div class="kpi-v" style="color:var(--info);" id="kpiFree">0</div></div>
-      <div class="kpi"><div class="kpi-l">Key VIP</div><div class="kpi-v" style="color:var(--warn);" id="kpiVip">0</div></div>
-      <div class="kpi"><div class="kpi-l">Đang khoá</div><div class="kpi-v" style="color:var(--danger);" id="kpiLocked">0</div></div>
-      <div class="kpi"><div class="kpi-l">Lượt Verify</div><div class="kpi-v" id="kpiVerifies">0</div></div>
-    </div>
+  <!-- ADMIN APP SHELL -->
+  <div id="adminApp" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <div class="brand-title"><?= $e($siteName) ?></div>
+          <div class="brand-sub">Admin Console v3</div>
+        </div>
+      </div>
 
-    <div class="nav-tabs" role="tablist">
-      <button type="button" class="nav-tab active" data-tab="keys">Quản Lý Key</button>
-      <button type="button" class="nav-tab" data-tab="apps">Quản Lý App</button>
-      <button type="button" class="nav-tab" data-tab="dylib">Dylib Key iOS (Chỉ Admin)</button>
-      <button type="button" class="nav-tab" data-tab="settings">Cấu Hình Link4m &amp; Hệ Thống</button>
-      <button type="button" class="nav-tab" data-tab="logs">Nhật Ký Verify API</button>
-    </div>
+      <div>
+        <div class="side-group-label">Điều hành</div>
+        <nav class="side-nav" aria-label="Menu quản trị">
+          <button type="button" class="side-item active" data-tab="tabKeys">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3"/></svg>
+            Tổng quan &amp; Key
+          </button>
+          <button type="button" class="side-item" data-tab="tabPackages">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Gói Key &amp; Giá bán
+          </button>
+          <button type="button" class="side-item" data-tab="tabFinance">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Thành viên &amp; SePay
+          </button>
+          <button type="button" class="side-item" data-tab="tabApps">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            Quản Lý App
+          </button>
+        </nav>
+      </div>
 
-    <!-- Tab 1: Keys Management -->
-    <section id="tabKeys">
-      <form class="card" id="createKeyForm">
-        <div style="font-weight:700; font-size:1.02rem; margin-bottom:10px;">Tạo Key Mới (Đơn hoặc Hàng Loạt)</div>
-        <div class="infobar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span>Mặc định <strong>1 Key = 1 Thiết bị</strong> — hệ thống tự động lưu cố định thiết bị khi kích hoạt lần đầu.</span>
+      <div>
+        <div class="side-group-label">Nội bộ (Chỉ Admin)</div>
+        <nav class="side-nav">
+          <button type="button" class="side-item" data-tab="tabDylib">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Dylib Key iOS
+            <span class="side-badge">Admin</span>
+          </button>
+          <a class="side-item" href="api-server.php">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            API Key Server
+            <span class="side-badge">Admin</span>
+          </a>
+          <button type="button" class="side-item" data-tab="tabSettings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Cấu hình &amp; SePay
+          </button>
+          <button type="button" class="side-item" data-tab="tabLogs">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Nhật ký xác thực
+          </button>
+        </nav>
+      </div>
+
+      <div class="side-footer">
+        <a href="index.php" class="btn btn-subtle" style="width:100%;">← Xem trang chủ</a>
+        <button type="button" id="logoutBtn" class="btn btn-danger" style="width:100%;">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="ws-head">
+        <div>
+          <h1 class="ws-title" id="wsTitle">Tổng quan &amp; Quản lý License Key</h1>
+          <p class="ws-sub">Chính sách toàn hệ thống: <strong>1 Key = 1 Thiết bị</strong> tự động gắn khi kích hoạt lần đầu.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="refreshBtn" class="btn">Làm mới dữ liệu</button>
+          <button type="button" id="purgeExpiredBtn" class="btn btn-warn">Xoá Key hết hạn</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Key đang hoạt động</div><div class="kpi-val ok" id="kpiActiveKeys">0</div></div>
+        <div class="kpi"><div class="kpi-label">Tổng Key đã tạo</div><div class="kpi-val accent" id="kpiTotalKeys">0</div></div>
+        <div class="kpi"><div class="kpi-label">Thành viên Gmail</div><div class="kpi-val" id="kpiTotalUsers">0</div></div>
+        <div class="kpi"><div class="kpi-label">Doanh thu SePay</div><div class="kpi-val ok" id="kpiRevenue">0đ</div></div>
+        <div class="kpi"><div class="kpi-label">Đơn chờ CK</div><div class="kpi-val warn" id="kpiPendingTopups">0</div></div>
+        <div class="kpi"><div class="kpi-label">Key VIP đã bán</div><div class="kpi-val accent" id="kpiPurchases">0</div></div>
+      </section>
+
+      <!-- TAB 1: KEYS -->
+      <section id="tabKeys" class="tab-pane">
+        <div class="card">
+          <h2 class="card-title">Tạo nhanh License Key (1 Key = 1 Thiết bị)</h2>
+          <form id="createKeyForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="newKeyType">Loại Key</label>
+                <select id="newKeyType"><option value="vip">VIP</option><option value="free">Free</option></select>
+              </div>
+              <div class="field">
+                <label for="newKeyPrefix">Tiền tố (Prefix)</label>
+                <input id="newKeyPrefix" type="text" value="VIP" maxlength="12">
+              </div>
+              <div class="field">
+                <label for="newKeyHours">Thời hạn (giờ, 0 = Vĩnh viễn)</label>
+                <input id="newKeyHours" type="number" min="0" value="24">
+              </div>
+              <div class="field">
+                <label for="newKeyQty">Số lượng tạo</label>
+                <input id="newKeyQty" type="number" min="1" max="100" value="1">
+              </div>
+              <div class="field">
+                <label for="newKeyCustom">Mã tuỳ chỉnh (tuỳ chọn)</label>
+                <input id="newKeyCustom" type="text" placeholder="Để trống để sinh ngẫu nhiên">
+              </div>
+              <div class="field">
+                <label for="newKeyNote">Ghi chú</label>
+                <input id="newKeyNote" type="text" placeholder="Tên khách / đơn hàng">
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;">
+              <label style="display:flex;align-items:center;gap:7px;font-size:0.82rem;cursor:pointer;">
+                <input id="newKeyFirstUse" type="checkbox"> Bắt đầu đếm giờ khi kích hoạt lần đầu
+              </label>
+              <button type="submit" class="btn btn-primary">+ Tạo License Key</button>
+            </div>
+          </form>
         </div>
 
-        <div class="form-grid">
-          <div>
-            <label for="newKeyType">Loại Key</label>
-            <select id="newKeyType">
-              <option value="vip">VIP</option>
-              <option value="free">Free</option>
-            </select>
+        <div class="card">
+          <div class="card-title">
+            <span>Danh sách Key</span>
+            <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:220px;">
           </div>
-          <div>
-            <label for="newKeyPrefix">Tiền tố (Prefix)</label>
-            <input type="text" id="newKeyPrefix" class="mono" value="VIP" placeholder="VIP / FREE">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã Key</th><th>Loại</th><th>Trạng thái</th><th>Thiết bị (1/1)</th><th>Hết hạn (VN)</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+              <tbody id="keysTableBody"><tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Đang tải...</td></tr></tbody>
+            </table>
           </div>
-          <div>
-            <label for="newKeyQty">Số lượng (1–100)</label>
-            <input type="number" id="newKeyQty" min="1" max="100" value="1">
+        </div>
+      </section>
+
+      <!-- TAB 2: PACKAGES -->
+      <section id="tabPackages" class="tab-pane hidden">
+        <div class="card">
+          <h2 class="card-title">
+            <span id="pkgFormHeading">Thêm / Sửa gói Key bán tự động</span>
+            <button type="button" class="btn btn-xs" id="pkgResetBtn">Tạo mới</button>
+          </h2>
+          <form id="packageForm">
+            <input type="hidden" id="pkgId" value="0">
+            <div class="form-grid">
+              <div class="field"><label for="pkgName">Tên gói *</label><input id="pkgName" type="text" required placeholder="Key VIP 7 Ngày"></div>
+              <div class="field"><label for="pkgSubtitle">Mô tả ngắn</label><input id="pkgSubtitle" type="text" placeholder="Dùng chung mọi App"></div>
+              <div class="field"><label for="pkgPrice">Giá bán (VNĐ)</label><input id="pkgPrice" type="number" min="0" value="45000"></div>
+              <div class="field"><label for="pkgHours">Thời hạn (giờ, 0 = Vĩnh viễn)</label><input id="pkgHours" type="number" min="0" value="168"></div>
+              <div class="field"><label for="pkgPrefix">Tiền tố Key</label><input id="pkgPrefix" type="text" value="VIP" maxlength="12"></div>
+              <div class="field"><label for="pkgBadge">Nhãn nổi bật</label><input id="pkgBadge" type="text" placeholder="Phổ biến / Noel Special"></div>
+              <div class="field"><label for="pkgSort">Thứ tự</label><input id="pkgSort" type="number" value="0"></div>
+              <div class="field" style="display:flex;align-items:flex-end;gap:14px;padding-bottom:8px;">
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;"><input id="pkgHighlight" type="checkbox"> Nổi bật</label>
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;"><input id="pkgActive" type="checkbox" checked> Đang bán</label>
+              </div>
+            </div>
+            <div style="margin-top:12px;text-align:right;">
+              <button type="submit" class="btn btn-primary">Lưu gói Key</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Danh sách gói Key đang cấu hình</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tên gói</th><th>Giá bán</th><th>Thời hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="packagesAdminList"></tbody>
+            </table>
           </div>
-          <div>
-            <label for="newKeyDuration">Thời hạn</label>
-            <select id="newKeyDuration">
-              <option value="1">1 giờ</option>
-              <option value="24" selected>1 ngày (24h)</option>
-              <option value="72">3 ngày</option>
-              <option value="168">7 ngày</option>
-              <option value="720">30 ngày</option>
-              <option value="2160">90 ngày</option>
-              <option value="0">Vĩnh viễn</option>
-              <option value="-1">Tuỳ chỉnh (giờ)</option>
-            </select>
-          </div>
-          <div id="customHoursWrap" class="hidden">
-            <label for="newKeyCustomHours">Số giờ tuỳ chỉnh</label>
-            <input type="number" id="newKeyCustomHours" min="1" value="48">
-          </div>
-          <div>
-            <label for="newKeyCustom">Mã Key tuỳ chỉnh (1 key)</label>
-            <input type="text" id="newKeyCustom" class="mono" placeholder="VD: VIP-QUANGDAT">
-          </div>
-          <div>
-            <label for="newKeyNote">Ghi chú</label>
-            <input type="text" id="newKeyNote" placeholder="VD: Khách A mua 30 ngày">
-          </div>
-          <div class="col-2" style="display:flex; align-items:end; gap:12px; flex-wrap:wrap;">
-            <label style="display:flex; align-items:center; gap:8px; margin:0; min-height:42px; cursor:pointer;">
-              <input type="checkbox" id="newKeyFirstUse" style="width:18px; min-height:18px;">
-              <span>Kích hoạt đếm giờ khi đăng nhập lần đầu</span>
-            </label>
-          </div>
-          <div style="display:flex; align-items:end;">
-            <button type="submit" class="btn-primary" id="createKeyBtn" style="width:100%;">+ Tạo Key Ngay</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: FINANCE (USERS + SEPAY ORDERS + WEBHOOK LOGS) -->
+      <section id="tabFinance" class="tab-pane hidden">
+        <div class="card">
+          <h2 class="card-title">Danh sách Thành viên (Gmail)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Gmail</th><th>Tên hiển thị</th><th>Số dư</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
           </div>
         </div>
 
-        <div id="createdOutputBox" class="created-box hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-            <strong style="color:var(--success);" id="createdOutputTitle">Đã tạo Key mới</strong>
-            <button type="button" class="btn-xs btn-primary" id="copyCreatedBtn">Copy Tất Cả</button>
+        <div class="card">
+          <h2 class="card-title">Đơn nạp tiền SePay</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã đơn</th><th>Gmail</th><th>Cần nạp</th><th>Đã nhận</th><th>Trạng thái</th><th>Cổng/Ghi chú</th><th>Thao tác</th></tr></thead>
+              <tbody id="topupsTableBody"></tbody>
+            </table>
           </div>
-          <textarea id="createdOutputText" class="mono" readonly></textarea>
         </div>
-      </form>
 
-      <div class="card">
-        <div class="toolbar">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
-            <input type="text" id="searchKeyInput" class="mono" placeholder="Tìm mã Key, ghi chú..." style="max-width:280px; min-height:36px;">
-            <div class="filter-pills">
-              <button type="button" class="fpill active" data-filter="all">Tất cả</button>
-              <button type="button" class="fpill" data-filter="active">Hoạt động</button>
-              <button type="button" class="fpill" data-filter="free">Free</button>
-              <button type="button" class="fpill" data-filter="vip">VIP</button>
-              <button type="button" class="fpill" data-filter="locked">Đã khoá</button>
-              <button type="button" class="fpill" data-filter="expired">Hết hạn</button>
+        <div class="card">
+          <h2 class="card-title">Nhật ký Webhook SePay</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>TX ID</th><th>Ngân hàng</th><th>Số tiền</th><th>Nội dung CK</th><th>Khớp đơn</th><th>Trạng thái</th></tr></thead>
+              <tbody id="sepayLogsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: APPS MANAGER -->
+      <section id="tabApps" class="tab-pane hidden">
+        <div class="card">
+          <h2 class="card-title">
+            <span id="appFormHeading">Thêm / Sửa Ứng Dụng (Dùng chung Key)</span>
+            <button type="button" class="btn btn-xs" id="appResetBtn">Tạo mới</button>
+          </h2>
+          <form id="appForm">
+            <input type="hidden" id="appId" value="0">
+            <div class="form-grid">
+              <div class="field"><label for="appName">Tên ứng dụng *</label><input id="appName" type="text" required placeholder="Nexus Patch iOS"></div>
+              <div class="field"><label for="appSubtitle">Phụ đề</label><input id="appSubtitle" type="text" placeholder="Nhẹ mượt · Dùng chung Key"></div>
+              <div class="field"><label for="appPlatform">Nền tảng</label><input id="appPlatform" type="text" value="iOS · IPA"></div>
+              <div class="field"><label for="appVersion">Phiên bản</label><input id="appVersion" type="text" value="1.0"></div>
+              <div class="field"><label for="appBadge">Nhãn góc ảnh</label><input id="appBadge" type="text" value="Dùng chung Key"></div>
+              <div class="field"><label for="appSortOrder">Thứ tự</label><input id="appSortOrder" type="number" value="0"></div>
+              <div class="field"><label for="appDownloadUrl">Link tải ứng dụng</label><input id="appDownloadUrl" type="url" placeholder="https://..."></div>
+              <div class="field"><label for="appGetkeyUrl">Link GetKey (trống = #getkey)</label><input id="appGetkeyUrl" type="text" placeholder="#getkey hoặc https://..."></div>
+              <div class="field">
+                <label for="appImageUrl">Link ảnh minh hoạ</label>
+                <input id="appImageUrl" type="text" placeholder="media.php?f=... hoặc https://...">
+              </div>
+              <div class="field">
+                <label for="appImageFile">Hoặc tải ảnh trực tiếp (PNG/JPG/WEBP/GIF ≤ 5MB)</label>
+                <input id="appImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              </div>
+            </div>
+            <div class="field" style="margin-top:10px;">
+              <label for="appDescription">Mô tả chi tiết</label>
+              <textarea id="appDescription" placeholder="Nhập hướng dẫn hoặc mô tả tính năng..."></textarea>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="appIsActive" type="checkbox" checked> Hiển thị công khai</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <img id="appImagePreview" src="" alt="" class="hidden" style="width:74px;height:42px;object-fit:cover;border-radius:7px;border:1px solid var(--border-strong);">
+                <button type="submit" class="btn btn-primary">Lưu ứng dụng</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Danh sách Ứng Dụng hiện có</h2>
+          <div class="apps-admin-grid" id="appsAdminList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ADMIN-ONLY DYLIB -->
+      <section id="tabDylib" class="tab-pane hidden">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Tải Dylib Key iOS (Chỉ dành cho Admin)</span>
+            <span class="pill pill-bad">Đã ẩn khỏi khách</span>
+          </h2>
+          <p style="margin:0 0 14px;color:var(--fg-muted);font-size:0.88rem;">Endpoint <code>download.php</code> đã được khoá bằng xác thực Admin. Chỉ bạn sau khi đăng nhập mới có thể tải thư viện <code>NexusKeyAuth.dylib</code> và mã nguồn.</p>
+          <div class="kpi-grid" style="margin-bottom:14px;">
+            <div class="kpi"><div class="kpi-label">Dung lượng</div><div class="kpi-val accent" id="dylibSizeMeta">—</div></div>
+            <div class="kpi"><div class="kpi-label">Kiến trúc</div><div class="kpi-val">arm64</div></div>
+            <div class="kpi"><div class="kpi-label">Build gần nhất</div><div class="kpi-val" style="font-size:0.95rem;" id="dylibBuiltMeta">—</div></div>
+            <div class="kpi"><div class="kpi-label">SHA-256</div><div class="kpi-val" style="font-size:0.82rem;" id="dylibShaMeta">—</div></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="adminDownloadDylibBtn" class="btn btn-primary">Tải NexusKeyAuth.dylib</button>
+            <button type="button" id="adminDownloadSourceBtn" class="btn btn-subtle">Tải Mã Nguồn (.zip)</button>
+            <a href="api-server.php" class="btn">Mở API Key Server (Admin)</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS (LINK4M + SEPAY + SYSTEM) -->
+      <section id="tabSettings" class="tab-pane hidden">
+        <form id="settingsForm">
+          <div class="card">
+            <h2 class="card-title">Cấu hình Nạp tiền tự động SePay (Webhook)</h2>
+            <div class="webhook-box">
+              <div>
+                <div style="font-size:0.72rem;font-weight:800;color:var(--accent);text-transform:uppercase;">Webhook URL dán vào SePay Dashboard</div>
+                <div class="mono" style="font-size:0.86rem;font-weight:700;" id="webhookUrlText"><?= $e($webhookUrl) ?></div>
+                <div style="font-size:0.76rem;color:var(--fg-muted);">Kiểu xác thực: <strong>API Key</strong> (Header <code>Authorization: Apikey &lt;SEPAY_API_KEY&gt;</code>)</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-xs" id="copyWebhookBtn">Copy URL</button>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="sepayBankCode">Mã ngân hàng (VD: MBBank, Vietcombank, ACB, TPBank)</label><input id="sepayBankCode" type="text" placeholder="MBBank"></div>
+              <div class="field"><label for="sepayAccNo">Số tài khoản nhận tiền</label><input id="sepayAccNo" type="text" placeholder="0123456789"></div>
+              <div class="field"><label for="sepayAccName">Tên chủ tài khoản (VIẾT HOA)</label><input id="sepayAccName" type="text" placeholder="NGUYEN VAN A"></div>
+              <div class="field"><label for="sepayApiKey">SePay API Key (Webhook Auth)</label><input id="sepayApiKey" type="text" placeholder="Nhập để cập nhật"></div>
+              <div class="field"><label for="sepayMemoPrefix">Tiền tố nội dung CK</label><input id="sepayMemoPrefix" type="text" value="NEXUS" maxlength="8"></div>
+              <div class="field"><label for="sepayMinAmount">Số tiền nạp tối thiểu (VNĐ)</label><input id="sepayMinAmount" type="number" min="1000" value="10000"></div>
+              <div class="field"><label for="supportGmailInput">Gmail hỗ trợ khách hàng</label><input id="supportGmailInput" type="email" placeholder="support@nexusaivn.site"></div>
             </div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-xs" id="refreshBtn">Tải lại</button>
-            <button type="button" class="btn-xs btn-danger" id="purgeExpiredBtn">Xoá Key hết hạn</button>
-          </div>
-        </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã Key</th>
-                <th>Loại</th>
-                <th>Trạng thái</th>
-                <th>Thời hạn / Còn lại</th>
-                <th>Thiết bị (1/1)</th>
-                <th>Ghi chú / Verify</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="keysTableBody">
-              <tr><td colspan="7" style="color:var(--fg-muted);">Đang tải danh sách Key...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: App Showcase Manager -->
-    <section id="tabApps" class="hidden">
-      <form class="card" id="appForm">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <div style="font-weight:700; font-size:1.02rem;" id="appFormTitle">Thêm Ứng Dụng Mới (Dùng Chung Key)</div>
-          <button type="button" class="btn-xs hidden" id="cancelEditAppBtn">Huỷ sửa</button>
-        </div>
-        <div class="infobar">
-          <span>Tất cả ứng dụng thêm tại đây sẽ hiển thị dạng khung ảnh trên trang chủ. Khách bấm vào ảnh sẽ thấy ảnh minh hoạ, nút <strong>Tải xuống</strong> và nút <strong>Get Key</strong> (dùng chung Key toàn hệ thống).</span>
-        </div>
-        <input type="hidden" id="appEditId" value="0">
-
-        <div class="form-grid">
-          <div>
-            <label for="appName">Tên ứng dụng *</label>
-            <input type="text" id="appName" placeholder="VD: Nexus Patch iOS" required>
-          </div>
-          <div>
-            <label for="appSubtitle">Dòng mô tả ngắn</label>
-            <input type="text" id="appSubtitle" placeholder="VD: Bản Noel siêu mượt">
-          </div>
-          <div>
-            <label for="appPlatform">Nền tảng</label>
-            <input type="text" id="appPlatform" value="iOS · IPA" placeholder="iOS · IPA / Android · APK">
-          </div>
-          <div>
-            <label for="appVersion">Phiên bản</label>
-            <input type="text" id="appVersion" class="mono" value="1.0" placeholder="VD: 2.0">
-          </div>
-          <div>
-            <label for="appBadge">Nhãn góc ảnh</label>
-            <input type="text" id="appBadge" value="Dùng chung Key" placeholder="VD: Dùng chung Key">
-          </div>
-          <div>
-            <label for="appSortOrder">Thứ tự hiển thị</label>
-            <input type="number" id="appSortOrder" value="0">
-          </div>
-          <div>
-            <label for="appActive">Trạng thái hiển thị</label>
-            <select id="appActive">
-              <option value="1">Hiển thị công khai</option>
-              <option value="0">Đang ẩn</option>
-            </select>
-          </div>
-          <div>
-            <label for="appImageFile">Tải ảnh minh hoạ từ máy (tối đa 5MB)</label>
-            <input type="file" id="appImageFile" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:6px 9px;">
-          </div>
-          <div class="col-2">
-            <label for="appImageUrl">Link ảnh minh hoạ (tự điền khi tải ảnh lên)</label>
-            <input type="text" id="appImageUrl" class="mono" placeholder="https://... hoặc media.php?f=...">
-          </div>
-          <div class="col-2" style="display:flex; align-items:center; gap:12px;">
-            <img id="appImagePreview" src="" alt="Xem trước ảnh app" class="app-admin-thumb hidden">
-            <span id="appUploadStatus" style="font-size:0.8rem; color:var(--fg-muted);">Chọn file ảnh PNG/JPG/WEBP hoặc dán link ảnh trực tiếp.</span>
-          </div>
-          <div class="col-2">
-            <label for="appDownloadUrl">Link Tải Xuống (IPA / APK / Drive / Mediafire...)</label>
-            <input type="text" id="appDownloadUrl" class="mono" placeholder="https://...">
-          </div>
-          <div class="col-2">
-            <label for="appGetKeyUrl">Link Get Key riêng (bỏ trống = dùng trang GetKey Free 24h của web)</label>
-            <input type="text" id="appGetKeyUrl" class="mono" placeholder="Để trống nếu dùng chung trang GetKey chính">
-          </div>
-          <div class="col-2" style="grid-column: 1 / -1;">
-            <label for="appDesc">Mô tả chi tiết hiển thị khi bấm vào khung ảnh</label>
-            <textarea id="appDesc" placeholder="Nhập thông tin hướng dẫn cài đặt, tính năng nổi bật..."></textarea>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
-          <button type="submit" class="btn-primary" id="saveAppBtn">+ Lưu Ứng Dụng</button>
-        </div>
-      </form>
-
-      <div class="card">
-        <div class="toolbar">
-          <strong>Danh Sách Ứng Dụng Hiện Có</strong>
-          <button type="button" class="btn-xs" id="refreshAppsBtn">Tải lại</button>
-        </div>
-        <div id="appsAdminList" class="app-admin-grid">
-          <div style="color:var(--fg-muted); font-size:0.85rem;">Đang tải danh sách ứng dụng...</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Admin-Only iOS Key Dylib Download -->
-    <section id="tabDylib" class="hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-          <strong style="font-size:1.05rem;">Tải NexusKeyAuth.dylib (Chỉ Admin nhìn thấy)</strong>
-          <span class="tag tag-locked">Đã ẩn khỏi khách thường</span>
-        </div>
-        <div class="infobar">
-          <span>Nút tải Dylib đã được <strong>ẩn hoàn toàn</strong> khỏi trang chủ và trang API công khai. Endpoint <code>download.php</code> cũng yêu cầu phiên đăng nhập Admin hợp lệ (khách gọi vào sẽ bị chặn HTTP 401).</span>
-        </div>
-
-        <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:16px;">
-          <div class="kpi"><div class="kpi-l">Dung lượng</div><div class="kpi-v" style="font-size:1.1rem;" id="dylibSizeVal">--</div></div>
-          <div class="kpi"><div class="kpi-l">Kiến trúc</div><div class="kpi-v" style="font-size:1.1rem;">arm64 · iOS 13+</div></div>
-          <div class="kpi"><div class="kpi-l">Build lúc (VN)</div><div class="kpi-v" style="font-size:0.95rem;" id="dylibBuiltVal">--</div></div>
-        </div>
-
-        <div style="font-size:0.78rem; color:var(--fg-muted); font-family:var(--font-mono); margin-bottom:14px; word-break:break-all;">
-          SHA-256: <span id="dylibShaVal">--</span>
-        </div>
-
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn-primary" id="adminDownloadDylibBtn">Tải NexusKeyAuth.dylib (.dylib)</button>
-          <button type="button" class="btn-subtle" id="adminDownloadSourceBtn">Tải Mã Nguồn Dylib (.zip)</button>
-          <a href="api-server.php#download-dylib" class="btn">Xem mục Dylib trên trang API →</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 2: Link4m & System Settings -->
-    <section id="tabSettings" class="hidden">
-      <form class="card" id="settingsForm">
-        <div style="font-weight:700; font-size:1.02rem; margin-bottom:4px;">Cấu Hình Link4m &amp; Hệ Thống</div>
-        <p style="color:var(--fg-muted); font-size:0.84rem; margin:0 0 14px;">Dán API Token từ tài khoản <strong>Link4m</strong> của bạn vào bên dưới, bấm <strong>Lưu Cấu Hình</strong> và <strong>Test Link4m Ngay</strong> để kiểm tra.</p>
-
-        <div class="form-grid">
-          <div class="col-2">
-            <label for="link4mTokenInput">API Token Link4m (để trống nếu giữ nguyên)</label>
-            <input type="text" id="link4mTokenInput" class="mono" placeholder="Dán API Token Link4m...">
-          </div>
-          <div class="col-2">
-            <label for="link4mUrlInput">Link4m API URL Template</label>
-            <input type="text" id="link4mUrlInput" class="mono" value="https://link4m.co/api-shorten/v2?api={token}&url={url}">
-          </div>
-          <div>
-            <label for="freeEnabledSelect">Cấp Key Free qua Link4m</label>
-            <select id="freeEnabledSelect">
-              <option value="1">Đang bật</option>
-              <option value="0">Tạm tắt bảo trì</option>
-            </select>
-          </div>
-          <div>
-            <label for="freeHoursInput">Thời hạn Key Free (giờ)</label>
-            <input type="number" id="freeHoursInput" min="1" max="720" value="24">
-          </div>
-          <div>
-            <label for="minBypassInput">Chống bypass tối thiểu (giây)</label>
-            <input type="number" id="minBypassInput" min="0" max="180" value="15">
-          </div>
-          <div>
-            <label for="freePrefixInput">Tiền tố Key Free</label>
-            <input type="text" id="freePrefixInput" class="mono" value="FREE">
-          </div>
-          <div>
-            <label for="vipPrefixInput">Tiền tố Key VIP</label>
-            <input type="text" id="vipPrefixInput" class="mono" value="VIP">
-          </div>
-          <div>
-            <label for="siteNameInput">Tên hệ thống</label>
-            <input type="text" id="siteNameInput" value="NEXUS KEY SERVER">
-          </div>
-          <div class="col-2">
-            <label for="decryptKeyInput">Khóa giải mã trả về khi Verify (decrypt_key)</label>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="decryptKeyInput" class="mono">
-              <button type="button" id="randDecryptBtn" class="btn-subtle">Đổi ngẫu nhiên</button>
+          <div class="card">
+            <h2 class="card-title">
+              <span>Cấu hình Link4m &amp; Hệ thống Key</span>
+              <button type="button" id="testLink4mBtn" class="btn btn-subtle btn-xs">Test Link4m</button>
+            </h2>
+            <div class="form-grid">
+              <div class="field"><label for="siteNameInput">Tên website</label><input id="siteNameInput" type="text"></div>
+              <div class="field"><label for="link4mTokenInput">Link4m API Token</label><input id="link4mTokenInput" type="text" placeholder="Nhập để cập nhật Token"></div>
+              <div class="field"><label for="link4mUrlInput">Link4m API URL</label><input id="link4mUrlInput" type="text"></div>
+              <div class="field"><label for="freeHoursInput">Thời hạn Key Free (giờ)</label><input id="freeHoursInput" type="number" min="1" value="24"></div>
+              <div class="field"><label for="freePrefixInput">Prefix Key Free</label><input id="freePrefixInput" type="text" value="FREE"></div>
+              <div class="field"><label for="vipPrefixInput">Prefix Key VIP</label><input id="vipPrefixInput" type="text" value="VIP"></div>
+              <div class="field"><label for="minWaitInput">Chống bypass tối thiểu (giây)</label><input id="minWaitInput" type="number" min="0" value="15"></div>
+              <div class="field"><label for="decryptKeyInput">Decrypt Key (nội bộ)</label><input id="decryptKeyInput" type="text" class="mono"></div>
+              <div class="field"><label for="newAdminPw">Đổi mật khẩu Admin mới (để trống nếu giữ nguyên)</label><input id="newAdminPw" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="freeEnabledInput" type="checkbox" checked> Mở tính năng lấy Key Free 24h</label>
+              <button type="submit" class="btn btn-primary">Lưu toàn bộ cấu hình</button>
             </div>
           </div>
-          <div class="col-2">
-            <label for="publicApiNoteInput">Ghi chú hiển thị trên trang API Key Server</label>
-            <input type="text" id="publicApiNoteInput">
-          </div>
-          <div class="col-2">
-            <label for="newAdminPwInput">Đổi mật khẩu Admin mới (tuỳ chọn, ≥ 6 ký tự)</label>
-            <input type="password" id="newAdminPwInput" placeholder="Bỏ trống nếu không đổi">
-          </div>
-        </div>
+        </form>
+      </section>
 
-        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap;">
-          <button type="button" class="btn-subtle" id="testLink4mBtn">Test Link4m Ngay</button>
-          <button type="submit" class="btn-primary" id="saveSettingsBtn">Lưu Cấu Hình</button>
-        </div>
-        <div id="link4mTestOut" class="hidden created-box mono" style="font-size:0.8rem; word-break:break-all;"></div>
-      </form>
-    </section>
-
-    <!-- Tab 3: Verify Logs -->
-    <section id="tabLogs" class="hidden">
-      <div class="card">
-        <div class="toolbar">
-          <strong>Nhật Ký Xác Thực API Gần Đây</strong>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-xs" id="refreshLogsBtn">Tải lại</button>
-            <button type="button" class="btn-xs btn-danger" id="clearLogsBtn">Xoá log</button>
+      <!-- TAB 7: VERIFY LOGS -->
+      <section id="tabLogs" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Nhật ký xác thực gần nhất</span>
+            <button type="button" id="clearLogsBtn" class="btn btn-danger btn-xs">Xoá nhật ký</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Thời gian</th><th>Mã Key</th><th>Thiết bị</th><th>IP</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
           </div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Key</th>
-                <th>Thiết bị</th>
-                <th>IP</th>
-                <th>Kết quả</th>
-                <th>Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody id="logsTableBody">
-              <tr><td colspan="6" style="color:var(--fg-muted);">Chưa có lượt xác thực nào.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
-      const TOKEN_KEY = 'ks_admin_bearer';
-      let token = localStorage.getItem(TOKEN_KEY) || '';
-      let allKeys = [];
-      let activeFilter = 'all';
-      let toastTimer = null;
       const $ = (id) => document.getElementById(id);
+      let token = localStorage.getItem('ks_admin_token') || '';
+      let state = { keys: [], apps: [], packages: [], users: [], topup_orders: [], sepay_transactions: [], verify_logs: [] };
+      let toastTimer = null;
 
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.querySelectorAll('.card').forEach((card) => {
-          card.addEventListener('pointermove', (e) => {
-            const r = card.getBoundingClientRect();
-            card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-            card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-          });
-        });
-      }
-
-      function esc(s) {
-        return String(s ?? '').replace(/[&<>"']/g, (c) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
-      }
+      const TAB_TITLES = {
+        tabKeys: 'Tổng quan & Quản lý License Key',
+        tabPackages: 'Quản lý Gói Key & Giá bán',
+        tabFinance: 'Thành viên Gmail, Đơn nạp & Webhook SePay',
+        tabApps: 'Quản lý Kho Ứng Dụng (Dùng chung Key)',
+        tabDylib: 'Dylib Key iOS (Chỉ dành cho Admin)',
+        tabSettings: 'Cấu hình SePay, Link4m & Hệ thống',
+        tabLogs: 'Nhật ký xác thực API',
+      };
 
       function toast(msg, isErr = false) {
         const el = $('toast');
-        el.textContent = msg;
-        el.className = isErr ? 'err' : '';
+        el.textContent = msg; el.classList.toggle('err', isErr); el.classList.remove('hidden');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
       }
-
-      async function copyText(txt) {
-        try { await navigator.clipboard.writeText(txt); }
-        catch (_) {
-          const ta = document.createElement('textarea');
-          ta.value = txt; document.body.appendChild(ta); ta.select();
-          document.execCommand('copy'); ta.remove();
-        }
-        toast('Đã copy!');
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+      function fmtVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+      function fmtTime(ts) {
+        if (!ts) return '—';
+        return new Date(ts * 1000).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
       }
 
-      async function api(action, body = null) {
-        const headers = {};
+      async function api(action, opts = {}) {
+        const headers = { ...(opts.headers || {}) };
         if (token) headers['Authorization'] = 'Bearer ' + token;
-        const opts = { method: body !== null ? 'POST' : 'GET', headers, credentials: 'same-origin' };
-        if (body !== null) {
-          headers['Content-Type'] = 'application/json';
-          opts.body = JSON.stringify(body);
-        }
-        const res = await fetch('api.php?action=' + encodeURIComponent(action), opts);
-        const data = await res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }));
-        if (res.status === 401 && action !== 'admin_login') {
-          token = '';
-          localStorage.removeItem(TOKEN_KEY);
-          showLogin();
-        }
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || 'Yêu cầu thất bại');
-        }
-        return data;
+        if (!(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+        const r = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+          method: opts.method || 'GET',
+          headers,
+          body: opts.body instanceof FormData ? opts.body : (opts.body ? JSON.stringify(opts.body) : undefined),
+        });
+        const data = await r.json().catch(() => ({ ok: false, error: 'Lỗi phản hồi server.' }));
+        if (r.status === 401 && action !== 'admin_login') showLogin();
+        return { status: r.status, data };
       }
 
       function showLogin() {
-        $('adminApp').classList.add('hidden');
-        $('logoutBtn').classList.add('hidden');
         $('loginPanel').classList.remove('hidden');
+        $('adminApp').classList.add('hidden');
       }
-
-      function fmtLeft(k) {
-        if (k.is_lifetime) return 'Vĩnh viễn';
-        if (k.state === 'pending') return `Chưa kích hoạt (${k.duration_label})`;
-        if (k.state === 'expired') return 'Hết hạn';
-        if (k.remaining_human) return k.remaining_human;
-        const sec = Number(k.remaining_seconds || 0);
-        if (sec >= 86400) return `${Math.floor(sec / 86400)}n ${Math.floor((sec % 86400) / 3600)}g`;
-        if (sec >= 3600) return `${Math.floor(sec / 3600)}g ${Math.floor((sec % 3600) / 60)}p`;
-        return Math.max(1, Math.floor(sec / 60)) + 'p';
-      }
-
-      function shortDev(d) {
-        const s = String(d || '');
-        if (!s) return '';
-        return s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s;
-      }
-
-      function renderKeys() {
-        const q = $('searchKeyInput').value.trim().toLowerCase();
-        const filtered = allKeys.filter((k) => {
-          if (activeFilter === 'active' && k.state !== 'active' && k.state !== 'pending') return false;
-          if (activeFilter === 'free' && k.key_type !== 'free') return false;
-          if (activeFilter === 'vip' && k.key_type !== 'vip') return false;
-          if (activeFilter === 'locked' && !k.is_locked) return false;
-          if (activeFilter === 'expired' && k.state !== 'expired') return false;
-          if (q) {
-            const hay = `${k.key_code} ${k.device_id || ''} ${k.note}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
-        const tbody = $('keysTableBody');
-        if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--fg-muted);">Không có Key nào phù hợp.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = filtered.map((k) => {
-          const stLabel = { active: 'Hoạt động', pending: 'Chờ kích hoạt', locked: 'Đã khoá', expired: 'Hết hạn' }[k.state] || k.state;
-          const lockText = k.is_locked ? 'Mở khoá' : 'Khoá';
-          const lockCls = k.is_locked ? 'btn-success' : 'btn-amber';
-          const bound = Boolean(k.device_bound || Number(k.bound_devices) > 0);
-          return `<tr>
-            <td class="mono" style="font-weight:700; white-space:nowrap;">${esc(k.key_code)}</td>
-            <td><span class="tag tag-${k.key_type === 'vip' ? 'vip' : 'free'}">${esc(k.key_type.toUpperCase())}</span></td>
-            <td><span class="tag tag-${esc(k.state)}">${esc(stLabel)}</span>${k.lock_reason ? `<div style="font-size:0.72rem; color:var(--danger);">${esc(k.lock_reason)}</div>` : ''}</td>
-            <td class="mono" style="white-space:nowrap; font-size:0.79rem;">${esc(fmtLeft(k))}${k.expires_vn && !k.is_lifetime ? `<div style="color:var(--fg-muted); font-size:0.72rem;">${esc(k.expires_vn)}</div>` : ''}</td>
-            <td style="font-size:0.77rem;">${bound ? `<span class="tag tag-active" title="${esc(k.device_id || k.hwid || '')}">Đã gắn 1/1</span><div class="mono" style="color:var(--fg-muted); font-size:0.7rem;">${esc(shortDev(k.device_id || k.hwid))}</div>` : `<span class="tag tag-pending">Chưa gắn máy</span>`}</td>
-            <td style="font-size:0.78rem; color:var(--fg-muted);">${esc(k.note || '-')}<div class="mono" style="font-size:0.72rem;">Verify: ${Number(k.verify_count)}</div></td>
-            <td>
-              <div class="act-group">
-                <button type="button" class="btn-xs" data-act="copy" data-key="${esc(k.key_code)}">Copy</button>
-                <button type="button" class="btn-xs ${lockCls}" data-act="lock" data-id="${k.id}" data-locked="${k.is_locked ? 1 : 0}">${lockText}</button>
-                <button type="button" class="btn-xs btn-subtle" data-act="reset" data-id="${k.id}">Gỡ máy</button>
-                <button type="button" class="btn-xs" data-act="ext24" data-id="${k.id}">+24h</button>
-                <button type="button" class="btn-xs" data-act="ext7d" data-id="${k.id}">+7d</button>
-                <button type="button" class="btn-xs" data-act="life" data-id="${k.id}">Vĩnh viễn</button>
-                <button type="button" class="btn-xs btn-danger" data-act="del" data-id="${k.id}">Xoá</button>
-              </div>
-            </td>
-          </tr>`;
-        }).join('');
-      }
-
-      function renderLogs(logs) {
-        const tbody = $('logsTableBody');
-        if (!logs || !logs.length) {
-          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--fg-muted);">Chưa có lượt xác thực API nào.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = logs.map((l) => `<tr>
-          <td class="mono" style="white-space:nowrap; font-size:0.75rem;">${new Date(Number(l.created_at) * 1000).toLocaleString('vi-VN')}</td>
-          <td class="mono" style="font-weight:700;">${esc(l.key_code)}</td>
-          <td class="mono" style="font-size:0.74rem;" title="${esc(l.hwid || '')}">${esc(shortDev(l.hwid) || '-')}</td>
-          <td class="mono" style="font-size:0.75rem;">${esc(l.ip)}</td>
-          <td><span class="tag tag-${esc(l.result)}">${esc(l.result)}</span></td>
-          <td style="font-size:0.78rem; color:var(--fg-muted);">${esc(l.message)}</td>
-        </tr>`).join('');
-      }
-
-      async function loadDashboard() {
-        const d = await api('admin_dashboard');
+      function showApp() {
         $('loginPanel').classList.add('hidden');
         $('adminApp').classList.remove('hidden');
-        $('logoutBtn').classList.remove('hidden');
-
-        const s = d.stats || {};
-        $('kpiTotal').textContent = s.total_keys ?? 0;
-        $('kpiActive').textContent = s.active_keys ?? 0;
-        $('kpiFree').textContent = s.free_keys ?? 0;
-        $('kpiVip').textContent = s.vip_keys ?? 0;
-        $('kpiLocked').textContent = s.locked_keys ?? 0;
-        $('kpiVerifies').textContent = s.total_verifies ?? 0;
-
-        allKeys = d.keys || [];
-        allApps = d.apps || [];
-        renderKeys();
-        renderAppsAdmin();
-        renderLogs(d.verify_logs || []);
-
-        const dm = d.dylib_meta || null;
-        $('dylibSizeVal').textContent = dm && dm.size_bytes ? (dm.size_bytes / 1024).toFixed(1) + ' KB' : 'Chưa build';
-        $('dylibBuiltVal').textContent = dm && dm.built_at_vn ? dm.built_at_vn : '—';
-        $('dylibShaVal').textContent = dm && dm.sha256 ? dm.sha256 : '—';
-
-        const cfg = d.settings || {};
-        $('link4mTokenInput').value = '';
-        $('link4mTokenInput').placeholder = cfg.link4m_api_token_set ? `Đang dùng: ${cfg.link4m_api_token_mask}` : 'Dán API Token Link4m...';
-        $('link4mUrlInput').value = cfg.link4m_api_url || 'https://link4m.co/api-shorten/v2?api={token}&url={url}';
-        $('freeEnabledSelect').value = cfg.free_key_enabled ? '1' : '0';
-        $('freeHoursInput').value = cfg.free_key_hours ?? 24;
-        $('minBypassInput').value = cfg.min_bypass_seconds ?? 15;
-        $('freePrefixInput').value = cfg.free_key_prefix || 'FREE';
-        $('vipPrefixInput').value = cfg.vip_key_prefix || 'VIP';
-        $('siteNameInput').value = cfg.site_name || 'NEXUS KEY SERVER';
-        $('decryptKeyInput').value = cfg.decrypt_key || '';
-        $('publicApiNoteInput').value = cfg.public_api_note || '';
       }
 
-      document.querySelectorAll('.nav-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
-          tab.classList.add('active');
-          const id = tab.dataset.tab;
-          $('tabKeys').classList.toggle('hidden', id !== 'keys');
-          $('tabApps').classList.toggle('hidden', id !== 'apps');
-          $('tabDylib').classList.toggle('hidden', id !== 'dylib');
-          $('tabSettings').classList.toggle('hidden', id !== 'settings');
-          $('tabLogs').classList.toggle('hidden', id !== 'logs');
+      // Sidebar Navigation
+      document.querySelectorAll('.side-item[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.side-item[data-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+          $(target)?.classList.remove('hidden');
+          $('wsTitle').textContent = TAB_TITLES[target] || 'Admin Console';
         });
       });
 
+      // Login / Logout
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        $('loginBtn').disabled = true;
-        try {
-          const res = await api('admin_login', { password: $('adminPwInput').value });
-          token = res.token;
-          localStorage.setItem(TOKEN_KEY, token);
-          $('adminPwInput').value = '';
-          await loadDashboard();
-          toast('Đăng nhập Admin thành công!');
-        } catch (err) {
-          toast(err.message, true);
-        } finally {
-          $('loginBtn').disabled = false;
+        $('loginError').classList.add('hidden');
+        const { data } = await api('admin_login', { method: 'POST', body: { password: $('adminPassword').value } });
+        if (!data.ok) {
+          $('loginError').textContent = data.error || 'Sai mật khẩu.';
+          $('loginError').classList.remove('hidden');
+          return;
         }
+        token = data.token || '';
+        localStorage.setItem('ks_admin_token', token);
+        showApp(); loadDashboard();
       });
 
       $('logoutBtn').addEventListener('click', async () => {
-        try { await api('admin_logout', {}); } catch (_) {}
-        token = '';
-        localStorage.removeItem(TOKEN_KEY);
+        await api('admin_logout', { method: 'POST', body: {} });
+        token = ''; localStorage.removeItem('ks_admin_token');
         showLogin();
       });
 
-      $('newKeyType').addEventListener('change', () => {
-        $('newKeyPrefix').value = $('newKeyType').value === 'free' ? ($('freePrefixInput').value || 'FREE') : ($('vipPrefixInput').value || 'VIP');
-      });
-      $('newKeyDuration').addEventListener('change', () => {
-        $('customHoursWrap').classList.toggle('hidden', $('newKeyDuration').value !== '-1');
-      });
+      async function loadDashboard() {
+        const { data } = await api('admin_dashboard');
+        if (!data.ok) return;
+        state = data;
+        const st = data.stats || {};
+        $('kpiActiveKeys').textContent = st.active_keys ?? 0;
+        $('kpiTotalKeys').textContent = st.total_keys ?? 0;
+        $('kpiTotalUsers').textContent = st.total_users ?? 0;
+        $('kpiRevenue').textContent = fmtVnd(st.total_revenue_vnd ?? 0);
+        $('kpiPendingTopups').textContent = st.pending_topups ?? 0;
+        $('kpiPurchases').textContent = st.total_purchases ?? 0;
+
+        renderKeys();
+        renderPackages();
+        renderFinance();
+        renderApps();
+        renderLogs();
+
+        const dm = data.dylib_meta || null;
+        $('dylibSizeMeta').textContent = dm && dm.size_bytes ? (dm.size_bytes / 1024).toFixed(1) + ' KB' : 'Chưa có';
+        $('dylibBuiltMeta').textContent = dm && dm.built_at_vn ? dm.built_at_vn : '—';
+        $('dylibShaMeta').textContent = dm && dm.sha256 ? dm.sha256.slice(0, 12) + '…' : '—';
+
+        const cfg = data.settings || {};
+        $('siteNameInput').value = cfg.site_name || '';
+        $('link4mTokenInput').value = cfg.link4m_api_token_mask || '';
+        $('link4mUrlInput').value = cfg.link4m_api_url || '';
+        $('freeEnabledInput').checked = !!cfg.free_key_enabled;
+        $('freeHoursInput').value = cfg.free_key_hours || 24;
+        $('freePrefixInput').value = cfg.free_key_prefix || 'FREE';
+        $('vipPrefixInput').value = cfg.vip_key_prefix || 'VIP';
+        $('minWaitInput').value = cfg.min_bypass_seconds ?? 15;
+        $('decryptKeyInput').value = cfg.decrypt_key || '';
+        $('sepayBankCode').value = cfg.sepay_bank_code || 'MBBank';
+        $('sepayAccNo').value = cfg.sepay_account_number || '';
+        $('sepayAccName').value = cfg.sepay_account_name || '';
+        $('sepayApiKey').value = cfg.sepay_api_key_mask || '';
+        $('sepayMemoPrefix').value = cfg.sepay_memo_prefix || 'NEXUS';
+        $('sepayMinAmount').value = cfg.sepay_min_amount || 10000;
+        $('supportGmailInput').value = cfg.support_gmail || 'support@nexusaivn.site';
+        if (cfg.sepay_webhook_url) $('webhookUrlText').textContent = cfg.sepay_webhook_url;
+      }
+
+      // Render Keys
+      function renderKeys() {
+        const q = ($('searchKeyInput').value || '').trim().toLowerCase();
+        const rows = (state.keys || []).filter((k) => !q || k.key_code.toLowerCase().includes(q) || (k.note || '').toLowerCase().includes(q));
+        const tbody = $('keysTableBody');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Chưa có Key phù hợp.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((k) => {
+          const stCls = k.state === 'active' || k.state === 'pending' ? 'pill-ok' : (k.state === 'locked' ? 'pill-bad' : 'pill-warn');
+          return `<tr>
+            <td class="mono"><strong>${esc(k.key_code)}</strong></td>
+            <td><span class="pill ${k.key_type === 'vip' ? 'pill-blue' : 'pill-ok'}">${esc(k.key_type.toUpperCase())}</span></td>
+            <td><span class="pill ${stCls}">${esc(k.state)}</span></td>
+            <td>${k.device_bound ? `<span class="pill pill-warn" title="${esc(k.device_id)}">1/1 đã khoá</span>` : '<span class="pill">Chưa gắn</span>'}</td>
+            <td class="mono">${esc(k.expires_vn)}</td>
+            <td>${esc(k.note || '—')}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-xs" data-kact="copy" data-code="${esc(k.key_code)}">Copy</button>
+              <button class="btn-xs" data-kact="reset" data-id="${k.id}">Gỡ máy</button>
+              <button class="btn-xs btn-warn" data-kact="ext" data-id="${k.id}">+24h</button>
+              <button class="btn-xs ${k.is_locked ? 'btn-success' : 'btn-danger'}" data-kact="lock" data-id="${k.id}" data-locked="${k.is_locked ? 1 : 0}">${k.is_locked ? 'Mở' : 'Khoá'}</button>
+              <button class="btn-xs btn-danger" data-kact="del" data-id="${k.id}">Xoá</button>
+            </td>
+          </tr>`;
+        }).join('');
+        tbody.querySelectorAll('[data-kact]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const act = b.getAttribute('data-kact');
+            const id = Number(b.getAttribute('data-id'));
+            if (act === 'copy') { navigator.clipboard.writeText(b.getAttribute('data-code')); toast('Đã copy Key!'); return; }
+            if (act === 'reset') { await api('admin_reset_device', { method: 'POST', body: { id } }); toast('Đã gỡ thiết bị!'); loadDashboard(); }
+            if (act === 'ext') { await api('admin_extend_key', { method: 'POST', body: { id, add_hours: 24 } }); toast('Đã cộng +24h!'); loadDashboard(); }
+            if (act === 'lock') {
+              const locked = b.getAttribute('data-locked') === '1';
+              const reason = locked ? '' : (prompt('Lý do khoá Key (tuỳ chọn):', 'Vi phạm điều khoản') ?? '');
+              await api('admin_lock_key', { method: 'POST', body: { id, locked: !locked, reason } });
+              toast(locked ? 'Đã mở khoá Key!' : 'Đã khoá Key!'); loadDashboard();
+            }
+            if (act === 'del' && confirm('Xoá vĩnh viễn Key này?')) {
+              await api('admin_delete_key', { method: 'POST', body: { id } }); toast('Đã xoá Key!'); loadDashboard();
+            }
+          });
+        });
+      }
+      $('searchKeyInput').addEventListener('input', renderKeys);
 
       $('createKeyForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        $('createKeyBtn').disabled = true;
-        try {
-          const durVal = Number($('newKeyDuration').value);
-          const hours = durVal === -1 ? Math.max(1, Number($('newKeyCustomHours').value || 24)) : durVal;
-          const res = await api('admin_create_keys', {
+        const { data } = await api('admin_create_keys', {
+          method: 'POST',
+          body: {
             key_type: $('newKeyType').value,
             prefix: $('newKeyPrefix').value.trim(),
+            duration_hours: Number($('newKeyHours').value || 0),
             quantity: Number($('newKeyQty').value || 1),
-            duration_hours: hours,
             custom_key: $('newKeyCustom').value.trim(),
             note: $('newKeyNote').value.trim(),
-            activate_on_first_use: $('newKeyFirstUse').checked
-          });
-          const lines = (res.keys || []).map((k) => k.key_code).join('\n');
-          $('createdOutputTitle').textContent = `Đã tạo thành công ${res.created} Key (1 Key / 1 Thiết bị)!`;
-          $('createdOutputText').value = lines;
-          $('createdOutputBox').classList.remove('hidden');
-          $('newKeyCustom').value = '';
-          await loadDashboard();
-          toast(`Đã tạo ${res.created} Key mới!`);
-        } catch (err) {
-          toast(err.message, true);
-        } finally {
-          $('createKeyBtn').disabled = false;
-        }
-      });
-
-      $('copyCreatedBtn').addEventListener('click', () => copyText($('createdOutputText').value));
-      $('searchKeyInput').addEventListener('input', renderKeys);
-      document.querySelectorAll('.fpill').forEach((p) => {
-        p.addEventListener('click', () => {
-          document.querySelectorAll('.fpill').forEach((x) => x.classList.remove('active'));
-          p.classList.add('active');
-          activeFilter = p.dataset.filter;
-          renderKeys();
+            activate_on_first_use: $('newKeyFirstUse').checked,
+          },
         });
+        if (!data.ok) { toast(data.error || 'Lỗi tạo Key.', true); return; }
+        toast(`Đã tạo ${data.created} Key!`);
+        $('newKeyCustom').value = ''; $('newKeyNote').value = '';
+        loadDashboard();
       });
 
-      $('keysTableBody').addEventListener('click', async (e) => {
-        const btn = e.target.closest('button[data-act]');
-        if (!btn) return;
-        const act = btn.dataset.act;
-        const id = Number(btn.dataset.id || 0);
-        try {
-          if (act === 'copy') return copyText(btn.dataset.key);
-          if (act === 'lock') {
-            const isLocked = btn.dataset.locked === '1';
-            let reason = '';
-            if (!isLocked) {
-              const r = prompt('Nhập lý do khoá Key (có thể bỏ trống):', 'Vi phạm điều khoản');
-              if (r === null) return;
-              reason = r;
-            }
-            await api('admin_lock_key', { id, locked: !isLocked, reason });
-            toast(!isLocked ? 'Đã khoá Key!' : 'Đã mở khoá Key!');
-          } else if (act === 'reset') {
-            await api('admin_reset_device', { id });
-            toast('Đã gỡ thiết bị đã lưu! Key có thể kích hoạt trên máy mới.');
-          } else if (act === 'ext24') {
-            await api('admin_extend_key', { id, add_hours: 24 });
-            toast('Đã cộng thêm +24 giờ!');
-          } else if (act === 'ext7d') {
-            await api('admin_extend_key', { id, add_hours: 168 });
-            toast('Đã cộng thêm +7 ngày!');
-          } else if (act === 'life') {
-            await api('admin_extend_key', { id, set_lifetime: true });
-            toast('Đã chuyển thành Key Vĩnh viễn!');
-          } else if (act === 'del') {
-            if (!confirm('Bạn chắc chắn muốn xoá vĩnh viễn Key này?')) return;
-            await api('admin_delete_key', { id });
-            toast('Đã xoá Key!');
-          }
-          await loadDashboard();
-        } catch (err) {
-          toast(err.message, true);
-        }
-      });
-
-      $('refreshBtn').addEventListener('click', () => loadDashboard().then(() => toast('Đã tải lại!')));
-      $('refreshLogsBtn').addEventListener('click', () => loadDashboard());
       $('purgeExpiredBtn').addEventListener('click', async () => {
-        if (!confirm('Xoá toàn bộ Key đã hết hạn?')) return;
-        const r = await api('admin_purge_expired', {});
-        await loadDashboard();
-        toast(`Đã xoá ${r.deleted} Key hết hạn!`);
+        if (!confirm('Xoá tất cả Key đã hết hạn?')) return;
+        const { data } = await api('admin_purge_expired', { method: 'POST', body: {} });
+        toast(`Đã xoá ${data.deleted || 0} Key hết hạn!`); loadDashboard();
       });
-      $('clearLogsBtn').addEventListener('click', async () => {
-        await api('admin_clear_logs', {});
-        await loadDashboard();
-        toast('Đã xoá nhật ký Verify!');
-      });
+      $('refreshBtn').addEventListener('click', () => { loadDashboard(); toast('Đã làm mới!'); });
 
-      $('randDecryptBtn').addEventListener('click', () => {
-        const arr = new Uint8Array(16);
-        crypto.getRandomValues(arr);
-        $('decryptKeyInput').value = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-      });
+      // Packages CRUD
+      function resetPkgForm() {
+        $('pkgId').value = '0'; $('pkgName').value = ''; $('pkgSubtitle').value = '';
+        $('pkgPrice').value = '45000'; $('pkgHours').value = '168'; $('pkgPrefix').value = 'VIP';
+        $('pkgBadge').value = ''; $('pkgSort').value = '0';
+        $('pkgHighlight').checked = false; $('pkgActive').checked = true;
+        $('pkgFormHeading').textContent = 'Thêm / Sửa gói Key bán tự động';
+      }
+      $('pkgResetBtn').addEventListener('click', resetPkgForm);
 
-      $('settingsForm').addEventListener('submit', async (e) => {
+      function renderPackages() {
+        const tbody = $('packagesAdminList');
+        const list = state.packages || [];
+        if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--fg-muted);">Chưa có gói nào.</td></tr>'; return; }
+        tbody.innerHTML = list.map((p) => `<tr>
+          <td><strong>${esc(p.name)}</strong> ${p.badge ? `<span class="pill pill-blue">${esc(p.badge)}</span>` : ''}</td>
+          <td class="mono"><strong>${esc(p.price_label)}</strong></td>
+          <td>${esc(p.duration_label)}</td>
+          <td><span class="pill ${p.is_active ? 'pill-ok' : 'pill-warn'}">${p.is_active ? 'Đang bán' : 'Đang ẩn'}</span></td>
+          <td>
+            <button class="btn-xs" data-pact="edit" data-id="${p.id}">Sửa</button>
+            <button class="btn-xs btn-danger" data-pact="del" data-id="${p.id}">Xoá</button>
+          </td>
+        </tr>`).join('');
+        tbody.querySelectorAll('[data-pact]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const id = Number(b.getAttribute('data-id'));
+            if (b.getAttribute('data-pact') === 'edit') {
+              const p = list.find((x) => Number(x.id) === id); if (!p) return;
+              $('pkgId').value = p.id; $('pkgName').value = p.name; $('pkgSubtitle').value = p.subtitle;
+              $('pkgPrice').value = p.price_vnd; $('pkgHours').value = p.duration_hours; $('pkgPrefix').value = p.prefix;
+              $('pkgBadge').value = p.badge; $('pkgSort').value = p.sort_order;
+              $('pkgHighlight').checked = !!p.highlight; $('pkgActive').checked = !!p.is_active;
+              $('pkgFormHeading').textContent = 'Đang sửa gói: ' + p.name;
+            } else if (confirm('Xoá gói Key này?')) {
+              await api('admin_delete_package', { method: 'POST', body: { id } });
+              toast('Đã xoá gói Key!'); loadDashboard();
+            }
+          });
+        });
+      }
+
+      $('packageForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        $('saveSettingsBtn').disabled = true;
-        try {
-          await api('admin_save_settings', {
-            link4m_api_token: $('link4mTokenInput').value.trim(),
-            link4m_api_url: $('link4mUrlInput').value.trim(),
-            free_key_enabled: $('freeEnabledSelect').value === '1',
-            free_key_hours: Number($('freeHoursInput').value),
-            min_bypass_seconds: Number($('minBypassInput').value),
-            free_key_prefix: $('freePrefixInput').value.trim(),
-            vip_key_prefix: $('vipPrefixInput').value.trim(),
-            site_name: $('siteNameInput').value.trim(),
-            decrypt_key: $('decryptKeyInput').value.trim(),
-            public_api_note: $('publicApiNoteInput').value.trim(),
-            new_admin_password: $('newAdminPwInput').value
-          });
-          $('newAdminPwInput').value = '';
-          await loadDashboard();
-          toast('Đã lưu cấu hình Link4m & hệ thống!');
-        } catch (err) {
-          toast(err.message, true);
-        } finally {
-          $('saveSettingsBtn').disabled = false;
-        }
+        const { data } = await api('admin_save_package', {
+          method: 'POST',
+          body: {
+            id: Number($('pkgId').value || 0),
+            name: $('pkgName').value.trim(),
+            subtitle: $('pkgSubtitle').value.trim(),
+            price_vnd: Number($('pkgPrice').value || 0),
+            duration_hours: Number($('pkgHours').value || 0),
+            prefix: $('pkgPrefix').value.trim(),
+            badge: $('pkgBadge').value.trim(),
+            sort_order: Number($('pkgSort').value || 0),
+            highlight: $('pkgHighlight').checked,
+            is_active: $('pkgActive').checked,
+          },
+        });
+        if (!data.ok) { toast(data.error || 'Lỗi lưu gói.', true); return; }
+        toast('Đã lưu gói Key!'); resetPkgForm(); loadDashboard();
       });
 
-      $('testLink4mBtn').addEventListener('click', async () => {
-        const out = $('link4mTestOut');
-        out.classList.remove('hidden');
-        out.textContent = 'Đang gọi API Link4m kiểm tra...';
-        try {
-          const r = await api('admin_test_link4m', {
-            link4m_api_token: $('link4mTokenInput').value.trim(),
-            link4m_api_url: $('link4mUrlInput').value.trim()
+      // Finance: Users, Top-ups, SePay Logs
+      function renderFinance() {
+        const uBody = $('usersTableBody');
+        const users = state.users || [];
+        uBody.innerHTML = users.length ? users.map((u) => `<tr>
+          <td class="mono">#${u.id}</td>
+          <td><strong>${esc(u.email)}</strong></td>
+          <td>${esc(u.display_name)}</td>
+          <td class="mono" style="color:var(--success);font-weight:700;">${esc(u.balance_vnd)}</td>
+          <td><span class="pill ${u.is_banned ? 'pill-bad' : 'pill-ok'}">${u.is_banned ? 'Đã khoá' : 'Hoạt động'}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-xs btn-subtle" data-uact="bal" data-id="${u.id}">± Số dư</button>
+            <button class="btn-xs ${u.is_banned ? 'btn-success' : 'btn-danger'}" data-uact="ban" data-id="${u.id}" data-banned="${u.is_banned ? 1 : 0}">${u.is_banned ? 'Mở khoá' : 'Khoá'}</button>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa có thành viên nào.</td></tr>';
+        uBody.querySelectorAll('[data-uact]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const uid = Number(b.getAttribute('data-id'));
+            if (b.getAttribute('data-uact') === 'bal') {
+              const raw = prompt('Nhập số tiền cộng (+) hoặc trừ (-), ví dụ: 50000 hoặc -10000:');
+              if (!raw) return;
+              const delta = parseInt(raw, 10);
+              if (!delta) return;
+              const { data } = await api('admin_adjust_balance', { method: 'POST', body: { user_id: uid, delta } });
+              if (!data.ok) toast(data.error, true); else { toast('Đã cập nhật số dư!'); loadDashboard(); }
+            } else {
+              const banned = b.getAttribute('data-banned') === '1';
+              await api('admin_toggle_user_ban', { method: 'POST', body: { user_id: uid, is_banned: !banned } });
+              toast(banned ? 'Đã mở khoá tài khoản!' : 'Đã khoá tài khoản!'); loadDashboard();
+            }
           });
-          out.innerHTML = `<strong style="color:var(--success);">OK!</strong> Link rút gọn test: <a href="${esc(r.short_url)}" target="_blank" rel="noopener">${esc(r.short_url)}</a>`;
-        } catch (err) {
-          out.innerHTML = `<strong style="color:var(--danger);">Lỗi Link4m:</strong> ${esc(err.message)}`;
-        }
-      });
+        });
 
-      // =====================================================================
-      // App Showcase Manager (CRUD + Image Upload)
-      // =====================================================================
-      function updateAppPreview(url) {
-        const img = $('appImagePreview');
-        if (url) {
-          img.src = url;
-          img.classList.remove('hidden');
-        } else {
-          img.classList.add('hidden');
-        }
+        const tBody = $('topupsTableBody');
+        const orders = state.topup_orders || [];
+        tBody.innerHTML = orders.length ? orders.map((o) => `<tr>
+          <td class="mono"><strong>${esc(o.order_code)}</strong></td>
+          <td>${esc(o.user_email || ('#' + o.user_id))}</td>
+          <td class="mono">${esc(fmtVnd(o.amount_expected))}</td>
+          <td class="mono">${esc(fmtVnd(o.amount_paid))}</td>
+          <td><span class="pill ${o.status === 'paid' ? 'pill-ok' : 'pill-warn'}">${o.status === 'paid' ? 'Đã thanh toán' : 'Chờ CK'}</span></td>
+          <td>${esc(o.bank_gateway || o.note || '—')}</td>
+          <td>${o.status !== 'paid' ? `<button class="btn-xs btn-success" data-approve-id="${o.id}" data-amt="${o.amount_expected}">Duyệt tay</button>` : '—'}</td>
+        </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Chưa có đơn nạp tiền nào.</td></tr>';
+        tBody.querySelectorAll('[data-approve-id]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            if (!confirm('Xác nhận duyệt tay đơn nạp tiền này?')) return;
+            await api('admin_approve_topup', { method: 'POST', body: { id: Number(b.getAttribute('data-approve-id')), amount: Number(b.getAttribute('data-amt')) } });
+            toast('Đã duyệt đơn nạp!'); loadDashboard();
+          });
+        });
+
+        const sBody = $('sepayLogsTableBody');
+        const txs = state.sepay_transactions || [];
+        sBody.innerHTML = txs.length ? txs.map((tx) => `<tr>
+          <td class="mono">${esc(tx.sepay_tx_id)}</td>
+          <td>${esc(tx.gateway)}</td>
+          <td class="mono">${esc(fmtVnd(tx.transfer_amount))}</td>
+          <td>${esc(tx.content)}</td>
+          <td class="mono">${esc(tx.matched_order_code || '—')}</td>
+          <td><span class="pill ${tx.status === 'credited' ? 'pill-ok' : 'pill-warn'}">${esc(tx.status)}</span></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa nhận webhook SePay nào.</td></tr>';
       }
 
+      // Apps Manager
       function resetAppForm() {
-        $('appEditId').value = '0';
-        $('appFormTitle').textContent = 'Thêm Ứng Dụng Mới (Dùng Chung Key)';
-        $('saveAppBtn').textContent = '+ Lưu Ứng Dụng';
-        $('cancelEditAppBtn').classList.add('hidden');
-        $('appName').value = '';
-        $('appSubtitle').value = '';
-        $('appPlatform').value = 'iOS · IPA';
-        $('appVersion').value = '1.0';
-        $('appBadge').value = 'Dùng chung Key';
-        $('appSortOrder').value = '0';
-        $('appActive').value = '1';
-        $('appImageUrl').value = '';
-        $('appDownloadUrl').value = '';
-        $('appGetKeyUrl').value = '';
-        $('appDesc').value = '';
-        $('appImageFile').value = '';
-        $('appUploadStatus').textContent = 'Chọn file ảnh PNG/JPG/WEBP hoặc dán link ảnh trực tiếp.';
-        updateAppPreview('');
+        $('appId').value = '0'; $('appName').value = ''; $('appSubtitle').value = '';
+        $('appPlatform').value = 'iOS · IPA'; $('appVersion').value = '1.0'; $('appBadge').value = 'Dùng chung Key';
+        $('appSortOrder').value = '0'; $('appDownloadUrl').value = ''; $('appGetkeyUrl').value = '';
+        $('appImageUrl').value = ''; $('appDescription').value = ''; $('appIsActive').checked = true;
+        $('appImagePreview').classList.add('hidden'); $('appImageFile').value = '';
+        $('appFormHeading').textContent = 'Thêm / Sửa Ứng Dụng (Dùng chung Key)';
       }
+      $('appResetBtn').addEventListener('click', resetAppForm);
 
-      function renderAppsAdmin() {
-        const wrap = $('appsAdminList');
-        if (!allApps.length) {
-          wrap.innerHTML = '<div style="color:var(--fg-muted); font-size:0.85rem;">Chưa có ứng dụng nào. Thêm ở form phía trên!</div>';
-          return;
-        }
-        wrap.innerHTML = allApps.map((a) => {
-          const thumbHtml = a.image_url
-            ? `<img src="${esc(a.image_url)}" alt="${esc(a.name)}" class="app-admin-thumb">`
-            : `<div class="app-admin-thumb" style="display:grid; place-items:center; font-size:0.7rem; font-weight:700; color:var(--accent); text-align:center; padding:4px;">${esc(a.platform)}</div>`;
-          const stTag = a.is_active ? '<span class="tag tag-active">Đang hiện</span>' : '<span class="tag tag-locked">Đang ẩn</span>';
-          const dlTag = a.download_url ? '<span class="tag tag-pending">Có link tải</span>' : '<span class="tag tag-expired">Chưa có link tải</span>';
-          return `<div class="app-admin-card">
-            ${thumbHtml}
-            <div style="flex:1; min-width:0;">
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <strong style="font-size:0.94rem;">${esc(a.name)}</strong>
-                ${stTag} ${dlTag}
-              </div>
-              <div style="font-size:0.77rem; color:var(--fg-muted); margin:3px 0 7px;">${esc(a.platform)} · v${esc(a.version)} · Thứ tự: ${Number(a.sort_order)}</div>
-              <div class="act-group">
-                <button type="button" class="btn-xs btn-subtle" data-app-act="edit" data-id="${a.id}">Sửa</button>
-                <button type="button" class="btn-xs ${a.is_active ? 'btn-amber' : 'btn-success'}" data-app-act="toggle" data-id="${a.id}">${a.is_active ? 'Ẩn' : 'Hiện'}</button>
-                <button type="button" class="btn-xs btn-danger" data-app-act="del" data-id="${a.id}">Xoá</button>
-              </div>
-            </div>
-          </div>`;
-        }).join('');
-      }
-
-      $('appImageUrl').addEventListener('input', () => updateAppPreview($('appImageUrl').value.trim()));
-      $('cancelEditAppBtn').addEventListener('click', resetAppForm);
-      $('refreshAppsBtn').addEventListener('click', () => loadDashboard().then(() => toast('Đã tải lại danh sách App!')));
-
-      $('appImageFile').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const st = $('appUploadStatus');
-        st.textContent = 'Đang tải ảnh lên...';
-        try {
-          const fd = new FormData();
-          fd.append('image', file);
-          const headers = {};
-          if (token) headers['Authorization'] = 'Bearer ' + token;
-          const res = await fetch('api.php?action=admin_upload_app_image', {
-            method: 'POST', headers, body: fd, credentials: 'same-origin'
-          });
-          const data = await res.json();
-          if (!res.ok || !data.ok) throw new Error(data.error || 'Tải ảnh thất bại');
-          $('appImageUrl').value = data.image_url;
-          updateAppPreview(data.image_url);
-          st.textContent = 'Đã tải ảnh lên thành công!';
-          toast('Đã tải ảnh minh hoạ!');
-        } catch (err) {
-          st.textContent = 'Lỗi: ' + err.message;
-          toast(err.message, true);
-        }
+      $('appImageFile').addEventListener('change', async () => {
+        const f = $('appImageFile').files?.[0]; if (!f) return;
+        const fd = new FormData(); fd.append('image', f);
+        const { data } = await api('admin_upload_app_image', { method: 'POST', body: fd });
+        if (!data.ok) { toast(data.error || 'Lỗi tải ảnh.', true); return; }
+        $('appImageUrl').value = data.image_url;
+        $('appImagePreview').src = data.image_url;
+        $('appImagePreview').classList.remove('hidden');
+        toast('Đã tải ảnh minh hoạ!');
       });
+
+      function renderApps() {
+        const list = state.apps || [];
+        const grid = $('appsAdminList');
+        if (!list.length) { grid.innerHTML = '<div style="color:var(--fg-muted);">Chưa có ứng dụng nào.</div>'; return; }
+        grid.innerHTML = list.map((a) => `<div class="app-adm-card">
+          <div class="app-adm-thumb">${a.image_url ? `<img src="${esc(a.image_url)}" alt="${esc(a.name)}">` : 'Chưa có ảnh'}</div>
+          <div class="app-adm-body">
+            <strong>${esc(a.name)} <span class="pill ${a.is_active ? 'pill-ok' : 'pill-warn'}">${a.is_active ? 'Hiện' : 'Ẩn'}</span></strong>
+            <div style="font-size:0.78rem;color:var(--fg-muted);">${esc(a.platform)} · v${esc(a.version)}</div>
+            <div class="app-adm-actions">
+              <button class="btn-xs" data-aact="edit" data-id="${a.id}">Sửa</button>
+              <button class="btn-xs btn-danger" data-aact="del" data-id="${a.id}">Xoá</button>
+            </div>
+          </div>
+        </div>`).join('');
+        grid.querySelectorAll('[data-aact]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const id = Number(b.getAttribute('data-id'));
+            if (b.getAttribute('data-aact') === 'edit') {
+              const a = list.find((x) => Number(x.id) === id); if (!a) return;
+              $('appId').value = a.id; $('appName').value = a.name; $('appSubtitle').value = a.subtitle;
+              $('appPlatform').value = a.platform; $('appVersion').value = a.version; $('appBadge').value = a.badge;
+              $('appSortOrder').value = a.sort_order; $('appDownloadUrl').value = a.download_url; $('appGetkeyUrl').value = a.getkey_url;
+              $('appImageUrl').value = a.image_url; $('appDescription').value = a.description; $('appIsActive').checked = !!a.is_active;
+              if (a.image_url) { $('appImagePreview').src = a.image_url; $('appImagePreview').classList.remove('hidden'); }
+              else $('appImagePreview').classList.add('hidden');
+              $('appFormHeading').textContent = 'Đang sửa App: ' + a.name;
+            } else if (confirm('Xoá ứng dụng này?')) {
+              await api('admin_delete_app', { method: 'POST', body: { id } });
+              toast('Đã xoá ứng dụng!'); loadDashboard();
+            }
+          });
+        });
+      }
 
       $('appForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        $('saveAppBtn').disabled = true;
-        try {
-          const id = Number($('appEditId').value || 0);
-          await api('admin_save_app', {
-            id,
+        const { data } = await api('admin_save_app', {
+          method: 'POST',
+          body: {
+            id: Number($('appId').value || 0),
             name: $('appName').value.trim(),
             subtitle: $('appSubtitle').value.trim(),
             platform: $('appPlatform').value.trim(),
             version: $('appVersion').value.trim(),
             badge: $('appBadge').value.trim(),
             sort_order: Number($('appSortOrder').value || 0),
-            is_active: $('appActive').value === '1',
-            image_url: $('appImageUrl').value.trim(),
             download_url: $('appDownloadUrl').value.trim(),
-            getkey_url: $('appGetKeyUrl').value.trim(),
-            description: $('appDesc').value.trim(),
-          });
-          toast(id > 0 ? 'Đã cập nhật ứng dụng!' : 'Đã thêm ứng dụng mới!');
-          resetAppForm();
-          await loadDashboard();
-        } catch (err) {
-          toast(err.message, true);
-        } finally {
-          $('saveAppBtn').disabled = false;
-        }
+            getkey_url: $('appGetkeyUrl').value.trim(),
+            image_url: $('appImageUrl').value.trim(),
+            description: $('appDescription').value.trim(),
+            is_active: $('appIsActive').checked,
+          },
+        });
+        if (!data.ok) { toast(data.error || 'Lỗi lưu app.', true); return; }
+        toast('Đã lưu ứng dụng!'); resetAppForm(); loadDashboard();
       });
 
-      $('appsAdminList').addEventListener('click', async (e) => {
-        const btn = e.target.closest('button[data-app-act]');
-        if (!btn) return;
-        const act = btn.dataset.appAct;
-        const id = Number(btn.dataset.id || 0);
-        const app = allApps.find((a) => Number(a.id) === id);
-        if (!app) return;
-        try {
-          if (act === 'edit') {
-            $('appEditId').value = String(app.id);
-            $('appFormTitle').textContent = 'Đang sửa: ' + app.name;
-            $('saveAppBtn').textContent = 'Lưu Thay Đổi';
-            $('cancelEditAppBtn').classList.remove('hidden');
-            $('appName').value = app.name;
-            $('appSubtitle').value = app.subtitle || '';
-            $('appPlatform').value = app.platform || 'iOS · IPA';
-            $('appVersion').value = app.version || '1.0';
-            $('appBadge').value = app.badge || 'Dùng chung Key';
-            $('appSortOrder').value = String(app.sort_order ?? 0);
-            $('appActive').value = app.is_active ? '1' : '0';
-            $('appImageUrl').value = app.image_url || '';
-            $('appDownloadUrl').value = app.download_url || '';
-            $('appGetKeyUrl').value = app.getkey_url || '';
-            $('appDesc').value = app.description || '';
-            updateAppPreview(app.image_url || '');
-            $('appForm').scrollIntoView({ behavior: 'smooth' });
-          } else if (act === 'toggle') {
-            await api('admin_save_app', { ...app, is_active: !app.is_active });
-            toast(app.is_active ? 'Đã ẩn ứng dụng!' : 'Đã hiện ứng dụng!');
-            await loadDashboard();
-          } else if (act === 'del') {
-            if (!confirm(`Xoá ứng dụng "${app.name}"?`)) return;
-            await api('admin_delete_app', { id });
-            toast('Đã xoá ứng dụng!');
-            await loadDashboard();
-          }
-        } catch (err) {
-          toast(err.message, true);
-        }
+      // Admin-only Dylib Blob Downloads
+      async function downloadProtected(which, filename) {
+        const res = await fetch(`download.php?file=${encodeURIComponent(which)}`, {
+          headers: token ? { Authorization: 'Bearer ' + token } : {},
+        });
+        if (!res.ok) { toast('Không thể tải file (HTTP ' + res.status + ').', true); return; }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast('Đang tải ' + filename);
+      }
+      $('adminDownloadDylibBtn').addEventListener('click', () => downloadProtected('dylib', 'NexusKeyAuth.dylib'));
+      $('adminDownloadSourceBtn').addEventListener('click', () => downloadProtected('source', 'NexusKeyAuth_Source.zip'));
+
+      // Settings (SePay + Link4m)
+      $('copyWebhookBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText($('webhookUrlText').textContent.trim());
+        toast('Đã copy SePay Webhook URL!');
       });
 
-      // Authenticated Admin-Only Dylib Blob Download
-      async function downloadAdminFile(key, fallbackName) {
-        try {
-          const headers = {};
-          if (token) headers['Authorization'] = 'Bearer ' + token;
-          const res = await fetch('download.php?file=' + encodeURIComponent(key), {
-            headers, credentials: 'same-origin'
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({ error: 'HTTP ' + res.status }));
-            throw new Error(err.error || 'Không tải được file');
-          }
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = fallbackName;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
-          toast('Đang tải xuống ' + fallbackName);
-        } catch (err) {
-          toast(err.message, true);
-        }
-      }
-      $('adminDownloadDylibBtn').addEventListener('click', () => downloadAdminFile('dylib', 'NexusKeyAuth.dylib'));
-      $('adminDownloadSourceBtn').addEventListener('click', () => downloadAdminFile('source', 'NexusKeyAuth_Source.zip'));
-
-      // Subtle Noel snowfall canvas
-      const snowCanvas = $('snowCanvas');
-      const sctx = snowCanvas.getContext('2d');
-      let snowOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let flakes = [], rafId = null;
-      function resizeSnow() {
-        snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight;
-        const count = Math.min(50, Math.max(20, Math.floor(window.innerWidth / 28)));
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height,
-          r: 1.2 + Math.random() * 2.2, vy: 0.35 + Math.random() * 0.9,
-          vx: (Math.random() - 0.5) * 0.35, w: Math.random() * Math.PI * 2, a: 0.38 + Math.random() * 0.42
-        }));
-      }
-      function drawSnow() {
-        sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-        if (!snowOn) { rafId = null; return; }
-        for (const f of flakes) {
-          f.w += 0.013; f.x += f.vx + Math.sin(f.w) * 0.25; f.y += f.vy;
-          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 6) f.x = -6;
-          if (f.x < -6) f.x = snowCanvas.width + 6;
-          sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          sctx.fillStyle = `rgba(255,255,255,${f.a})`; sctx.fill();
-        }
-        rafId = requestAnimationFrame(drawSnow);
-      }
-      resizeSnow(); window.addEventListener('resize', resizeSnow);
-      if (snowOn) drawSnow();
-      const sBtn = $('toggleSnowBtn');
-      sBtn.setAttribute('aria-pressed', String(snowOn));
-      sBtn.addEventListener('click', () => {
-        snowOn = !snowOn; sBtn.setAttribute('aria-pressed', String(snowOn));
-        if (snowOn && !rafId) drawSnow();
-        else if (!snowOn) sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      $('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { data } = await api('admin_save_settings', {
+          method: 'POST',
+          body: {
+            site_name: $('siteNameInput').value.trim(),
+            link4m_api_token: $('link4mTokenInput').value.trim(),
+            link4m_api_url: $('link4mUrlInput').value.trim(),
+            free_key_enabled: $('freeEnabledInput').checked,
+            free_key_hours: Number($('freeHoursInput').value || 24),
+            free_key_prefix: $('freePrefixInput').value.trim(),
+            vip_key_prefix: $('vipPrefixInput').value.trim(),
+            min_bypass_seconds: Number($('minWaitInput').value || 15),
+            decrypt_key: $('decryptKeyInput').value.trim(),
+            new_admin_password: $('newAdminPw').value,
+            sepay_bank_code: $('sepayBankCode').value.trim(),
+            sepay_account_number: $('sepayAccNo').value.trim(),
+            sepay_account_name: $('sepayAccName').value.trim(),
+            sepay_api_key: $('sepayApiKey').value.trim(),
+            sepay_memo_prefix: $('sepayMemoPrefix').value.trim(),
+            sepay_min_amount: Number($('sepayMinAmount').value || 10000),
+            support_gmail: $('supportGmailInput').value.trim(),
+          },
+        });
+        if (!data.ok) { toast(data.error || 'Lỗi lưu cấu hình.', true); return; }
+        $('newAdminPw').value = '';
+        toast('Đã lưu toàn bộ cấu hình!'); loadDashboard();
       });
 
+      $('testLink4mBtn').addEventListener('click', async () => {
+        const { data } = await api('admin_test_link4m', {
+          method: 'POST',
+          body: { link4m_api_token: $('link4mTokenInput').value.trim(), link4m_api_url: $('link4mUrlInput').value.trim() },
+        });
+        if (!data.ok) toast(data.error || 'Test Link4m lỗi.', true);
+        else toast('Link4m OK: ' + data.short_url);
+      });
+
+      // Logs
+      function renderLogs() {
+        const logs = state.verify_logs || [];
+        $('logsTableBody').innerHTML = logs.length ? logs.map((l) => `<tr>
+          <td class="mono">${esc(fmtTime(l.created_at))}</td>
+          <td class="mono"><strong>${esc(l.key_code)}</strong></td>
+          <td class="mono">${esc(l.hwid || '—')}</td>
+          <td class="mono">${esc(l.ip)}</td>
+          <td><span class="pill ${l.result === 'valid' ? 'pill-ok' : 'pill-bad'}">${esc(l.result)}</span></td>
+          <td>${esc(l.message)}</td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa có nhật ký nào.</td></tr>';
+      }
+      $('clearLogsBtn').addEventListener('click', async () => {
+        if (!confirm('Xoá toàn bộ nhật ký xác thực?')) return;
+        await api('admin_clear_logs', { method: 'POST', body: {} }); toast('Đã xoá nhật ký!'); loadDashboard();
+      });
+
+      // Boot check
       (async () => {
-        try {
-          const st = await api('admin_status');
-          if (st.authenticated) await loadDashboard();
-          else showLogin();
-        } catch (_) {
-          showLogin();
-        }
+        const { data } = await api('admin_status');
+        if (data.ok && data.authenticated) { showApp(); loadDashboard(); }
+        else showLogin();
       })();
     })();
   </script>

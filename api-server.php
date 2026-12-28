@@ -2,15 +2,73 @@
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
 
-$siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
-$baseUrl = ks_base_url();
 $isAdmin = ks_check_admin($ksPdo);
-$apiNote = ks_get_setting($ksPdo, 'public_api_note', 'API Key Server công khai — hướng dẫn tích hợp xác thực License Key (1 Key = 1 Thiết bị) & kiểm tra thời gian thực.');
+$siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
+$e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+if (!$isAdmin) {
+    http_response_code(403);
+    ?><!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>403 · Khu vực Quản trị — <?= $e($siteName) ?></title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      font-family: 'Segoe UI Variable', system-ui, -apple-system, sans-serif; color: #191c22;
+      background: radial-gradient(640px 440px at 14% 8%, rgba(191,219,254,0.7), transparent 70%),
+                  radial-gradient(560px 400px at 88% 90%, rgba(221,214,254,0.55), transparent 72%), #f3f6fc;
+    }
+    .gate {
+      width: 100%; max-width: 440px; padding: 30px 26px; text-align: center;
+      background: rgba(255,255,255,0.86); backdrop-filter: blur(24px);
+      border: 1px solid rgba(15,23,42,0.09); border-radius: 18px;
+      box-shadow: 0 14px 36px rgba(15,23,42,0.08), inset 0 1px 0 #fff;
+    }
+    .ico {
+      width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 14px;
+      background: rgba(196,43,28,0.10); color: #c42b1c; display: grid; place-items: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
+    p { margin: 0 0 20px; font-size: 0.9rem; color: #525c6e; line-height: 1.55; }
+    .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    a {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
+      border-radius: 10px; font-size: 0.88rem; font-weight: 700; text-decoration: none;
+    }
+    .primary { background: #0067c0; color: #fff; }
+    .subtle { background: #fff; color: #191c22; border: 1px solid rgba(15,23,42,0.16); }
+  </style>
+</head>
+<body>
+  <div class="gate">
+    <div class="ico" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <h1>Khu vực chỉ dành cho Admin</h1>
+    <p>Trang này đã được khoá quyền truy cập. Vui lòng đăng nhập tài khoản Quản trị viên để tiếp tục.</p>
+    <div class="actions">
+      <a href="admin.php" class="primary">Đăng nhập Admin</a>
+      <a href="index.php" class="subtle">← Về trang chủ</a>
+    </div>
+  </div>
+</body>
+</html><?php
+    exit;
+}
+
+$baseUrl = ks_base_url();
+$apiNote = ks_get_setting($ksPdo, 'public_api_note', 'API Key Server dành riêng cho Quản trị viên — hướng dẫn tích hợp xác thực License Key (1 Key = 1 Thiết bị).');
 $serverTime = time();
 $serverTimeVn = ks_format_vn_time($serverTime);
 
-// Read optional CI-generated Dylib metadata (shown only to authenticated Admin)
-$dylibMeta = $isAdmin ? ks_read_dylib_meta(__DIR__) : null;
+// Read optional CI-generated Dylib metadata (Admin-only page)
+$dylibMeta = ks_read_dylib_meta(__DIR__);
 $dylibSizeKb = $dylibMeta && !empty($dylibMeta['size_bytes'])
     ? number_format(((int)$dylibMeta['size_bytes']) / 1024, 1) . ' KB'
     : 'Đang chờ build CI';
@@ -20,8 +78,6 @@ $dylibShaShort = $dylibMeta && !empty($dylibMeta['sha256'])
 $dylibBuiltVn = $dylibMeta && !empty($dylibMeta['built_at_vn'])
     ? (string)$dylibMeta['built_at_vn']
     : 'Tự động build qua macOS Xcode';
-
-$e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <!doctype html>
 <html lang="vi">
@@ -305,23 +361,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       border: 1px solid rgba(15,23,42,0.06); margin-top: 6px; font-size: 0.78rem;
     }
 
-    #snowCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
     .container { position: relative; z-index: 20; }
-    @keyframes twinkle {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50%      { opacity: 0.42; transform: scale(0.84); }
-    }
-    .noel-garland {
-      position: relative; height: 11px; width: 100%; overflow: hidden;
-      display: flex; align-items: flex-start; justify-content: space-around;
-      background: linear-gradient(180deg, rgba(15,23,42,0.04), transparent);
-      border-top: 1px solid rgba(15,23,42,0.05); pointer-events: none;
-    }
-    .bulb { width: 7px; height: 9px; border-radius: 50% 50% 55% 55%; margin-top: 1px; animation: twinkle 2.6s ease-in-out infinite; }
-    .bulb.r { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.7); }
-    .bulb.g { background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.7); animation-delay: 0.55s; }
-    .bulb.y { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.7); animation-delay: 1.1s; }
-    .bulb.b { background: #38bdf8; box-shadow: 0 0 8px rgba(56,189,248,0.7); animation-delay: 1.65s; }
 
     #toast {
       position: fixed; bottom: 22px; right: 22px; z-index: 90;
@@ -334,7 +374,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   </style>
 </head>
 <body>
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -347,37 +386,23 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <div class="brand-title">API KEY SERVER · <?= $e($siteName) ?></div>
           <div class="brand-sub">
             <span class="dot"></span>
-            <span>Công khai — 1 Key / 1 Thiết bị</span>
+            <span>Chỉ dành cho Admin — 1 Key / 1 Thiết bị</span>
             <span class="pill pill-live" id="liveServerClock"><?= $e($serverTimeVn) ?> · Unix <?= $serverTime ?></span>
           </div>
         </div>
       </div>
 
       <nav style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" id="toggleSnowBtn" class="btn btn-sm" aria-pressed="true">Tuyết rơi</button>
-        <?php if ($isAdmin): ?>
-          <a href="#download-dylib" class="btn btn-sm">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            Tải Dylib (Admin)
-          </a>
-        <?php endif; ?>
+        <a href="#download-dylib" class="btn btn-sm">Tải Dylib</a>
         <button type="button" class="btn-subtle btn-sm" id="copyFullDocsBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
-          Copy Hướng Dẫn (.md)
+          Copy .md
         </button>
-        <a href="index.php" class="btn btn-primary btn-sm">← Lấy Key Free 24h</a>
+        <a href="admin.php" class="btn btn-primary btn-sm">← Admin Console</a>
+        <a href="index.php" class="btn btn-sm">Trang chủ</a>
       </nav>
-    </div>
-    <div class="noel-garland" aria-hidden="true">
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
     </div>
   </header>
 
@@ -1225,43 +1250,6 @@ end`
 
       $('copyFullDocsBtn').addEventListener('click', () => {
         copyText(buildFullMarkdownDocs(), 'Đã copy toàn bộ tài liệu API (.md)!');
-      });
-
-      // Snowfall canvas
-      const snowCanvas = $('snowCanvas');
-      const sctx = snowCanvas.getContext('2d');
-      let snowOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let flakes = [], rafId = null;
-      function resizeSnow() {
-        snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight;
-        const count = Math.min(60, Math.max(24, Math.floor(window.innerWidth / 25)));
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height,
-          r: 1.3 + Math.random() * 2.5, vy: 0.4 + Math.random() * 1.0,
-          vx: (Math.random() - 0.5) * 0.4, w: Math.random() * Math.PI * 2, a: 0.4 + Math.random() * 0.45
-        }));
-      }
-      function drawSnow() {
-        sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-        if (!snowOn) { rafId = null; return; }
-        for (const f of flakes) {
-          f.w += 0.014; f.x += f.vx + Math.sin(f.w) * 0.3; f.y += f.vy;
-          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 6) f.x = -6;
-          if (f.x < -6) f.x = snowCanvas.width + 6;
-          sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          sctx.fillStyle = `rgba(255,255,255,${f.a})`; sctx.fill();
-        }
-        rafId = requestAnimationFrame(drawSnow);
-      }
-      resizeSnow(); window.addEventListener('resize', resizeSnow);
-      if (snowOn) drawSnow();
-      const sBtn = $('toggleSnowBtn');
-      sBtn.setAttribute('aria-pressed', String(snowOn));
-      sBtn.addEventListener('click', () => {
-        snowOn = !snowOn; sBtn.setAttribute('aria-pressed', String(snowOn));
-        if (snowOn && !rafId) drawSnow();
-        else if (!snowOn) sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
       });
     })();
   </script>

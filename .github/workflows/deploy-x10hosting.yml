@@ -130,10 +130,10 @@ jobs:
           gh run download "${{ needs.detect-changes.outputs.cached_run_id }}" --repo "${{ github.repository }}" -n ios-dylib-dist -D downloads
           ls -la downloads/
 
-      - name: Run PHP Syntax Checks, 6 Backend TDD Suites & UI Security Contract
+      - name: Run PHP Syntax Checks, 7 Backend TDD Suites & UI Security Contract
         run: |
           test -s downloads/NexusKeyAuth.dylib && test -s downloads/NexusKeyAuth_Source.zip && test -s downloads/dylib_meta.json
-          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php media.php; do
+          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php media.php sepay_webhook.php; do
             php -l "$f"
           done
           php tests/test_key_server_api.php
@@ -299,6 +299,7 @@ jobs:
               "getkey.php",
               "download.php",
               "media.php",
+              "sepay_webhook.php",
               "core.php",
               "data/env.php",
               "downloads/NexusKeyAuth.dylib",

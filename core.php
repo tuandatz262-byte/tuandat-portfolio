@@ -122,20 +122,104 @@ function ks_open_db(string $dataDir, array $env): PDO {
             updated_at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_apps_sort ON apps(is_active, sort_order ASC, id DESC);
+
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE NOT NULL,
+            display_name TEXT NOT NULL DEFAULT '',
+            password_hash TEXT NOT NULL,
+            balance INTEGER NOT NULL DEFAULT 0,
+            terms_accepted INTEGER NOT NULL DEFAULT 1,
+            terms_accepted_at INTEGER NOT NULL DEFAULT 0,
+            is_banned INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL,
+            last_login_at INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+        CREATE TABLE IF NOT EXISTS key_packages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            subtitle TEXT NOT NULL DEFAULT '',
+            duration_hours INTEGER NOT NULL DEFAULT 24,
+            price_vnd INTEGER NOT NULL DEFAULT 10000,
+            prefix TEXT NOT NULL DEFAULT 'VIP',
+            badge TEXT NOT NULL DEFAULT '',
+            highlight INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_pkg_sort ON key_packages(is_active, sort_order ASC, id ASC);
+
+        CREATE TABLE IF NOT EXISTS topup_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_code TEXT UNIQUE NOT NULL,
+            user_id INTEGER NOT NULL,
+            amount_expected INTEGER NOT NULL,
+            amount_paid INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'pending',
+            sepay_tx_id TEXT NOT NULL DEFAULT '',
+            sepay_ref TEXT NOT NULL DEFAULT '',
+            bank_gateway TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            paid_at INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_topup_user ON topup_orders(user_id, id DESC);
+        CREATE INDEX IF NOT EXISTS idx_topup_code ON topup_orders(order_code);
+
+        CREATE TABLE IF NOT EXISTS sepay_transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sepay_tx_id TEXT UNIQUE NOT NULL,
+            gateway TEXT NOT NULL DEFAULT '',
+            account_number TEXT NOT NULL DEFAULT '',
+            transfer_amount INTEGER NOT NULL DEFAULT 0,
+            transfer_type TEXT NOT NULL DEFAULT '',
+            content TEXT NOT NULL DEFAULT '',
+            reference_code TEXT NOT NULL DEFAULT '',
+            matched_order_code TEXT NOT NULL DEFAULT '',
+            matched_user_id INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'unmatched',
+            raw_payload TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_sepay_tx_time ON sepay_transactions(id DESC);
+
+        CREATE TABLE IF NOT EXISTS key_purchases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            package_id INTEGER NOT NULL DEFAULT 0,
+            package_name TEXT NOT NULL,
+            key_id INTEGER NOT NULL,
+            key_code TEXT NOT NULL,
+            price_vnd INTEGER NOT NULL,
+            duration_hours INTEGER NOT NULL DEFAULT 24,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_purchases_user ON key_purchases(user_id, id DESC);
     SQL);
 
     $defaults = [
-        'site_name'          => 'NEXUS KEY SERVER',
-        'app_secret'         => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
-        'link4m_api_token'   => (string)($env['LINK4M_API_TOKEN'] ?? ''),
-        'link4m_api_url'     => 'https://link4m.co/api-shorten/v2?api={token}&url={url}',
-        'free_key_enabled'   => '1',
-        'free_key_hours'     => '24',
-        'free_key_prefix'    => 'FREE',
-        'vip_key_prefix'     => 'VIP',
-        'min_bypass_seconds' => '15',
-        'decrypt_key'        => bin2hex(random_bytes(16)),
-        'public_api_note'    => 'API Key Server công khai — tích hợp xác thực License Key cho mọi ứng dụng, tool, script.',
+        'site_name'            => 'NEXUS KEY SERVER',
+        'app_secret'           => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
+        'link4m_api_token'     => (string)($env['LINK4M_API_TOKEN'] ?? ''),
+        'link4m_api_url'       => 'https://link4m.co/api-shorten/v2?api={token}&url={url}',
+        'free_key_enabled'     => '1',
+        'free_key_hours'       => '24',
+        'free_key_prefix'      => 'FREE',
+        'vip_key_prefix'       => 'VIP',
+        'min_bypass_seconds'   => '15',
+        'decrypt_key'          => bin2hex(random_bytes(16)),
+        'public_api_note'      => 'API Key Server dành riêng cho Quản trị viên — tích hợp xác thực License Key cho mọi ứng dụng.',
+        'sepay_bank_code'      => (string)($env['SEPAY_BANK_CODE'] ?? 'MBBank'),
+        'sepay_account_number' => (string)($env['SEPAY_ACCOUNT_NUMBER'] ?? ''),
+        'sepay_account_name'   => (string)($env['SEPAY_ACCOUNT_NAME'] ?? ''),
+        'sepay_api_key'        => (string)($env['SEPAY_API_KEY'] ?? ''),
+        'sepay_memo_prefix'    => 'NEXUS',
+        'sepay_min_amount'     => '10000',
+        'support_gmail'        => 'support@nexusaivn.site',
     ];
 
     $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
@@ -145,6 +229,16 @@ function ks_open_db(string $dataDir, array $env): PDO {
 
     if (!empty($env['LINK4M_API_TOKEN']) && ks_get_setting($pdo, 'link4m_api_token') === '') {
         ks_set_setting($pdo, 'link4m_api_token', (string)$env['LINK4M_API_TOKEN']);
+    }
+    foreach ([
+        'SEPAY_BANK_CODE'      => 'sepay_bank_code',
+        'SEPAY_ACCOUNT_NUMBER' => 'sepay_account_number',
+        'SEPAY_ACCOUNT_NAME'   => 'sepay_account_name',
+        'SEPAY_API_KEY'        => 'sepay_api_key',
+    ] as $envKey => $setKey) {
+        if (!empty($env[$envKey]) && ks_get_setting($pdo, $setKey) === '') {
+            ks_set_setting($pdo, $setKey, (string)$env[$envKey]);
+        }
     }
     if (ks_get_setting($pdo, 'admin_password_hash') === '') {
         $initPw = (string)($env['ADMIN_PASSWORD'] ?? 'admin@2026');
@@ -191,6 +285,24 @@ function ks_open_db(string $dataDir, array $env): PDO {
             $insApp->execute($row);
         }
         ks_set_setting($pdo, 'seeded_default_apps', '1');
+    }
+
+    if (ks_get_setting($pdo, 'seeded_default_packages') === '') {
+        $now = time();
+        $insPkg = $pdo->prepare(
+            'INSERT INTO key_packages(name, subtitle, duration_hours, price_vnd, prefix, badge, highlight, sort_order, is_active, created_at, updated_at)
+             VALUES(:n, :sub, :dur, :pr, :pfx, :bd, :hl, :so, 1, :ct, :ut)'
+        );
+        $pkgs = [
+            [':n' => 'Key VIP 1 Ngày',     ':sub' => 'Dùng thử tốc độ cao · 1 Thiết bị',          ':dur' => 24,  ':pr' => 10000,  ':pfx' => 'VIP', ':bd' => '',             ':hl' => 0, ':so' => 1, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP 7 Ngày',     ':sub' => 'Lựa chọn cân bằng · Dùng chung mọi App',    ':dur' => 168, ':pr' => 45000,  ':pfx' => 'VIP', ':bd' => 'Phổ biến',     ':hl' => 1, ':so' => 2, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP 30 Ngày',    ':sub' => 'Tiết kiệm nhất mỗi ngày · Hỗ trợ ưu tiên',  ':dur' => 720, ':pr' => 120000, ':pfx' => 'VIP', ':bd' => 'Tiết kiệm',    ':hl' => 0, ':so' => 3, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP Vĩnh Viễn',  ':sub' => 'Thanh toán 1 lần · Sử dụng trọn đời',       ':dur' => 0,   ':pr' => 350000, ':pfx' => 'VIP', ':bd' => 'Noel Special', ':hl' => 0, ':so' => 4, ':ct' => $now, ':ut' => $now],
+        ];
+        foreach ($pkgs as $p) {
+            $insPkg->execute($p);
+        }
+        ks_set_setting($pdo, 'seeded_default_packages', '1');
     }
 
     return $pdo;
@@ -951,6 +1063,255 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $deviceId, stri
         'expire' => $exp > 0 ? gmdate('Y-m-d H:i:s', $exp) : 'lifetime',
         'msg'    => 'Xác thực Key thành công!',
     ]);
+}
+
+function ks_validate_gmail(string $email): string {
+    $e = strtolower(trim($email));
+    if ($e === '' || mb_strlen($e) > 120) return '';
+    if (!filter_var($e, FILTER_VALIDATE_EMAIL)) return '';
+    if (!str_ends_with($e, '@gmail.com')) return '';
+    return $e;
+}
+
+function ks_make_user_token(int $userId, string $secret): string {
+    $exp = time() + 86400 * 30;
+    $payload = 'user|' . $userId . '|' . $exp;
+    $sig = hash_hmac('sha256', $payload, $secret);
+    return base64_encode($payload . '|' . $sig);
+}
+
+function ks_extract_user_token(): string {
+    $hdrCustom = trim((string)($_SERVER['HTTP_X_USER_TOKEN'] ?? ''));
+    if ($hdrCustom !== '') return $hdrCustom;
+    $hdr = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if (preg_match('/^User\s+(\S+)$/i', trim($hdr), $m)) {
+        return trim($m[1]);
+    }
+    if (!empty($_COOKIE['ks_user_token'])) {
+        return (string)$_COOKIE['ks_user_token'];
+    }
+    return '';
+}
+
+function ks_current_user(PDO $pdo): ?array {
+    $tok = ks_extract_user_token();
+    if ($tok === '') return null;
+    $decoded = base64_decode($tok, true);
+    if (!is_string($decoded)) return null;
+    $parts = explode('|', $decoded);
+    if (count($parts) !== 4 || $parts[0] !== 'user') return null;
+    $uid = (int)$parts[1];
+    $exp = (int)$parts[2];
+    if ($uid <= 0 || $exp < time()) return null;
+    $expected = hash_hmac('sha256', 'user|' . $uid . '|' . $exp, ks_get_setting($pdo, 'app_secret'));
+    if (!hash_equals($expected, $parts[3])) return null;
+
+    $st = $pdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+    $st->execute([':id' => $uid]);
+    $row = $st->fetch();
+    if ($row === false || !empty($row['is_banned'])) return null;
+    return $row;
+}
+
+function ks_require_user(PDO $pdo): array {
+    $u = ks_current_user($pdo);
+    if ($u === null) {
+        ks_json_out(['ok' => false, 'code' => 'auth_required', 'error' => 'Vui lòng đăng nhập bằng Gmail để tiếp tục.'], 401);
+    }
+    return $u;
+}
+
+function ks_format_user_public(array $row): array {
+    return [
+        'id'                => (int)($row['id'] ?? 0),
+        'email'             => (string)($row['email'] ?? ''),
+        'display_name'      => (string)($row['display_name'] ?? ''),
+        'balance'           => (int)($row['balance'] ?? 0),
+        'balance_vnd'       => ks_format_vnd((int)($row['balance'] ?? 0)),
+        'terms_accepted'    => !empty($row['terms_accepted']),
+        'terms_accepted_at' => (int)($row['terms_accepted_at'] ?? 0),
+        'is_banned'         => !empty($row['is_banned']),
+        'created_at'        => (int)($row['created_at'] ?? 0),
+        'last_login_at'     => (int)($row['last_login_at'] ?? 0),
+    ];
+}
+
+function ks_format_vnd(int $amount): string {
+    return number_format($amount, 0, ',', '.') . 'đ';
+}
+
+function ks_format_package_row(array $row): array {
+    $durHours = (int)($row['duration_hours'] ?? 0);
+    return [
+        'id'             => (int)($row['id'] ?? 0),
+        'name'           => (string)($row['name'] ?? ''),
+        'subtitle'       => (string)($row['subtitle'] ?? ''),
+        'duration_hours' => $durHours,
+        'duration_label' => $durHours === 0 ? 'Vĩnh viễn' : ks_format_duration_vn($durHours * 3600),
+        'price_vnd'      => (int)($row['price_vnd'] ?? 0),
+        'price_label'    => ks_format_vnd((int)($row['price_vnd'] ?? 0)),
+        'prefix'         => (string)($row['prefix'] ?? 'VIP'),
+        'badge'          => (string)($row['badge'] ?? ''),
+        'highlight'      => !empty($row['highlight']),
+        'sort_order'     => (int)($row['sort_order'] ?? 0),
+        'is_active'      => !empty($row['is_active']),
+        'created_at'     => (int)($row['created_at'] ?? 0),
+        'updated_at'     => (int)($row['updated_at'] ?? 0),
+    ];
+}
+
+function ks_list_packages(PDO $pdo, bool $onlyActive = true): array {
+    $sql = $onlyActive
+        ? 'SELECT * FROM key_packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+        : 'SELECT * FROM key_packages ORDER BY sort_order ASC, id ASC';
+    $rows = $pdo->query($sql)->fetchAll();
+    return array_map('ks_format_package_row', $rows);
+}
+
+function ks_generate_order_code(PDO $pdo, string $prefix = 'NEXUS'): string {
+    $pfx = ks_clean_prefix($prefix, 'NEXUS');
+    $pfx = substr($pfx, 0, 8);
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $maxIdx = strlen($alphabet) - 1;
+    $chk = $pdo->prepare('SELECT 1 FROM topup_orders WHERE order_code = :c LIMIT 1');
+    for ($i = 0; $i < 20; $i++) {
+        $rand = '';
+        for ($j = 0; $j < 6; $j++) {
+            $rand .= $alphabet[random_int(0, $maxIdx)];
+        }
+        $code = $pfx . $rand;
+        $chk->execute([':c' => $code]);
+        if ($chk->fetchColumn() === false) return $code;
+    }
+    return $pfx . strtoupper(bin2hex(random_bytes(4)));
+}
+
+function ks_build_sepay_qr_url(string $bankCode, string $accNo, int $amount, string $memo): string {
+    return 'https://qr.sepay.vn/img?acc=' . rawurlencode($accNo)
+        . '&bank=' . rawurlencode($bankCode)
+        . '&amount=' . $amount
+        . '&des=' . rawurlencode($memo)
+        . '&template=compact';
+}
+
+function ks_extract_sepay_apikey(): string {
+    $hdr = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if (preg_match('/^(?:Apikey|Bearer)\s+(\S+)$/i', trim($hdr), $m)) {
+        return trim($m[1]);
+    }
+    $alt = trim((string)($_SERVER['HTTP_X_SEPAY_APIKEY'] ?? ''));
+    return $alt;
+}
+
+function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiKey): array {
+    $configured = trim(ks_get_setting($pdo, 'sepay_api_key'));
+    if ($configured === '') {
+        return ['http' => 503, 'body' => ['success' => false, 'error' => 'SePay API Key chưa được cấu hình trong Admin.']];
+    }
+    if ($providedApiKey === '' || !hash_equals($configured, $providedApiKey)) {
+        return ['http' => 401, 'body' => ['success' => false, 'error' => 'Apikey không hợp lệ.']];
+    }
+
+    $txId = trim((string)($payload['id'] ?? $payload['referenceCode'] ?? ''));
+    $amount = (int)round((float)($payload['transferAmount'] ?? 0));
+    if ($txId === '' || $amount <= 0) {
+        return ['http' => 400, 'body' => ['success' => false, 'error' => 'Thiếu id hoặc transferAmount hợp lệ.']];
+    }
+
+    $transferType = strtolower(trim((string)($payload['transferType'] ?? 'in')));
+    $gateway = mb_substr(trim((string)($payload['gateway'] ?? '')), 0, 60);
+    $accNo = mb_substr(trim((string)($payload['accountNumber'] ?? '')), 0, 60);
+    $content = mb_substr(trim((string)($payload['content'] ?? '')), 0, 400);
+    $codeField = mb_substr(trim((string)($payload['code'] ?? '')), 0, 100);
+    $refCode = mb_substr(trim((string)($payload['referenceCode'] ?? '')), 0, 100);
+    $rawPayload = mb_substr((string)json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 2000);
+    $now = time();
+
+    if ($transferType !== 'in') {
+        $insIgn = $pdo->prepare(
+            'INSERT OR IGNORE INTO sepay_transactions(sepay_tx_id, gateway, account_number, transfer_amount, transfer_type, content, reference_code, matched_order_code, matched_user_id, status, raw_payload, created_at)
+             VALUES(:tx, :gw, :ac, :am, :tp, :ct, :rf, \'\', 0, \'ignored\', :rw, :t)'
+        );
+        $insIgn->execute([
+            ':tx' => $txId, ':gw' => $gateway, ':ac' => $accNo, ':am' => $amount,
+            ':tp' => $transferType, ':ct' => $content, ':rf' => $refCode, ':rw' => $rawPayload, ':t' => $now,
+        ]);
+        return ['http' => 200, 'body' => ['success' => true, 'ignored' => true]];
+    }
+
+    $searchText = strtoupper($codeField . ' ' . $content);
+    $pfx = preg_quote(ks_clean_prefix(ks_get_setting($pdo, 'sepay_memo_prefix', 'NEXUS'), 'NEXUS'), '/');
+
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $dupChk = $pdo->prepare('SELECT id FROM sepay_transactions WHERE sepay_tx_id = :tx LIMIT 1');
+        $dupChk->execute([':tx' => $txId]);
+        if ($dupChk->fetchColumn() !== false) {
+            $pdo->exec('COMMIT');
+            return ['http' => 200, 'body' => ['success' => true, 'duplicate' => true, 'credited' => false]];
+        }
+
+        $matchedOrder = null;
+        if (preg_match('/\b(' . $pfx . '[A-Z0-9]{4,12})\b/', $searchText, $cm)) {
+            $stOrd = $pdo->prepare("SELECT * FROM topup_orders WHERE UPPER(order_code) = :c AND status = 'pending' LIMIT 1");
+            $stOrd->execute([':c' => $cm[1]]);
+            $row = $stOrd->fetch();
+            if ($row !== false) $matchedOrder = $row;
+        }
+        if ($matchedOrder === null && $searchText !== '') {
+            $pendings = $pdo->query("SELECT * FROM topup_orders WHERE status = 'pending' ORDER BY id DESC LIMIT 200")->fetchAll();
+            foreach ($pendings as $p) {
+                $oc = strtoupper((string)$p['order_code']);
+                if ($oc !== '' && str_contains($searchText, $oc)) {
+                    $matchedOrder = $p;
+                    break;
+                }
+            }
+        }
+
+        $matchedCode = '';
+        $matchedUid = 0;
+        $txStatus = 'unmatched';
+        $credited = false;
+
+        if ($matchedOrder !== null) {
+            $matchedCode = (string)$matchedOrder['order_code'];
+            $matchedUid = (int)$matchedOrder['user_id'];
+            $pdo->prepare('UPDATE users SET balance = balance + :amt WHERE id = :uid')
+                ->execute([':amt' => $amount, ':uid' => $matchedUid]);
+            $pdo->prepare(
+                "UPDATE topup_orders SET status = 'paid', amount_paid = :ap, sepay_tx_id = :tx, sepay_ref = :rf, bank_gateway = :gw, paid_at = :pt WHERE id = :id"
+            )->execute([
+                ':ap' => $amount, ':tx' => $txId, ':rf' => $refCode, ':gw' => $gateway, ':pt' => $now, ':id' => (int)$matchedOrder['id'],
+            ]);
+            $txStatus = 'credited';
+            $credited = true;
+        }
+
+        $pdo->prepare(
+            'INSERT INTO sepay_transactions(sepay_tx_id, gateway, account_number, transfer_amount, transfer_type, content, reference_code, matched_order_code, matched_user_id, status, raw_payload, created_at)
+             VALUES(:tx, :gw, :ac, :am, :tp, :ct, :rf, :mc, :mu, :st, :rw, :t)'
+        )->execute([
+            ':tx' => $txId, ':gw' => $gateway, ':ac' => $accNo, ':am' => $amount,
+            ':tp' => $transferType, ':ct' => $content, ':rf' => $refCode,
+            ':mc' => $matchedCode, ':mu' => $matchedUid, ':st' => $txStatus, ':rw' => $rawPayload, ':t' => $now,
+        ]);
+
+        $pdo->exec('COMMIT');
+        return [
+            'http' => 200,
+            'body' => [
+                'success'    => true,
+                'credited'   => $credited,
+                'duplicate'  => false,
+                'order_code' => $matchedCode,
+                'amount'     => $amount,
+            ],
+        ];
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->exec('ROLLBACK');
+        return ['http' => 500, 'body' => ['success' => false, 'error' => 'Lỗi xử lý webhook: ' . $e->getMessage()]];
+    }
 }
 
 $ksPdo = ks_open_db($ksDataDir, $ksEnv);

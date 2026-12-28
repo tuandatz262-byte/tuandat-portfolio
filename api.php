@@ -3,18 +3,23 @@ declare(strict_types=1);
 
 /**
  * Nexus Key Server — Public & Admin REST API Router.
- * Public actions: health, verify, check, start_getkey, my_free_key
+ * Public actions: health, verify, check, start_getkey, my_free_key, apps, packages
+ * User actions: user_register, user_login, user_logout, user_me, create_topup, check_topup, buy_key
+ * Webhook action: sepay_webhook
  * Admin actions: admin_login, admin_logout, admin_status, admin_dashboard,
  *                admin_create_keys, admin_lock_key, admin_reset_hwid,
  *                admin_extend_key, admin_delete_key, admin_purge_expired,
- *                admin_save_settings, admin_test_link4m, admin_clear_logs
+ *                admin_save_settings, admin_test_link4m, admin_clear_logs,
+ *                admin_save_app, admin_delete_app, admin_upload_app_image,
+ *                admin_save_package, admin_delete_package, admin_adjust_balance,
+ *                admin_approve_topup, admin_toggle_user_ban
  */
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-User-Token, X-SePay-ApiKey');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
@@ -76,6 +81,334 @@ switch ($action) {
             'apps' => ks_list_apps($ksPdo, true),
         ]);
 
+    case 'packages':
+        $bankCode = trim(ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'));
+        $accNo = trim(ks_get_setting($ksPdo, 'sepay_account_number', ''));
+        $sepayKey = trim(ks_get_setting($ksPdo, 'sepay_api_key', ''));
+        ks_json_out([
+            'ok'               => true,
+            'packages'         => ks_list_packages($ksPdo, true),
+            'sepay_ready'      => ($bankCode !== '' && $accNo !== '' && $sepayKey !== ''),
+            'sepay_bank_set'   => ($bankCode !== '' && $accNo !== ''),
+            'sepay_min_amount' => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
+            'support_gmail'    => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
+        ]);
+
+    // =========================================================================
+    // USER AUTH (GMAIL + LEGAL TERMS), SEPAY TOP-UP & BUY KEY
+    // =========================================================================
+    case 'user_register':
+        $email = ks_validate_gmail((string)($in['email'] ?? ''));
+        if ($email === '') {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng nhập địa chỉ Gmail hợp lệ (@gmail.com).'], 400);
+        }
+        $pw = (string)($in['password'] ?? '');
+        if (strlen($pw) < 6) {
+            ks_json_out(['ok' => false, 'error' => 'Mật khẩu phải từ 6 ký tự trở lên.'], 400);
+        }
+        if (empty($in['accept_terms'])) {
+            ks_json_out(['ok' => false, 'error' => 'Bạn phải đồng ý với Điều khoản sử dụng hợp pháp trước khi đăng ký.'], 400);
+        }
+        $displayName = mb_substr(trim((string)($in['display_name'] ?? '')), 0, 60);
+        if ($displayName === '') {
+            $displayName = explode('@', $email)[0];
+        }
+
+        $chk = $ksPdo->prepare('SELECT id FROM users WHERE email = :e LIMIT 1');
+        $chk->execute([':e' => $email]);
+        if ($chk->fetchColumn() !== false) {
+            ks_json_out(['ok' => false, 'error' => 'Gmail này đã được đăng ký. Vui lòng đăng nhập.'], 409);
+        }
+
+        $now = time();
+        $ins = $ksPdo->prepare(
+            'INSERT INTO users(email, display_name, password_hash, balance, terms_accepted, terms_accepted_at, is_banned, created_at, last_login_at)
+             VALUES(:e, :dn, :ph, 0, 1, :ta, 0, :ct, :ll)'
+        );
+        $ins->execute([
+            ':e'  => $email,
+            ':dn' => $displayName,
+            ':ph' => password_hash($pw, PASSWORD_DEFAULT),
+            ':ta' => $now,
+            ':ct' => $now,
+            ':ll' => $now,
+        ]);
+        $uid = (int)$ksPdo->lastInsertId();
+        $tok = ks_make_user_token($uid, ks_get_setting($ksPdo, 'app_secret'));
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        setcookie('ks_user_token', $tok, [
+            'expires'  => $now + 86400 * 30,
+            'path'     => '/',
+            'secure'   => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $sel = $ksPdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $sel->execute([':id' => $uid]);
+        ks_json_out(['ok' => true, 'token' => $tok, 'user' => ks_format_user_public((array)$sel->fetch())]);
+
+    case 'user_login':
+        $email = ks_validate_gmail((string)($in['email'] ?? ''));
+        $pw = (string)($in['password'] ?? '');
+        if ($email === '' || $pw === '') {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng nhập đầy đủ Gmail (@gmail.com) và mật khẩu.'], 400);
+        }
+        $st = $ksPdo->prepare('SELECT * FROM users WHERE email = :e LIMIT 1');
+        $st->execute([':e' => $email]);
+        $row = $st->fetch();
+        if ($row === false || !password_verify($pw, (string)$row['password_hash'])) {
+            ks_json_out(['ok' => false, 'error' => 'Gmail hoặc mật khẩu không chính xác.'], 401);
+        }
+        if (!empty($row['is_banned'])) {
+            ks_json_out(['ok' => false, 'error' => 'Tài khoản này đã bị tạm khoá. Vui lòng liên hệ Admin.'], 403);
+        }
+        $now = time();
+        $ksPdo->prepare('UPDATE users SET last_login_at = :t WHERE id = :id')
+            ->execute([':t' => $now, ':id' => (int)$row['id']]);
+        $row['last_login_at'] = $now;
+        $tok = ks_make_user_token((int)$row['id'], ks_get_setting($ksPdo, 'app_secret'));
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        setcookie('ks_user_token', $tok, [
+            'expires'  => $now + 86400 * 30,
+            'path'     => '/',
+            'secure'   => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        ks_json_out(['ok' => true, 'token' => $tok, 'user' => ks_format_user_public($row)]);
+
+    case 'user_logout':
+        setcookie('ks_user_token', '', ['expires' => time() - 3600, 'path' => '/']);
+        ks_json_out(['ok' => true]);
+
+    case 'user_me':
+        $u = ks_current_user($ksPdo);
+        if ($u === null) {
+            ks_json_out(['ok' => true, 'authenticated' => false, 'user' => null, 'purchases' => [], 'topups' => []]);
+        }
+        $uid = (int)$u['id'];
+        $pSt = $ksPdo->prepare(
+            'SELECT p.*, k.expires_at, k.is_locked, k.hwid, k.bound_hwids, k.duration_seconds, k.activate_on_first_use, k.key_type, k.verify_count
+             FROM key_purchases p
+             LEFT JOIN license_keys k ON k.id = p.key_id
+             WHERE p.user_id = :uid
+             ORDER BY p.id DESC LIMIT 50'
+        );
+        $pSt->execute([':uid' => $uid]);
+        $purchases = [];
+        foreach ($pSt->fetchAll() as $pr) {
+            $kInfo = !empty($pr['key_code']) ? ks_format_key_public($pr, false) : null;
+            $purchases[] = [
+                'id'             => (int)$pr['id'],
+                'package_name'   => (string)$pr['package_name'],
+                'key_code'       => (string)$pr['key_code'],
+                'price_vnd'      => (int)$pr['price_vnd'],
+                'price_label'    => ks_format_vnd((int)$pr['price_vnd']),
+                'duration_hours' => (int)$pr['duration_hours'],
+                'created_at'     => (int)$pr['created_at'],
+                'created_vn'     => ks_format_vn_time((int)$pr['created_at']),
+                'expires_vn'     => $kInfo['expires_vn'] ?? '',
+                'state'          => $kInfo['state'] ?? 'deleted',
+                'remaining_human'=> $kInfo['remaining_human'] ?? '',
+            ];
+        }
+        $tSt = $ksPdo->prepare('SELECT id, order_code, amount_expected, amount_paid, status, bank_gateway, created_at, paid_at FROM topup_orders WHERE user_id = :uid ORDER BY id DESC LIMIT 50');
+        $tSt->execute([':uid' => $uid]);
+        $topups = array_map(fn($t) => [
+            'id'              => (int)$t['id'],
+            'order_code'      => (string)$t['order_code'],
+            'amount_expected' => (int)$t['amount_expected'],
+            'amount_paid'     => (int)$t['amount_paid'],
+            'status'          => (string)$t['status'],
+            'bank_gateway'    => (string)$t['bank_gateway'],
+            'created_at'      => (int)$t['created_at'],
+            'created_vn'      => ks_format_vn_time((int)$t['created_at']),
+            'paid_at'         => (int)$t['paid_at'],
+            'paid_vn'         => ks_format_vn_time((int)$t['paid_at']),
+        ], $tSt->fetchAll());
+
+        ks_json_out([
+            'ok'            => true,
+            'authenticated' => true,
+            'user'          => ks_format_user_public($u),
+            'purchases'     => $purchases,
+            'topups'        => $topups,
+        ]);
+
+    case 'create_topup':
+        $u = ks_require_user($ksPdo);
+        $minAmt = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
+        $amount = (int)($in['amount'] ?? 0);
+        if ($amount < $minAmt || $amount > 50000000) {
+            ks_json_out(['ok' => false, 'error' => 'Số tiền nạp phải từ ' . ks_format_vnd($minAmt) . ' đến 50.000.000đ.'], 400);
+        }
+        $bankCode = trim(ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'));
+        $accNo = trim(ks_get_setting($ksPdo, 'sepay_account_number', ''));
+        $accName = trim(ks_get_setting($ksPdo, 'sepay_account_name', ''));
+        if ($bankCode === '' || $accNo === '') {
+            ks_json_out(['ok' => false, 'error' => 'Hệ thống nạp SePay chưa được Admin cấu hình tài khoản ngân hàng.'], 503);
+        }
+        $memoPrefix = ks_clean_prefix(ks_get_setting($ksPdo, 'sepay_memo_prefix', 'NEXUS'), 'NEXUS');
+        $orderCode = ks_generate_order_code($ksPdo, $memoPrefix);
+        $now = time();
+        $ksPdo->prepare(
+            "INSERT INTO topup_orders(order_code, user_id, amount_expected, amount_paid, status, created_at)
+             VALUES(:oc, :uid, :am, 0, 'pending', :t)"
+        )->execute([':oc' => $orderCode, ':uid' => (int)$u['id'], ':am' => $amount, ':t' => $now]);
+
+        ks_json_out([
+            'ok'    => true,
+            'order' => [
+                'order_code'      => $orderCode,
+                'amount_expected' => $amount,
+                'amount_paid'     => 0,
+                'status'          => 'pending',
+                'created_at'      => $now,
+                'created_vn'      => ks_format_vn_time($now),
+            ],
+            'bank'  => [
+                'bank_code'      => $bankCode,
+                'account_number' => $accNo,
+                'account_name'   => $accName,
+                'amount'         => $amount,
+                'amount_label'   => ks_format_vnd($amount),
+                'order_code'     => $orderCode,
+                'qr_url'         => ks_build_sepay_qr_url($bankCode, $accNo, $amount, $orderCode),
+            ],
+        ]);
+
+    case 'check_topup':
+        $u = ks_require_user($ksPdo);
+        $orderCode = strtoupper(trim((string)($in['order_code'] ?? '')));
+        if ($orderCode === '') {
+            ks_json_out(['ok' => false, 'error' => 'Thiếu mã đơn nạp tiền.'], 400);
+        }
+        $st = $ksPdo->prepare('SELECT * FROM topup_orders WHERE UPPER(order_code) = :c AND user_id = :uid LIMIT 1');
+        $st->execute([':c' => $orderCode, ':uid' => (int)$u['id']]);
+        $ord = $st->fetch();
+        if ($ord === false) {
+            ks_json_out(['ok' => false, 'error' => 'Không tìm thấy đơn nạp tiền.'], 404);
+        }
+        $uFresh = $ksPdo->prepare('SELECT balance FROM users WHERE id = :id LIMIT 1');
+        $uFresh->execute([':id' => (int)$u['id']]);
+        $bal = (int)$uFresh->fetchColumn();
+        ks_json_out([
+            'ok'          => true,
+            'order'       => [
+                'order_code'      => (string)$ord['order_code'],
+                'amount_expected' => (int)$ord['amount_expected'],
+                'amount_paid'     => (int)$ord['amount_paid'],
+                'status'          => (string)$ord['status'],
+                'paid_at'         => (int)$ord['paid_at'],
+                'paid_vn'         => ks_format_vn_time((int)$ord['paid_at']),
+            ],
+            'balance'     => $bal,
+            'balance_vnd' => ks_format_vnd($bal),
+        ]);
+
+    case 'buy_key':
+        $u = ks_require_user($ksPdo);
+        $pkgId = (int)($in['package_id'] ?? 0);
+        if ($pkgId <= 0) {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng chọn gói Key hợp lệ.'], 400);
+        }
+        $uid = (int)$u['id'];
+        $now = time();
+
+        $ksPdo->exec('BEGIN IMMEDIATE');
+        try {
+            $pSt = $ksPdo->prepare('SELECT * FROM key_packages WHERE id = :id AND is_active = 1 LIMIT 1');
+            $pSt->execute([':id' => $pkgId]);
+            $pkg = $pSt->fetch();
+            if ($pkg === false) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out(['ok' => false, 'error' => 'Gói Key này không tồn tại hoặc đã ngừng bán.'], 404);
+            }
+
+            $price = max(0, (int)$pkg['price_vnd']);
+            $uSt = $ksPdo->prepare('SELECT balance, email FROM users WHERE id = :id LIMIT 1');
+            $uSt->execute([':id' => $uid]);
+            $uRow = $uSt->fetch();
+            $bal = (int)($uRow['balance'] ?? 0);
+            if ($bal < $price) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out([
+                    'ok'        => false,
+                    'code'      => 'insufficient_balance',
+                    'error'     => 'Số dư không đủ. Cần thêm ' . ks_format_vnd($price - $bal) . ' để mua gói này.',
+                    'shortfall' => $price - $bal,
+                    'balance'   => $bal,
+                ], 400);
+            }
+
+            $newBal = $bal - $price;
+            $ksPdo->prepare('UPDATE users SET balance = :b WHERE id = :id')->execute([':b' => $newBal, ':id' => $uid]);
+
+            $durHours = max(0, (int)$pkg['duration_hours']);
+            $durSec = $durHours * 3600;
+            $expiresAt = $durSec > 0 ? ($now + $durSec) : 0;
+            $prefix = ks_clean_prefix((string)($pkg['prefix'] ?? 'VIP'), 'VIP');
+            $keyCode = ks_generate_key_code($ksPdo, $prefix);
+            $note = mb_substr('Mua bởi ' . (string)$uRow['email'] . ' (' . (string)$pkg['name'] . ')', 0, 120);
+
+            $ksPdo->prepare(
+                "INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at)
+                 VALUES(:kc, 'vip', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)"
+            )->execute([
+                ':kc'  => $keyCode,
+                ':nt'  => $note,
+                ':dur' => $durSec,
+                ':exp' => $expiresAt,
+                ':fp'  => 'user:' . $uid,
+                ':ip'  => ks_client_ip(),
+                ':crt' => $now,
+            ]);
+            $keyId = (int)$ksPdo->lastInsertId();
+
+            $ksPdo->prepare(
+                'INSERT INTO key_purchases(user_id, package_id, package_name, key_id, key_code, price_vnd, duration_hours, created_at)
+                 VALUES(:uid, :pid, :pn, :kid, :kc, :pr, :dh, :t)'
+            )->execute([
+                ':uid' => $uid,
+                ':pid' => $pkgId,
+                ':pn'  => (string)$pkg['name'],
+                ':kid' => $keyId,
+                ':kc'  => $keyCode,
+                ':pr'  => $price,
+                ':dh'  => $durHours,
+                ':t'   => $now,
+            ]);
+            $purchaseId = (int)$ksPdo->lastInsertId();
+
+            $kSel = $ksPdo->prepare('SELECT * FROM license_keys WHERE id = :id LIMIT 1');
+            $kSel->execute([':id' => $keyId]);
+            $keyRow = (array)$kSel->fetch();
+
+            $ksPdo->exec('COMMIT');
+            ks_json_out([
+                'ok'          => true,
+                'balance'     => $newBal,
+                'balance_vnd' => ks_format_vnd($newBal),
+                'key'         => ks_format_key_public($keyRow, false),
+                'purchase'    => [
+                    'id'           => $purchaseId,
+                    'package_name' => (string)$pkg['name'],
+                    'key_code'     => $keyCode,
+                    'price_vnd'    => $price,
+                    'price_label'  => ks_format_vnd($price),
+                    'created_at'   => $now,
+                    'created_vn'   => ks_format_vn_time($now),
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
+            ks_json_out(['ok' => false, 'error' => 'Lỗi mua Key: ' . $e->getMessage()], 500);
+        }
+
+    case 'sepay_webhook':
+        $res = ks_process_sepay_webhook($ksPdo, $in, ks_extract_sepay_apikey());
+        ks_json_out($res['body'], $res['http']);
+
     // =========================================================================
     // ADMIN AUTHENTICATION
     // =========================================================================
@@ -114,26 +447,47 @@ switch ($action) {
         $keys = array_map(fn($r) => ks_format_key_public($r, false), $allKeysRaw);
 
         $stats = [
-            'total_keys'     => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys')->fetchColumn(),
-            'active_keys'    => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE is_locked = 0 AND (expires_at = 0 OR expires_at > {$now})")->fetchColumn(),
-            'free_keys'      => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'free'")->fetchColumn(),
-            'vip_keys'       => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'vip'")->fetchColumn(),
-            'locked_keys'    => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys WHERE is_locked = 1')->fetchColumn(),
-            'expired_keys'   => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE expires_at > 0 AND expires_at <= {$now}")->fetchColumn(),
-            'total_verifies' => (int)$ksPdo->query('SELECT COUNT(*) FROM verify_logs')->fetchColumn(),
+            'total_keys'        => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys')->fetchColumn(),
+            'active_keys'       => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE is_locked = 0 AND (expires_at = 0 OR expires_at > {$now})")->fetchColumn(),
+            'free_keys'         => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'free'")->fetchColumn(),
+            'vip_keys'          => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'vip'")->fetchColumn(),
+            'locked_keys'       => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys WHERE is_locked = 1')->fetchColumn(),
+            'expired_keys'      => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE expires_at > 0 AND expires_at <= {$now}")->fetchColumn(),
+            'total_verifies'    => (int)$ksPdo->query('SELECT COUNT(*) FROM verify_logs')->fetchColumn(),
+            'total_users'       => (int)$ksPdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
+            'total_revenue_vnd' => (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid'")->fetchColumn(),
+            'pending_topups'    => (int)$ksPdo->query("SELECT COUNT(*) FROM topup_orders WHERE status = 'pending'")->fetchColumn(),
+            'total_purchases'   => (int)$ksPdo->query('SELECT COUNT(*) FROM key_purchases')->fetchColumn(),
         ];
 
         $logs = $ksPdo->query('SELECT * FROM verify_logs ORDER BY id DESC LIMIT 100')->fetchAll();
+        $usersRaw = $ksPdo->query('SELECT id, email, display_name, balance, terms_accepted, terms_accepted_at, is_banned, created_at, last_login_at FROM users ORDER BY id DESC LIMIT 200')->fetchAll();
+        $usersList = array_map('ks_format_user_public', $usersRaw);
+
+        $topupsList = $ksPdo->query(
+            'SELECT t.*, u.email AS user_email FROM topup_orders t LEFT JOIN users u ON u.id = t.user_id ORDER BY t.id DESC LIMIT 150'
+        )->fetchAll();
+        $sepayLogs = $ksPdo->query('SELECT * FROM sepay_transactions ORDER BY id DESC LIMIT 150')->fetchAll();
+        $purchasesList = $ksPdo->query(
+            'SELECT p.*, u.email AS user_email FROM key_purchases p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 150'
+        )->fetchAll();
+
         $l4mTok = ks_get_setting($ksPdo, 'link4m_api_token');
+        $spKey = ks_get_setting($ksPdo, 'sepay_api_key');
 
         ks_json_out([
-            'ok'          => true,
-            'stats'       => $stats,
-            'keys'        => $keys,
-            'apps'        => ks_list_apps($ksPdo, false),
-            'dylib_meta'  => ks_read_dylib_meta(__DIR__),
-            'verify_logs' => $logs,
-            'settings'    => [
+            'ok'                 => true,
+            'stats'              => $stats,
+            'keys'               => $keys,
+            'apps'               => ks_list_apps($ksPdo, false),
+            'packages'           => ks_list_packages($ksPdo, false),
+            'users'              => $usersList,
+            'topup_orders'       => $topupsList,
+            'sepay_transactions' => $sepayLogs,
+            'key_purchases'      => $purchasesList,
+            'dylib_meta'         => ks_read_dylib_meta(__DIR__),
+            'verify_logs'        => $logs,
+            'settings'           => [
                 'site_name'             => ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER'),
                 'link4m_api_token_set'  => $l4mTok !== '',
                 'link4m_api_token_mask' => ks_mask_secret($l4mTok),
@@ -145,6 +499,15 @@ switch ($action) {
                 'min_bypass_seconds'    => max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15')),
                 'decrypt_key'           => ks_get_setting($ksPdo, 'decrypt_key'),
                 'public_api_note'       => ks_get_setting($ksPdo, 'public_api_note'),
+                'sepay_bank_code'       => ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'),
+                'sepay_account_number'  => ks_get_setting($ksPdo, 'sepay_account_number', ''),
+                'sepay_account_name'    => ks_get_setting($ksPdo, 'sepay_account_name', ''),
+                'sepay_api_key_set'     => $spKey !== '',
+                'sepay_api_key_mask'    => ks_mask_secret($spKey),
+                'sepay_memo_prefix'     => ks_get_setting($ksPdo, 'sepay_memo_prefix', 'NEXUS'),
+                'sepay_min_amount'      => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
+                'support_gmail'         => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
+                'sepay_webhook_url'     => ks_base_url() . '/sepay_webhook.php',
                 'base_url'              => ks_base_url(),
             ],
         ]);
@@ -306,6 +669,30 @@ switch ($action) {
         }
         if (isset($in['public_api_note'])) {
             ks_set_setting($ksPdo, 'public_api_note', mb_substr(trim((string)$in['public_api_note']), 0, 200));
+        }
+        if (isset($in['sepay_bank_code']) && trim((string)$in['sepay_bank_code']) !== '') {
+            ks_set_setting($ksPdo, 'sepay_bank_code', mb_substr(trim((string)$in['sepay_bank_code']), 0, 40));
+        }
+        if (isset($in['sepay_account_number'])) {
+            ks_set_setting($ksPdo, 'sepay_account_number', mb_substr(preg_replace('/\s+/', '', trim((string)$in['sepay_account_number'])) ?? '', 0, 40));
+        }
+        if (isset($in['sepay_account_name'])) {
+            ks_set_setting($ksPdo, 'sepay_account_name', mb_substr(strtoupper(trim((string)$in['sepay_account_name'])), 0, 80));
+        }
+        if (isset($in['sepay_api_key'])) {
+            $sk = trim((string)$in['sepay_api_key']);
+            if ($sk !== '' && !str_contains($sk, '••')) {
+                ks_set_setting($ksPdo, 'sepay_api_key', mb_substr($sk, 0, 160));
+            }
+        }
+        if (isset($in['sepay_memo_prefix'])) {
+            ks_set_setting($ksPdo, 'sepay_memo_prefix', substr(ks_clean_prefix((string)$in['sepay_memo_prefix'], 'NEXUS'), 0, 8));
+        }
+        if (isset($in['sepay_min_amount'])) {
+            ks_set_setting($ksPdo, 'sepay_min_amount', (string)max(1000, min(10000000, (int)$in['sepay_min_amount'])));
+        }
+        if (isset($in['support_gmail'])) {
+            ks_set_setting($ksPdo, 'support_gmail', mb_substr(trim((string)$in['support_gmail']), 0, 120));
         }
         if (!empty($in['new_admin_password'])) {
             $npw = (string)$in['new_admin_password'];
@@ -477,6 +864,137 @@ switch ($action) {
             ks_json_out(['ok' => false, 'error' => 'Không lưu được ảnh trên hosting.'], 500);
         }
         ks_json_out(['ok' => true, 'image_url' => 'media.php?f=' . $filename]);
+
+    case 'admin_save_package':
+        ks_require_admin($ksPdo);
+        $id = (int)($in['id'] ?? 0);
+        $name = mb_substr(trim((string)($in['name'] ?? '')), 0, 80);
+        if ($name === '') {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng nhập tên gói Key.'], 400);
+        }
+        $subtitle = mb_substr(trim((string)($in['subtitle'] ?? '')), 0, 120);
+        $durHours = max(0, (int)($in['duration_hours'] ?? 24));
+        $priceVnd = max(0, (int)($in['price_vnd'] ?? 0));
+        $prefix = ks_clean_prefix((string)($in['prefix'] ?? 'VIP'), 'VIP');
+        $badge = mb_substr(trim((string)($in['badge'] ?? '')), 0, 40);
+        $highlight = !empty($in['highlight']) ? 1 : 0;
+        $sortOrder = (int)($in['sort_order'] ?? 0);
+        $isActive = array_key_exists('is_active', $in) ? (!empty($in['is_active']) ? 1 : 0) : 1;
+        $now = time();
+
+        if ($id > 0) {
+            $chk = $ksPdo->prepare('SELECT id FROM key_packages WHERE id = :id LIMIT 1');
+            $chk->execute([':id' => $id]);
+            if ($chk->fetchColumn() === false) {
+                ks_json_out(['ok' => false, 'error' => 'Không tìm thấy gói Key.'], 404);
+            }
+            $ksPdo->prepare(
+                'UPDATE key_packages SET name = :n, subtitle = :sub, duration_hours = :dur, price_vnd = :pr,
+                 prefix = :pfx, badge = :bd, highlight = :hl, sort_order = :so, is_active = :act, updated_at = :ut
+                 WHERE id = :id'
+            )->execute([
+                ':n' => $name, ':sub' => $subtitle, ':dur' => $durHours, ':pr' => $priceVnd,
+                ':pfx' => $prefix, ':bd' => $badge, ':hl' => $highlight, ':so' => $sortOrder,
+                ':act' => $isActive, ':ut' => $now, ':id' => $id,
+            ]);
+        } else {
+            $ksPdo->prepare(
+                'INSERT INTO key_packages(name, subtitle, duration_hours, price_vnd, prefix, badge, highlight, sort_order, is_active, created_at, updated_at)
+                 VALUES(:n, :sub, :dur, :pr, :pfx, :bd, :hl, :so, :act, :ct, :ut)'
+            )->execute([
+                ':n' => $name, ':sub' => $subtitle, ':dur' => $durHours, ':pr' => $priceVnd,
+                ':pfx' => $prefix, ':bd' => $badge, ':hl' => $highlight, ':so' => $sortOrder,
+                ':act' => $isActive, ':ct' => $now, ':ut' => $now,
+            ]);
+            $id = (int)$ksPdo->lastInsertId();
+        }
+        $sel = $ksPdo->prepare('SELECT * FROM key_packages WHERE id = :id LIMIT 1');
+        $sel->execute([':id' => $id]);
+        ks_json_out(['ok' => true, 'package' => ks_format_package_row((array)$sel->fetch())]);
+
+    case 'admin_delete_package':
+        ks_require_admin($ksPdo);
+        $id = (int)($in['id'] ?? 0);
+        if ($id <= 0) ks_json_out(['ok' => false, 'error' => 'Thiếu ID gói Key.'], 400);
+        $del = $ksPdo->prepare('DELETE FROM key_packages WHERE id = :id');
+        $del->execute([':id' => $id]);
+        ks_json_out(['ok' => true, 'deleted' => $del->rowCount()]);
+
+    case 'admin_adjust_balance':
+        ks_require_admin($ksPdo);
+        $uid = (int)($in['user_id'] ?? 0);
+        $delta = (int)($in['delta'] ?? 0);
+        if ($uid <= 0 || $delta === 0) {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng chọn thành viên và nhập số tiền cộng/trừ khác 0.'], 400);
+        }
+        $ksPdo->exec('BEGIN IMMEDIATE');
+        try {
+            $st = $ksPdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+            $st->execute([':id' => $uid]);
+            $uRow = $st->fetch();
+            if ($uRow === false) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out(['ok' => false, 'error' => 'Không tìm thấy thành viên.'], 404);
+            }
+            $newBal = max(0, (int)$uRow['balance'] + $delta);
+            $ksPdo->prepare('UPDATE users SET balance = :b WHERE id = :id')->execute([':b' => $newBal, ':id' => $uid]);
+            $note = mb_substr(trim((string)($in['note'] ?? 'Admin điều chỉnh thủ công')), 0, 120);
+            if ($delta > 0) {
+                $oc = ks_generate_order_code($ksPdo, 'ADM');
+                $ksPdo->prepare(
+                    "INSERT INTO topup_orders(order_code, user_id, amount_expected, amount_paid, status, bank_gateway, note, created_at, paid_at)
+                     VALUES(:oc, :uid, :am, :am, 'paid', 'ADMIN', :nt, :t, :t)"
+                )->execute([':oc' => $oc, ':uid' => $uid, ':am' => $delta, ':nt' => $note, ':t' => time()]);
+            }
+            $ksPdo->exec('COMMIT');
+            $uRow['balance'] = $newBal;
+            ks_json_out(['ok' => true, 'user' => ks_format_user_public($uRow)]);
+        } catch (Throwable $e) {
+            if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
+            ks_json_out(['ok' => false, 'error' => 'Lỗi điều chỉnh số dư: ' . $e->getMessage()], 500);
+        }
+
+    case 'admin_approve_topup':
+        ks_require_admin($ksPdo);
+        $id = (int)($in['id'] ?? 0);
+        if ($id <= 0) ks_json_out(['ok' => false, 'error' => 'Thiếu ID đơn nạp.'], 400);
+        $ksPdo->exec('BEGIN IMMEDIATE');
+        try {
+            $st = $ksPdo->prepare('SELECT * FROM topup_orders WHERE id = :id LIMIT 1');
+            $st->execute([':id' => $id]);
+            $ord = $st->fetch();
+            if ($ord === false) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out(['ok' => false, 'error' => 'Không tìm thấy đơn nạp.'], 404);
+            }
+            if (($ord['status'] ?? '') === 'paid') {
+                $ksPdo->exec('COMMIT');
+                ks_json_out(['ok' => true, 'already_paid' => true]);
+            }
+            $amount = max(0, (int)($in['amount'] ?? $ord['amount_expected']));
+            $now = time();
+            $ksPdo->prepare('UPDATE users SET balance = balance + :am WHERE id = :uid')
+                ->execute([':am' => $amount, ':uid' => (int)$ord['user_id']]);
+            $ksPdo->prepare("UPDATE topup_orders SET status = 'paid', amount_paid = :ap, bank_gateway = 'MANUAL_ADMIN', paid_at = :t WHERE id = :id")
+                ->execute([':ap' => $amount, ':t' => $now, ':id' => $id]);
+            $ksPdo->exec('COMMIT');
+            ks_json_out(['ok' => true, 'amount_paid' => $amount]);
+        } catch (Throwable $e) {
+            if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
+            ks_json_out(['ok' => false, 'error' => 'Lỗi duyệt đơn nạp: ' . $e->getMessage()], 500);
+        }
+
+    case 'admin_toggle_user_ban':
+        ks_require_admin($ksPdo);
+        $uid = (int)($in['user_id'] ?? 0);
+        $banned = !empty($in['is_banned']) ? 1 : 0;
+        if ($uid <= 0) ks_json_out(['ok' => false, 'error' => 'Thiếu ID thành viên.'], 400);
+        $ksPdo->prepare('UPDATE users SET is_banned = :b WHERE id = :id')->execute([':b' => $banned, ':id' => $uid]);
+        $st = $ksPdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $st->execute([':id' => $uid]);
+        $row = $st->fetch();
+        if ($row === false) ks_json_out(['ok' => false, 'error' => 'Không tìm thấy thành viên.'], 404);
+        ks_json_out(['ok' => true, 'user' => ks_format_user_public($row)]);
 
     default:
         ks_json_out(['ok' => false, 'error' => 'Unknown API action'], 404);

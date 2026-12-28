@@ -22,6 +22,7 @@ required_files = [
     "getkey.php",
     "download.php",
     "media.php",
+    "sepay_webhook.php",
 ]
 contents = {}
 for fn in required_files:
@@ -69,35 +70,62 @@ secret_patterns = (
     (r"\b\d{8,12}:AA[A-Za-z0-9_-]{20,}\b", "Telegram Bot Token"),
     (r"\bsk-[A-Za-z0-9_-]{20,}\b", "AI API Key"),
     (r"L4M_TEST_TOKEN_2026", "Test Link4m Token"),
+    (r"SEPAY_TEST_SECRET_2026", "Test SePay API Key"),
 )
 for fn, txt in {**contents, "ios_dylib/NexusKeyAuth.mm": mm}.items():
     for pat, label in secret_patterns:
         if re.search(pat, txt):
             fail(f"Leaked {label} in {fn}")
 
-# 3. index.php — GetKey Free 24h + App Showcase + Noel decorations (NO HWID, NO public Dylib)
+# 3. index.php — Clean taskbar, GetKey Free 24h, VIP Store, Gmail Auth + Terms, SePay, App Showcase, Noel
 idx = contents["index.php"]
-for forbidden in ('id="hwidInput"', "download.php?file=dylib", "#download-dylib", "downloadDylibBtn"):
+for forbidden in (
+    'id="hwidInput"',
+    "api-server.php",
+    "toggleSnowBtn",
+    "Tuyết rơi",
+    "download.php?file=dylib",
+    "#download-dylib",
+    "downloadDylibBtn",
+):
     if forbidden in idx:
         fail(f"index.php must NOT contain {forbidden}")
 for marker in (
     'id="getKeyBtn"',
     'id="keyResultCard"',
+    'id="packagesGrid"',
+    'id="buy-key"',
+    'id="authModal"',
+    'id="loginForm"',
+    'id="registerForm"',
+    'id="regAcceptTerms"',
+    'id="termsModal"',
+    'id="topupModal"',
+    'id="accountModal"',
     'id="appsShowcaseGrid"',
     'id="appDetailModal"',
     'id="snowCanvas"',
+    'id="confettiCanvas"',
     "noel-garland",
-    "api-server.php",
     "Link4m",
+    "SePay",
+    "@gmail.com",
+    "Điều khoản sử dụng hợp pháp",
 ):
     if marker not in idx:
-        fail(f"index.php missing required GetKey/Showcase/Noel marker: {marker}")
+        fail(f"index.php missing required marker: {marker}")
 
-# 4. admin.php — Separate Admin Console (1 Key = 1 Device, App Manager, Admin-only Dylib)
+# 4. admin.php — Win11 Enterprise Sidebar Dashboard (no snow clutter)
 adm = contents["admin.php"]
-for forbidden in ('id="newKeyHwid"', 'id="newKeyMaxDev"'):
+for forbidden in (
+    'id="newKeyHwid"',
+    'id="newKeyMaxDev"',
+    "toggleSnowBtn",
+    "snowCanvas",
+    "noel-garland",
+):
     if forbidden in adm:
-        fail(f"admin.php must NOT contain {forbidden} (1 Key = 1 Device)")
+        fail(f"admin.php must NOT contain {forbidden}")
 for marker in (
     'id="loginPanel"',
     'id="adminApp"',
@@ -106,15 +134,29 @@ for marker in (
     'id="link4mTokenInput"',
     'id="link4mUrlInput"',
     'id="testLink4mBtn"',
+    'id="tabPackages"',
+    'id="packageForm"',
+    'id="packagesAdminList"',
+    'id="tabFinance"',
+    'id="usersTableBody"',
+    'id="topupsTableBody"',
+    'id="sepayLogsTableBody"',
     'id="tabApps"',
     'id="appForm"',
     'id="appsAdminList"',
     'id="appImageFile"',
     'id="tabDylib"',
     'id="adminDownloadDylibBtn"',
+    'id="sepayApiKey"',
+    'id="sepayBankCode"',
+    'id="webhookUrlText"',
+    "api-server.php",
     "admin_save_app",
     "admin_delete_app",
     "admin_upload_app_image",
+    "admin_save_package",
+    "admin_adjust_balance",
+    "admin_approve_topup",
     "admin_lock_key",
     "admin_reset_device",
     "admin_extend_key",
@@ -124,20 +166,20 @@ for marker in (
     if marker not in adm:
         fail(f"admin.php missing required Admin marker: {marker}")
 
-# 5. api-server.php — Public API docs + Admin-gated Dylib section + Noel decorations
+# 5. api-server.php — Strictly Admin-only (HTTP 403 gate), clean topbar
 apip = contents["api-server.php"]
-if 'id="loginPanel"' in apip or "require_admin" in apip:
-    fail("api-server.php must be completely public without any login gate")
+for forbidden in ("toggleSnowBtn", "snowCanvas", "noel-garland"):
+    if forbidden in apip:
+        fail(f"api-server.php must NOT contain {forbidden}")
 for marker in (
     "ks_check_admin($ksPdo)",
+    "http_response_code(403)",
     'id="apiTestForm"',
     'id="apiTestOutput"',
     'id="copyFullDocsBtn"',
     'id="apiTestSummary"',
     'id="liveServerClock"',
     'id="sampleJsonBox"',
-    'id="snowCanvas"',
-    "noel-garland",
     "api.php?action=verify",
     "verify.php",
     "api.php?action=check",
@@ -159,7 +201,7 @@ for marker in (
     "lua",
 ):
     if marker.lower() not in apip.lower():
-        fail(f"api-server.php missing required API doc/tester marker: {marker}")
+        fail(f"api-server.php missing required Admin API doc marker: {marker}")
 
 # 6. Windows 11 Light Fluent UI/UX quality checks across all 3 pages
 total_svgs = 0
@@ -177,7 +219,7 @@ for page in ("index.php", "admin.php", "api-server.php"):
             fail(f"{page} missing Win11 Fluent UI/UX marker: {css_marker}")
     total_svgs += len(re.findall(r"<svg\b", txt))
 
-if total_svgs < 15:
-    fail(f"Expected >= 15 crisp inline SVG icons across pages, found {total_svgs}")
+if total_svgs < 20:
+    fail(f"Expected >= 20 crisp inline SVG icons across pages, found {total_svgs}")
 
-print(f"ALL NEXUS KEY SERVER WIN11+NOEL UI, APP SHOWCASE, ADMIN-ONLY DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")
+print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

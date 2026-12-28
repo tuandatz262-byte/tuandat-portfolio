@@ -429,6 +429,9 @@ $indexPage = req("$baseRoot/index.php");
 assert_true(
     $indexPage['code'] === 200
     && !str_contains($indexPage['raw'], 'id="hwidInput"')
+    && !str_contains($indexPage['raw'], 'api-server.php')
+    && !str_contains($indexPage['raw'], 'toggleSnowBtn')
+    && !str_contains($indexPage['raw'], 'Tuyết rơi')
     && !str_contains($indexPage['raw'], 'download.php?file=dylib')
     && !str_contains($indexPage['raw'], 'downloadDylibBtn')
     && !str_contains($indexPage['raw'], '#download-dylib')
@@ -436,38 +439,39 @@ assert_true(
     && str_contains($indexPage['raw'], 'appDetailModal')
     && str_contains($indexPage['raw'], 'snowCanvas')
     && str_contains($indexPage['raw'], 'noel-garland')
+    && str_contains($indexPage['raw'], 'packagesGrid')
+    && str_contains($indexPage['raw'], 'authModal')
+    && str_contains($indexPage['raw'], 'termsModal')
+    && str_contains($indexPage['raw'], 'topupModal')
     && str_contains(strtolower($indexPage['raw']), '#0067c0'),
-    'Suite 5a0: index.php hides Dylib from public, shows App Showcase + Noel decorations + Win11 accent'
+    'Suite 5a0: index.php hides api-server/Dylib/snow-toggle, shows Store + Auth/Terms + SePay + App Showcase + Noel'
 );
 
 $apiServerPage = req("$baseRoot/api-server.php");
 assert_true(
-    $apiServerPage['code'] === 200
-    && str_contains($apiServerPage['raw'], 'api.php?action=verify')
-    && str_contains($apiServerPage['raw'], 'verify.php')
-    && str_contains($apiServerPage['raw'], 'apiTestForm')
-    && str_contains($apiServerPage['raw'], 'copyFullDocsBtn')
-    && str_contains($apiServerPage['raw'], 'apiTestSummary')
+    $apiServerPage['code'] === 403
+    && !str_contains($apiServerPage['raw'], 'api.php?action=verify')
+    && !str_contains($apiServerPage['raw'], 'apiTestForm')
     && !str_contains($apiServerPage['raw'], 'downloadDylibBtn')
-    && !str_contains($apiServerPage['raw'], 'downloadDylibSourceBtn')
-    && !str_contains($apiServerPage['raw'], 'download.php?file=dylib')
-    && str_contains($apiServerPage['raw'], 'device_mismatch')
-    && str_contains($apiServerPage['raw'], 'device_id')
-    && str_contains($apiServerPage['raw'], 'remaining_seconds')
-    && str_contains($apiServerPage['raw'], 'remaining_human')
-    && str_contains($apiServerPage['raw'], 'server_time')
-    && str_contains($apiServerPage['raw'], 'expires_vn')
-    && str_contains($apiServerPage['raw'], 'is_lifetime')
-    && str_contains($apiServerPage['raw'], 'step-grid'),
-    'Suite 5a: unauthenticated /api-server.php shows full API docs while hiding Dylib download'
+    && !str_contains($apiServerPage['raw'], 'download.php?file=dylib'),
+    'Suite 5a: unauthenticated /api-server.php returns 403 without leaking API docs or Dylib (got ' . $apiServerPage['code'] . ')'
 );
 
 $apiServerAdmin = req("$baseRoot/api-server.php", 'GET', null, $authHdr);
 assert_true(
     $apiServerAdmin['code'] === 200
+    && str_contains($apiServerAdmin['raw'], 'api.php?action=verify')
+    && str_contains($apiServerAdmin['raw'], 'verify.php')
+    && str_contains($apiServerAdmin['raw'], 'apiTestForm')
+    && str_contains($apiServerAdmin['raw'], 'copyFullDocsBtn')
+    && str_contains($apiServerAdmin['raw'], 'apiTestSummary')
     && str_contains($apiServerAdmin['raw'], 'downloadDylibBtn')
-    && str_contains($apiServerAdmin['raw'], 'download.php?file=dylib'),
-    'Suite 5a2: authenticated Admin /api-server.php reveals Dylib download section'
+    && str_contains($apiServerAdmin['raw'], 'download.php?file=dylib')
+    && !str_contains($apiServerAdmin['raw'], 'toggleSnowBtn')
+    && str_contains($apiServerAdmin['raw'], 'device_mismatch')
+    && str_contains($apiServerAdmin['raw'], 'remaining_seconds')
+    && str_contains($apiServerAdmin['raw'], 'expires_vn'),
+    'Suite 5a2: authenticated Admin /api-server.php reveals full API docs & Dylib download'
 );
 
 $chkLife = req("$api?action=check&key=VIP-LIFETIME-2026");
@@ -623,4 +627,162 @@ assert_true(str_contains($dashApps['raw'], 'Apex Patch v3.1'), 'Suite 6j: inacti
 $delApp = req("$api?action=admin_delete_app", 'POST', ['id' => $newAppId], $authHdr);
 assert_true($delApp['code'] === 200 && (int)($delApp['json']['deleted'] ?? 0) === 1, 'Suite 6k: admin_delete_app deletes app cleanly');
 
-echo "ALL 6 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+// =========================================================================
+// SUITE 7: Gmail Auth, Legal Terms, SePay Auto Top-up & VIP Key Purchase
+// =========================================================================
+$badEmail = req("$api?action=user_register", 'POST', [
+    'email'        => 'user@yahoo.com',
+    'password'     => 'pass1234',
+    'accept_terms' => true,
+]);
+assert_true($badEmail['code'] === 400, 'Suite 7a: non-Gmail address must be rejected (' . $badEmail['raw'] . ')');
+
+$noTerms = req("$api?action=user_register", 'POST', [
+    'email'        => 'buyer@gmail.com',
+    'password'     => 'pass1234',
+    'accept_terms' => false,
+]);
+assert_true($noTerms['code'] === 400, 'Suite 7b: registration without accepting legal terms must fail');
+
+$regOk = req("$api?action=user_register", 'POST', [
+    'display_name' => 'Khach Gmail',
+    'email'        => 'Buyer@Gmail.com',
+    'password'     => 'buyerPass123',
+    'accept_terms' => true,
+]);
+assert_true(
+    $regOk['code'] === 200
+    && ($regOk['json']['ok'] ?? false) === true
+    && !empty($regOk['json']['token'])
+    && ($regOk['json']['user']['email'] ?? '') === 'buyer@gmail.com'
+    && !isset($regOk['json']['user']['password_hash']),
+    'Suite 7c: valid Gmail registration returns token & normalized user without password_hash'
+);
+$userHdr = ['X-User-Token' => (string)$regOk['json']['token']];
+$buyerId = (int)$regOk['json']['user']['id'];
+
+$loginUser = req("$api?action=user_login", 'POST', [
+    'email'    => 'buyer@gmail.com',
+    'password' => 'buyerPass123',
+]);
+assert_true($loginUser['code'] === 200 && !empty($loginUser['json']['token']), 'Suite 7d: Gmail user login succeeds');
+
+// Configure SePay settings via Admin
+$saveSp = req("$api?action=admin_save_settings", 'POST', [
+    'sepay_bank_code'      => 'MBBank',
+    'sepay_account_number' => '0987654321',
+    'sepay_account_name'   => 'NGUYEN TEST',
+    'sepay_api_key'        => 'SEPAY_TEST_SECRET_2026',
+    'sepay_memo_prefix'    => 'NEXUS',
+    'sepay_min_amount'     => 10000,
+    'support_gmail'        => 'hotro@gmail.com',
+], $authHdr);
+assert_true($saveSp['code'] === 200, 'Suite 7e: admin saves SePay config');
+
+$pubPkgs = req("$api?action=packages");
+assert_true(
+    $pubPkgs['code'] === 200
+    && ($pubPkgs['json']['sepay_ready'] ?? false) === true
+    && count($pubPkgs['json']['packages'] ?? []) >= 4
+    && !str_contains($pubPkgs['raw'], 'SEPAY_TEST_SECRET_2026'),
+    'Suite 7f: public packages endpoint returns seeded VIP plans without leaking SePay API key'
+);
+$firstPkg = $pubPkgs['json']['packages'][0];
+$firstPkgId = (int)$firstPkg['id'];
+$firstPkgPrice = (int)$firstPkg['price_vnd'];
+
+$buyNoBal = req("$api?action=buy_key", 'POST', ['package_id' => $firstPkgId], $userHdr);
+assert_true(
+    $buyNoBal['code'] === 400 && ($buyNoBal['json']['code'] ?? '') === 'insufficient_balance',
+    'Suite 7g: buy_key with 0 balance returns insufficient_balance'
+);
+
+$topupRes = req("$api?action=create_topup", 'POST', ['amount' => 50000], $userHdr);
+assert_true(
+    $topupRes['code'] === 200
+    && !empty($topupRes['json']['order']['order_code'])
+    && str_contains((string)($topupRes['json']['bank']['qr_url'] ?? ''), 'qr.sepay.vn'),
+    'Suite 7h: create_topup generates order_code and SePay VietQR URL'
+);
+$orderCode = (string)$topupRes['json']['order']['order_code'];
+
+$whBad = req("$baseRoot/sepay_webhook.php", 'POST', [
+    'id'             => 9001,
+    'transferType'   => 'in',
+    'transferAmount' => 50000,
+    'content'        => 'CK ' . $orderCode,
+], ['Authorization' => 'Apikey WRONG_KEY']);
+assert_true($whBad['code'] === 401, 'Suite 7i: sepay_webhook rejects wrong Apikey with 401');
+
+$whPayload = [
+    'id'             => 9001,
+    'gateway'        => 'MBBank',
+    'accountNumber'  => '0987654321',
+    'transferType'   => 'in',
+    'transferAmount' => 50000,
+    'content'        => 'Chuyen tien ' . $orderCode . ' cam on',
+    'referenceCode'  => 'FT2026TEST',
+];
+$whOk = req("$baseRoot/sepay_webhook.php", 'POST', $whPayload, ['Authorization' => 'Apikey SEPAY_TEST_SECRET_2026']);
+assert_true(
+    $whOk['code'] === 200 && ($whOk['json']['credited'] ?? false) === true && ($whOk['json']['order_code'] ?? '') === $orderCode,
+    'Suite 7j: valid SePay webhook matches order and credits balance (' . $whOk['raw'] . ')'
+);
+
+// Duplicate replay must NOT double-credit
+$whDup = req("$baseRoot/sepay_webhook.php", 'POST', $whPayload, ['Authorization' => 'Apikey SEPAY_TEST_SECRET_2026']);
+assert_true(
+    $whDup['code'] === 200 && ($whDup['json']['duplicate'] ?? false) === true && ($whDup['json']['credited'] ?? true) === false,
+    'Suite 7k: duplicate SePay webhook replay is idempotent (no double credit)'
+);
+
+$chkTp = req("$api?action=check_topup&order_code=" . rawurlencode($orderCode), 'GET', null, $userHdr);
+assert_true(
+    $chkTp['code'] === 200
+    && ($chkTp['json']['order']['status'] ?? '') === 'paid'
+    && (int)($chkTp['json']['balance'] ?? 0) === 50000,
+    'Suite 7l: check_topup reports paid and balance is exactly 50000'
+);
+
+$buyOk = req("$api?action=buy_key", 'POST', ['package_id' => $firstPkgId], $userHdr);
+assert_true(
+    $buyOk['code'] === 200
+    && ($buyOk['json']['ok'] ?? false) === true
+    && (int)($buyOk['json']['balance'] ?? -1) === (50000 - $firstPkgPrice)
+    && !empty($buyOk['json']['key']['key_code']),
+    'Suite 7m: buy_key deducts balance atomically and mints VIP key (' . $buyOk['raw'] . ')'
+);
+$boughtKey = (string)$buyOk['json']['key']['key_code'];
+
+$verBought = req("$baseRoot/verify.php", 'POST', ['key' => $boughtKey, 'device_id' => 'BUYER_DEV_1']);
+assert_true(($verBought['json']['status'] ?? '') === 'valid', 'Suite 7n: purchased VIP key verifies valid on 1 device');
+
+// Admin package CRUD + adjust balance + manual approve top-up
+$newPkg = req("$api?action=admin_save_package", 'POST', [
+    'name'           => 'Test Flash Pack',
+    'duration_hours' => 12,
+    'price_vnd'      => 5000,
+    'is_active'      => true,
+], $authHdr);
+assert_true($newPkg['code'] === 200 && (int)($newPkg['json']['package']['id'] ?? 0) > 0, 'Suite 7o: admin_save_package creates package');
+$newPkgId = (int)$newPkg['json']['package']['id'];
+$delPkg = req("$api?action=admin_delete_package", 'POST', ['id' => $newPkgId], $authHdr);
+assert_true($delPkg['code'] === 200 && (int)($delPkg['json']['deleted'] ?? 0) === 1, 'Suite 7p: admin_delete_package removes package');
+
+$adjBal = req("$api?action=admin_adjust_balance", 'POST', ['user_id' => $buyerId, 'delta' => 15000], $authHdr);
+assert_true(
+    $adjBal['code'] === 200 && (int)($adjBal['json']['user']['balance'] ?? 0) === (50000 - $firstPkgPrice + 15000),
+    'Suite 7q: admin_adjust_balance updates user balance cleanly'
+);
+
+$tp2 = req("$api?action=create_topup", 'POST', ['amount' => 20000], $userHdr);
+$dash2 = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+$pendingOrd = null;
+foreach (($dash2['json']['topup_orders'] ?? []) as $o) {
+    if (($o['order_code'] ?? '') === ($tp2['json']['order']['order_code'] ?? '')) $pendingOrd = $o;
+}
+assert_true($pendingOrd !== null, 'Suite 7r: admin_dashboard exposes pending SePay order');
+$appRes = req("$api?action=admin_approve_topup", 'POST', ['id' => (int)$pendingOrd['id'], 'amount' => 20000], $authHdr);
+assert_true($appRes['code'] === 200 && (int)($appRes['json']['amount_paid'] ?? 0) === 20000, 'Suite 7s: admin_approve_topup approves pending order');
+
+echo "ALL 7 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
