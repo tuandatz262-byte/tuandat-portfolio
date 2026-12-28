@@ -70,6 +70,12 @@ switch ($action) {
         $res = ks_start_link4m_challenge($ksPdo, '', $fp, ks_client_ip());
         ks_json_out($res, $res['ok'] ? 200 : 400);
 
+    case 'apps':
+        ks_json_out([
+            'ok'   => true,
+            'apps' => ks_list_apps($ksPdo, true),
+        ]);
+
     // =========================================================================
     // ADMIN AUTHENTICATION
     // =========================================================================
@@ -124,6 +130,8 @@ switch ($action) {
             'ok'          => true,
             'stats'       => $stats,
             'keys'        => $keys,
+            'apps'        => ks_list_apps($ksPdo, false),
+            'dylib_meta'  => ks_read_dylib_meta(__DIR__),
             'verify_logs' => $logs,
             'settings'    => [
                 'site_name'             => ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER'),
@@ -324,6 +332,151 @@ switch ($action) {
         ks_require_admin($ksPdo);
         $ksPdo->exec('DELETE FROM verify_logs');
         ks_json_out(['ok' => true]);
+
+    case 'admin_save_app':
+        ks_require_admin($ksPdo);
+        $id = (int)($in['id'] ?? 0);
+        $name = mb_substr(trim((string)($in['name'] ?? '')), 0, 80);
+        if ($name === '') {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng nhập tên ứng dụng.'], 400);
+        }
+        $subtitle = mb_substr(trim((string)($in['subtitle'] ?? '')), 0, 100);
+        $description = mb_substr(trim((string)($in['description'] ?? '')), 0, 600);
+        $platform = mb_substr(trim((string)($in['platform'] ?? 'iOS · IPA')), 0, 40) ?: 'iOS · IPA';
+        $version = mb_substr(trim((string)($in['version'] ?? '1.0')), 0, 30) ?: '1.0';
+        $badge = mb_substr(trim((string)($in['badge'] ?? 'Dùng chung Key')), 0, 40) ?: 'Dùng chung Key';
+        $imageUrl = ks_validate_safe_url((string)($in['image_url'] ?? ''));
+        $downloadUrl = ks_validate_safe_url((string)($in['download_url'] ?? ''));
+        $getkeyUrl = ks_validate_safe_url((string)($in['getkey_url'] ?? ''));
+        $sortOrder = (int)($in['sort_order'] ?? 0);
+        $isActive = array_key_exists('is_active', $in) ? (!empty($in['is_active']) ? 1 : 0) : 1;
+        $now = time();
+
+        if ($id > 0) {
+            $chk = $ksPdo->prepare('SELECT id FROM apps WHERE id = :id LIMIT 1');
+            $chk->execute([':id' => $id]);
+            if ($chk->fetchColumn() === false) {
+                ks_json_out(['ok' => false, 'error' => 'Không tìm thấy ứng dụng.'], 404);
+            }
+            $upd = $ksPdo->prepare(
+                'UPDATE apps SET name = :n, subtitle = :sub, description = :dsc, platform = :pl, version = :ver,
+                 image_url = :img, download_url = :dl, getkey_url = :gk, badge = :bd, sort_order = :so,
+                 is_active = :act, updated_at = :ut WHERE id = :id'
+            );
+            $upd->execute([
+                ':n'   => $name,
+                ':sub' => $subtitle,
+                ':dsc' => $description,
+                ':pl'  => $platform,
+                ':ver' => $version,
+                ':img' => $imageUrl,
+                ':dl'  => $downloadUrl,
+                ':gk'  => $getkeyUrl,
+                ':bd'  => $badge,
+                ':so'  => $sortOrder,
+                ':act' => $isActive,
+                ':ut'  => $now,
+                ':id'  => $id,
+            ]);
+        } else {
+            $ins = $ksPdo->prepare(
+                'INSERT INTO apps(name, subtitle, description, platform, version, image_url, download_url, getkey_url, badge, sort_order, is_active, created_at, updated_at)
+                 VALUES(:n, :sub, :dsc, :pl, :ver, :img, :dl, :gk, :bd, :so, :act, :ct, :ut)'
+            );
+            $ins->execute([
+                ':n'   => $name,
+                ':sub' => $subtitle,
+                ':dsc' => $description,
+                ':pl'  => $platform,
+                ':ver' => $version,
+                ':img' => $imageUrl,
+                ':dl'  => $downloadUrl,
+                ':gk'  => $getkeyUrl,
+                ':bd'  => $badge,
+                ':so'  => $sortOrder,
+                ':act' => $isActive,
+                ':ct'  => $now,
+                ':ut'  => $now,
+            ]);
+            $id = (int)$ksPdo->lastInsertId();
+        }
+
+        $sel = $ksPdo->prepare('SELECT * FROM apps WHERE id = :id LIMIT 1');
+        $sel->execute([':id' => $id]);
+        ks_json_out(['ok' => true, 'app' => ks_format_app_row((array)$sel->fetch())]);
+
+    case 'admin_delete_app':
+        ks_require_admin($ksPdo);
+        $id = (int)($in['id'] ?? 0);
+        if ($id <= 0) ks_json_out(['ok' => false, 'error' => 'Thiếu ID ứng dụng.'], 400);
+
+        $sel = $ksPdo->prepare('SELECT image_url FROM apps WHERE id = :id LIMIT 1');
+        $sel->execute([':id' => $id]);
+        $oldImg = (string)($sel->fetchColumn() ?: '');
+
+        $del = $ksPdo->prepare('DELETE FROM apps WHERE id = :id');
+        $del->execute([':id' => $id]);
+        $deleted = $del->rowCount();
+
+        if ($deleted > 0 && preg_match('/^media\.php\?f=([a-f0-9]{24}\.(png|jpe?g|webp|gif))$/i', $oldImg, $mm)) {
+            $refChk = $ksPdo->prepare('SELECT COUNT(*) FROM apps WHERE image_url = :img');
+            $refChk->execute([':img' => $oldImg]);
+            if ((int)$refChk->fetchColumn() === 0) {
+                $oldPath = ks_uploads_dir() . '/' . $mm[1];
+                if (is_file($oldPath)) @unlink($oldPath);
+            }
+        }
+        ks_json_out(['ok' => true, 'deleted' => $deleted]);
+
+    case 'admin_upload_app_image':
+        ks_require_admin($ksPdo);
+        $maxBytes = 5 * 1024 * 1024;
+        $rawBytes = '';
+
+        if (!empty($_FILES['image']['tmp_name']) && is_uploaded_file($_FILES['image']['tmp_name'])) {
+            if ((int)($_FILES['image']['size'] ?? 0) > $maxBytes) {
+                ks_json_out(['ok' => false, 'error' => 'Ảnh vượt quá giới hạn 5MB.'], 400);
+            }
+            $rawBytes = (string)file_get_contents($_FILES['image']['tmp_name']);
+        } elseif (!empty($in['image_base64'])) {
+            $b64 = trim((string)$in['image_base64']);
+            if (preg_match('/^data:image\/[a-zA-Z0-9.+-]+;base64,(.+)$/s', $b64, $dm)) {
+                $b64 = $dm[1];
+            }
+            $decoded = base64_decode($b64, true);
+            if ($decoded === false) {
+                ks_json_out(['ok' => false, 'error' => 'Dữ liệu ảnh base64 không hợp lệ.'], 400);
+            }
+            $rawBytes = $decoded;
+        } else {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng chọn file ảnh để tải lên.'], 400);
+        }
+
+        if ($rawBytes === '' || strlen($rawBytes) > $maxBytes) {
+            ks_json_out(['ok' => false, 'error' => 'Dung lượng ảnh không hợp lệ (tối đa 5MB).'], 400);
+        }
+
+        $info = @getimagesizefromstring($rawBytes);
+        if (!is_array($info) || empty($info['mime'])) {
+            ks_json_out(['ok' => false, 'error' => 'File tải lên không phải là ảnh hợp lệ.'], 400);
+        }
+        $extMap = [
+            'image/png'  => 'png',
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            'image/gif'  => 'gif',
+        ];
+        $mime = strtolower((string)$info['mime']);
+        if (!isset($extMap[$mime])) {
+            ks_json_out(['ok' => false, 'error' => 'Chỉ hỗ trợ ảnh PNG, JPG, WEBP hoặc GIF.'], 400);
+        }
+
+        $filename = bin2hex(random_bytes(12)) . '.' . $extMap[$mime];
+        $dest = ks_uploads_dir() . '/' . $filename;
+        if (file_put_contents($dest, $rawBytes) === false) {
+            ks_json_out(['ok' => false, 'error' => 'Không lưu được ảnh trên hosting.'], 500);
+        }
+        ks_json_out(['ok' => true, 'image_url' => 'media.php?f=' . $filename]);
 
     default:
         ks_json_out(['ok' => false, 'error' => 'Unknown API action'], 404);

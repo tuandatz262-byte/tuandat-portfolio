@@ -203,6 +203,35 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       background: var(--success-bg); border: 1px solid rgba(15, 123, 15, 0.24);
     }
 
+    #snowCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+    .container, .login-wrap { position: relative; z-index: 20; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.42; transform: scale(0.84); }
+    }
+    .noel-garland {
+      position: relative; height: 10px; width: 100%; overflow: hidden;
+      display: flex; align-items: flex-start; justify-content: space-around;
+      background: linear-gradient(180deg, rgba(15,23,42,0.03), transparent);
+      border-top: 1px solid rgba(15,23,42,0.05); pointer-events: none;
+    }
+    .bulb { width: 6px; height: 8px; border-radius: 50% 50% 55% 55%; margin-top: 1px; animation: twinkle 2.6s ease-in-out infinite; }
+    .bulb.r { background: #ef4444; box-shadow: 0 0 7px rgba(239,68,68,0.65); }
+    .bulb.g { background: #22c55e; box-shadow: 0 0 7px rgba(34,197,94,0.65); animation-delay: 0.55s; }
+    .bulb.y { background: #f59e0b; box-shadow: 0 0 7px rgba(245,158,11,0.65); animation-delay: 1.1s; }
+    .bulb.b { background: #38bdf8; box-shadow: 0 0 7px rgba(56,189,248,0.65); animation-delay: 1.65s; }
+    .app-admin-thumb {
+      width: 96px; height: 60px; border-radius: 9px; object-fit: cover;
+      border: 1px solid var(--border); background: #e0f2fe; display: block; flex-shrink: 0;
+    }
+    .app-admin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (max-width: 820px) { .app-admin-grid { grid-template-columns: 1fr; } }
+    .app-admin-card {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.75); border: 1px solid var(--border);
+    }
+
     #toast {
       position: fixed; bottom: 22px; right: 22px; z-index: 90;
       padding: 12px 18px; border-radius: 12px;
@@ -215,6 +244,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   </style>
 </head>
 <body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -225,15 +255,22 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         </div>
         <div>
           <div style="font-size:0.96rem;">ADMIN CONSOLE · <?= $e($siteName) ?></div>
-          <div style="font-size:0.74rem; color:var(--fg-muted); font-weight:500;">Quản trị License Key (1 Key = 1 Thiết bị) &amp; Link4m</div>
+          <div style="font-size:0.74rem; color:var(--fg-muted); font-weight:500;">Quản trị License Key, Kho App &amp; Dylib iOS (Admin Only)</div>
         </div>
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" id="toggleSnowBtn" class="btn btn-xs" aria-pressed="true">Tuyết rơi</button>
         <a href="index.php" class="btn btn-xs">Trang GetKey</a>
         <a href="api-server.php" class="btn btn-subtle btn-xs">API Key Server</a>
         <button type="button" id="logoutBtn" class="btn-danger btn-xs hidden">Đăng xuất</button>
       </div>
+    </div>
+    <div class="noel-garland" aria-hidden="true">
+      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
     </div>
   </header>
 
@@ -263,6 +300,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
     <div class="nav-tabs" role="tablist">
       <button type="button" class="nav-tab active" data-tab="keys">Quản Lý Key</button>
+      <button type="button" class="nav-tab" data-tab="apps">Quản Lý App</button>
+      <button type="button" class="nav-tab" data-tab="dylib">Dylib Key iOS (Chỉ Admin)</button>
       <button type="button" class="nav-tab" data-tab="settings">Cấu Hình Link4m &amp; Hệ Thống</button>
       <button type="button" class="nav-tab" data-tab="logs">Nhật Ký Verify API</button>
     </div>
@@ -375,6 +414,121 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <tr><td colspan="7" style="color:var(--fg-muted);">Đang tải danh sách Key...</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: App Showcase Manager -->
+    <section id="tabApps" class="hidden">
+      <form class="card" id="appForm">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <div style="font-weight:700; font-size:1.02rem;" id="appFormTitle">Thêm Ứng Dụng Mới (Dùng Chung Key)</div>
+          <button type="button" class="btn-xs hidden" id="cancelEditAppBtn">Huỷ sửa</button>
+        </div>
+        <div class="infobar">
+          <span>Tất cả ứng dụng thêm tại đây sẽ hiển thị dạng khung ảnh trên trang chủ. Khách bấm vào ảnh sẽ thấy ảnh minh hoạ, nút <strong>Tải xuống</strong> và nút <strong>Get Key</strong> (dùng chung Key toàn hệ thống).</span>
+        </div>
+        <input type="hidden" id="appEditId" value="0">
+
+        <div class="form-grid">
+          <div>
+            <label for="appName">Tên ứng dụng *</label>
+            <input type="text" id="appName" placeholder="VD: Nexus Patch iOS" required>
+          </div>
+          <div>
+            <label for="appSubtitle">Dòng mô tả ngắn</label>
+            <input type="text" id="appSubtitle" placeholder="VD: Bản Noel siêu mượt">
+          </div>
+          <div>
+            <label for="appPlatform">Nền tảng</label>
+            <input type="text" id="appPlatform" value="iOS · IPA" placeholder="iOS · IPA / Android · APK">
+          </div>
+          <div>
+            <label for="appVersion">Phiên bản</label>
+            <input type="text" id="appVersion" class="mono" value="1.0" placeholder="VD: 2.0">
+          </div>
+          <div>
+            <label for="appBadge">Nhãn góc ảnh</label>
+            <input type="text" id="appBadge" value="Dùng chung Key" placeholder="VD: Dùng chung Key">
+          </div>
+          <div>
+            <label for="appSortOrder">Thứ tự hiển thị</label>
+            <input type="number" id="appSortOrder" value="0">
+          </div>
+          <div>
+            <label for="appActive">Trạng thái hiển thị</label>
+            <select id="appActive">
+              <option value="1">Hiển thị công khai</option>
+              <option value="0">Đang ẩn</option>
+            </select>
+          </div>
+          <div>
+            <label for="appImageFile">Tải ảnh minh hoạ từ máy (tối đa 5MB)</label>
+            <input type="file" id="appImageFile" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:6px 9px;">
+          </div>
+          <div class="col-2">
+            <label for="appImageUrl">Link ảnh minh hoạ (tự điền khi tải ảnh lên)</label>
+            <input type="text" id="appImageUrl" class="mono" placeholder="https://... hoặc media.php?f=...">
+          </div>
+          <div class="col-2" style="display:flex; align-items:center; gap:12px;">
+            <img id="appImagePreview" src="" alt="Xem trước ảnh app" class="app-admin-thumb hidden">
+            <span id="appUploadStatus" style="font-size:0.8rem; color:var(--fg-muted);">Chọn file ảnh PNG/JPG/WEBP hoặc dán link ảnh trực tiếp.</span>
+          </div>
+          <div class="col-2">
+            <label for="appDownloadUrl">Link Tải Xuống (IPA / APK / Drive / Mediafire...)</label>
+            <input type="text" id="appDownloadUrl" class="mono" placeholder="https://...">
+          </div>
+          <div class="col-2">
+            <label for="appGetKeyUrl">Link Get Key riêng (bỏ trống = dùng trang GetKey Free 24h của web)</label>
+            <input type="text" id="appGetKeyUrl" class="mono" placeholder="Để trống nếu dùng chung trang GetKey chính">
+          </div>
+          <div class="col-2" style="grid-column: 1 / -1;">
+            <label for="appDesc">Mô tả chi tiết hiển thị khi bấm vào khung ảnh</label>
+            <textarea id="appDesc" placeholder="Nhập thông tin hướng dẫn cài đặt, tính năng nổi bật..."></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+          <button type="submit" class="btn-primary" id="saveAppBtn">+ Lưu Ứng Dụng</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <div class="toolbar">
+          <strong>Danh Sách Ứng Dụng Hiện Có</strong>
+          <button type="button" class="btn-xs" id="refreshAppsBtn">Tải lại</button>
+        </div>
+        <div id="appsAdminList" class="app-admin-grid">
+          <div style="color:var(--fg-muted); font-size:0.85rem;">Đang tải danh sách ứng dụng...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Admin-Only iOS Key Dylib Download -->
+    <section id="tabDylib" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <strong style="font-size:1.05rem;">Tải NexusKeyAuth.dylib (Chỉ Admin nhìn thấy)</strong>
+          <span class="tag tag-locked">Đã ẩn khỏi khách thường</span>
+        </div>
+        <div class="infobar">
+          <span>Nút tải Dylib đã được <strong>ẩn hoàn toàn</strong> khỏi trang chủ và trang API công khai. Endpoint <code>download.php</code> cũng yêu cầu phiên đăng nhập Admin hợp lệ (khách gọi vào sẽ bị chặn HTTP 401).</span>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:16px;">
+          <div class="kpi"><div class="kpi-l">Dung lượng</div><div class="kpi-v" style="font-size:1.1rem;" id="dylibSizeVal">--</div></div>
+          <div class="kpi"><div class="kpi-l">Kiến trúc</div><div class="kpi-v" style="font-size:1.1rem;">arm64 · iOS 13+</div></div>
+          <div class="kpi"><div class="kpi-l">Build lúc (VN)</div><div class="kpi-v" style="font-size:0.95rem;" id="dylibBuiltVal">--</div></div>
+        </div>
+
+        <div style="font-size:0.78rem; color:var(--fg-muted); font-family:var(--font-mono); margin-bottom:14px; word-break:break-all;">
+          SHA-256: <span id="dylibShaVal">--</span>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="adminDownloadDylibBtn">Tải NexusKeyAuth.dylib (.dylib)</button>
+          <button type="button" class="btn-subtle" id="adminDownloadSourceBtn">Tải Mã Nguồn Dylib (.zip)</button>
+          <a href="api-server.php#download-dylib" class="btn">Xem mục Dylib trên trang API →</a>
         </div>
       </div>
     </section>
@@ -644,8 +798,15 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('kpiVerifies').textContent = s.total_verifies ?? 0;
 
         allKeys = d.keys || [];
+        allApps = d.apps || [];
         renderKeys();
+        renderAppsAdmin();
         renderLogs(d.verify_logs || []);
+
+        const dm = d.dylib_meta || null;
+        $('dylibSizeVal').textContent = dm && dm.size_bytes ? (dm.size_bytes / 1024).toFixed(1) + ' KB' : 'Chưa build';
+        $('dylibBuiltVal').textContent = dm && dm.built_at_vn ? dm.built_at_vn : '—';
+        $('dylibShaVal').textContent = dm && dm.sha256 ? dm.sha256 : '—';
 
         const cfg = d.settings || {};
         $('link4mTokenInput').value = '';
@@ -667,6 +828,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           tab.classList.add('active');
           const id = tab.dataset.tab;
           $('tabKeys').classList.toggle('hidden', id !== 'keys');
+          $('tabApps').classList.toggle('hidden', id !== 'apps');
+          $('tabDylib').classList.toggle('hidden', id !== 'dylib');
           $('tabSettings').classList.toggle('hidden', id !== 'settings');
           $('tabLogs').classList.toggle('hidden', id !== 'logs');
         });
@@ -843,6 +1006,232 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         } catch (err) {
           out.innerHTML = `<strong style="color:var(--danger);">Lỗi Link4m:</strong> ${esc(err.message)}`;
         }
+      });
+
+      // =====================================================================
+      // App Showcase Manager (CRUD + Image Upload)
+      // =====================================================================
+      function updateAppPreview(url) {
+        const img = $('appImagePreview');
+        if (url) {
+          img.src = url;
+          img.classList.remove('hidden');
+        } else {
+          img.classList.add('hidden');
+        }
+      }
+
+      function resetAppForm() {
+        $('appEditId').value = '0';
+        $('appFormTitle').textContent = 'Thêm Ứng Dụng Mới (Dùng Chung Key)';
+        $('saveAppBtn').textContent = '+ Lưu Ứng Dụng';
+        $('cancelEditAppBtn').classList.add('hidden');
+        $('appName').value = '';
+        $('appSubtitle').value = '';
+        $('appPlatform').value = 'iOS · IPA';
+        $('appVersion').value = '1.0';
+        $('appBadge').value = 'Dùng chung Key';
+        $('appSortOrder').value = '0';
+        $('appActive').value = '1';
+        $('appImageUrl').value = '';
+        $('appDownloadUrl').value = '';
+        $('appGetKeyUrl').value = '';
+        $('appDesc').value = '';
+        $('appImageFile').value = '';
+        $('appUploadStatus').textContent = 'Chọn file ảnh PNG/JPG/WEBP hoặc dán link ảnh trực tiếp.';
+        updateAppPreview('');
+      }
+
+      function renderAppsAdmin() {
+        const wrap = $('appsAdminList');
+        if (!allApps.length) {
+          wrap.innerHTML = '<div style="color:var(--fg-muted); font-size:0.85rem;">Chưa có ứng dụng nào. Thêm ở form phía trên!</div>';
+          return;
+        }
+        wrap.innerHTML = allApps.map((a) => {
+          const thumbHtml = a.image_url
+            ? `<img src="${esc(a.image_url)}" alt="${esc(a.name)}" class="app-admin-thumb">`
+            : `<div class="app-admin-thumb" style="display:grid; place-items:center; font-size:0.7rem; font-weight:700; color:var(--accent); text-align:center; padding:4px;">${esc(a.platform)}</div>`;
+          const stTag = a.is_active ? '<span class="tag tag-active">Đang hiện</span>' : '<span class="tag tag-locked">Đang ẩn</span>';
+          const dlTag = a.download_url ? '<span class="tag tag-pending">Có link tải</span>' : '<span class="tag tag-expired">Chưa có link tải</span>';
+          return `<div class="app-admin-card">
+            ${thumbHtml}
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <strong style="font-size:0.94rem;">${esc(a.name)}</strong>
+                ${stTag} ${dlTag}
+              </div>
+              <div style="font-size:0.77rem; color:var(--fg-muted); margin:3px 0 7px;">${esc(a.platform)} · v${esc(a.version)} · Thứ tự: ${Number(a.sort_order)}</div>
+              <div class="act-group">
+                <button type="button" class="btn-xs btn-subtle" data-app-act="edit" data-id="${a.id}">Sửa</button>
+                <button type="button" class="btn-xs ${a.is_active ? 'btn-amber' : 'btn-success'}" data-app-act="toggle" data-id="${a.id}">${a.is_active ? 'Ẩn' : 'Hiện'}</button>
+                <button type="button" class="btn-xs btn-danger" data-app-act="del" data-id="${a.id}">Xoá</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      $('appImageUrl').addEventListener('input', () => updateAppPreview($('appImageUrl').value.trim()));
+      $('cancelEditAppBtn').addEventListener('click', resetAppForm);
+      $('refreshAppsBtn').addEventListener('click', () => loadDashboard().then(() => toast('Đã tải lại danh sách App!')));
+
+      $('appImageFile').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const st = $('appUploadStatus');
+        st.textContent = 'Đang tải ảnh lên...';
+        try {
+          const fd = new FormData();
+          fd.append('image', file);
+          const headers = {};
+          if (token) headers['Authorization'] = 'Bearer ' + token;
+          const res = await fetch('api.php?action=admin_upload_app_image', {
+            method: 'POST', headers, body: fd, credentials: 'same-origin'
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Tải ảnh thất bại');
+          $('appImageUrl').value = data.image_url;
+          updateAppPreview(data.image_url);
+          st.textContent = 'Đã tải ảnh lên thành công!';
+          toast('Đã tải ảnh minh hoạ!');
+        } catch (err) {
+          st.textContent = 'Lỗi: ' + err.message;
+          toast(err.message, true);
+        }
+      });
+
+      $('appForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('saveAppBtn').disabled = true;
+        try {
+          const id = Number($('appEditId').value || 0);
+          await api('admin_save_app', {
+            id,
+            name: $('appName').value.trim(),
+            subtitle: $('appSubtitle').value.trim(),
+            platform: $('appPlatform').value.trim(),
+            version: $('appVersion').value.trim(),
+            badge: $('appBadge').value.trim(),
+            sort_order: Number($('appSortOrder').value || 0),
+            is_active: $('appActive').value === '1',
+            image_url: $('appImageUrl').value.trim(),
+            download_url: $('appDownloadUrl').value.trim(),
+            getkey_url: $('appGetKeyUrl').value.trim(),
+            description: $('appDesc').value.trim(),
+          });
+          toast(id > 0 ? 'Đã cập nhật ứng dụng!' : 'Đã thêm ứng dụng mới!');
+          resetAppForm();
+          await loadDashboard();
+        } catch (err) {
+          toast(err.message, true);
+        } finally {
+          $('saveAppBtn').disabled = false;
+        }
+      });
+
+      $('appsAdminList').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-app-act]');
+        if (!btn) return;
+        const act = btn.dataset.appAct;
+        const id = Number(btn.dataset.id || 0);
+        const app = allApps.find((a) => Number(a.id) === id);
+        if (!app) return;
+        try {
+          if (act === 'edit') {
+            $('appEditId').value = String(app.id);
+            $('appFormTitle').textContent = 'Đang sửa: ' + app.name;
+            $('saveAppBtn').textContent = 'Lưu Thay Đổi';
+            $('cancelEditAppBtn').classList.remove('hidden');
+            $('appName').value = app.name;
+            $('appSubtitle').value = app.subtitle || '';
+            $('appPlatform').value = app.platform || 'iOS · IPA';
+            $('appVersion').value = app.version || '1.0';
+            $('appBadge').value = app.badge || 'Dùng chung Key';
+            $('appSortOrder').value = String(app.sort_order ?? 0);
+            $('appActive').value = app.is_active ? '1' : '0';
+            $('appImageUrl').value = app.image_url || '';
+            $('appDownloadUrl').value = app.download_url || '';
+            $('appGetKeyUrl').value = app.getkey_url || '';
+            $('appDesc').value = app.description || '';
+            updateAppPreview(app.image_url || '');
+            $('appForm').scrollIntoView({ behavior: 'smooth' });
+          } else if (act === 'toggle') {
+            await api('admin_save_app', { ...app, is_active: !app.is_active });
+            toast(app.is_active ? 'Đã ẩn ứng dụng!' : 'Đã hiện ứng dụng!');
+            await loadDashboard();
+          } else if (act === 'del') {
+            if (!confirm(`Xoá ứng dụng "${app.name}"?`)) return;
+            await api('admin_delete_app', { id });
+            toast('Đã xoá ứng dụng!');
+            await loadDashboard();
+          }
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+
+      // Authenticated Admin-Only Dylib Blob Download
+      async function downloadAdminFile(key, fallbackName) {
+        try {
+          const headers = {};
+          if (token) headers['Authorization'] = 'Bearer ' + token;
+          const res = await fetch('download.php?file=' + encodeURIComponent(key), {
+            headers, credentials: 'same-origin'
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ error: 'HTTP ' + res.status }));
+            throw new Error(err.error || 'Không tải được file');
+          }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = fallbackName;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          toast('Đang tải xuống ' + fallbackName);
+        } catch (err) {
+          toast(err.message, true);
+        }
+      }
+      $('adminDownloadDylibBtn').addEventListener('click', () => downloadAdminFile('dylib', 'NexusKeyAuth.dylib'));
+      $('adminDownloadSourceBtn').addEventListener('click', () => downloadAdminFile('source', 'NexusKeyAuth_Source.zip'));
+
+      // Subtle Noel snowfall canvas
+      const snowCanvas = $('snowCanvas');
+      const sctx = snowCanvas.getContext('2d');
+      let snowOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let flakes = [], rafId = null;
+      function resizeSnow() {
+        snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight;
+        const count = Math.min(50, Math.max(20, Math.floor(window.innerWidth / 28)));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height,
+          r: 1.2 + Math.random() * 2.2, vy: 0.35 + Math.random() * 0.9,
+          vx: (Math.random() - 0.5) * 0.35, w: Math.random() * Math.PI * 2, a: 0.38 + Math.random() * 0.42
+        }));
+      }
+      function drawSnow() {
+        sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        if (!snowOn) { rafId = null; return; }
+        for (const f of flakes) {
+          f.w += 0.013; f.x += f.vx + Math.sin(f.w) * 0.25; f.y += f.vy;
+          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width + 6) f.x = -6;
+          if (f.x < -6) f.x = snowCanvas.width + 6;
+          sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          sctx.fillStyle = `rgba(255,255,255,${f.a})`; sctx.fill();
+        }
+        rafId = requestAnimationFrame(drawSnow);
+      }
+      resizeSnow(); window.addEventListener('resize', resizeSnow);
+      if (snowOn) drawSnow();
+      const sBtn = $('toggleSnowBtn');
+      sBtn.setAttribute('aria-pressed', String(snowOn));
+      sBtn.addEventListener('click', () => {
+        snowOn = !snowOn; sBtn.setAttribute('aria-pressed', String(snowOn));
+        if (snowOn && !rafId) drawSnow();
+        else if (!snowOn) sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
       });
 
       (async () => {

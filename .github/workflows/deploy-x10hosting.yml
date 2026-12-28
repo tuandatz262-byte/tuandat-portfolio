@@ -82,7 +82,7 @@ jobs:
 
       - name: Run PHP Syntax Checks, 5 Backend TDD Suites & UI Security Contract
         run: |
-          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php; do
+          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php media.php; do
             php -l "$f"
           done
           php tests/test_key_server_api.php
@@ -247,6 +247,7 @@ jobs:
               "verify.php",
               "getkey.php",
               "download.php",
+              "media.php",
               "core.php",
               "data/env.php",
               "downloads/NexusKeyAuth.dylib",

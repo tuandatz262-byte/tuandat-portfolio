@@ -423,14 +423,21 @@ $purge = req("$api?action=admin_purge_expired", 'POST', [], $authHdr);
 assert_true($purge['code'] === 200 && (int)($purge['json']['deleted'] ?? 0) >= 1, 'Suite 4p: admin_purge_expired deletes expired keys (' . $purge['raw'] . ')');
 
 // =========================================================================
-// SUITE 5: Public API Server, Win11 Pages, download.php Whitelist & Aliases
+// SUITE 5: Public API Server, Win11 + Noel Pages, Admin-Only Dylib & Aliases
 // =========================================================================
 $indexPage = req("$baseRoot/index.php");
 assert_true(
     $indexPage['code'] === 200
     && !str_contains($indexPage['raw'], 'id="hwidInput"')
+    && !str_contains($indexPage['raw'], 'download.php?file=dylib')
+    && !str_contains($indexPage['raw'], 'downloadDylibBtn')
+    && !str_contains($indexPage['raw'], '#download-dylib')
+    && str_contains($indexPage['raw'], 'appsShowcaseGrid')
+    && str_contains($indexPage['raw'], 'appDetailModal')
+    && str_contains($indexPage['raw'], 'snowCanvas')
+    && str_contains($indexPage['raw'], 'noel-garland')
     && str_contains(strtolower($indexPage['raw']), '#0067c0'),
-    'Suite 5a0: index.php removes hwidInput and uses Win11 Light Fluent accent #0067c0'
+    'Suite 5a0: index.php hides Dylib from public, shows App Showcase + Noel decorations + Win11 accent'
 );
 
 $apiServerPage = req("$baseRoot/api-server.php");
@@ -441,9 +448,9 @@ assert_true(
     && str_contains($apiServerPage['raw'], 'apiTestForm')
     && str_contains($apiServerPage['raw'], 'copyFullDocsBtn')
     && str_contains($apiServerPage['raw'], 'apiTestSummary')
-    && str_contains($apiServerPage['raw'], 'downloadDylibBtn')
-    && str_contains($apiServerPage['raw'], 'downloadDylibSourceBtn')
-    && str_contains($apiServerPage['raw'], 'download.php?file=dylib')
+    && !str_contains($apiServerPage['raw'], 'downloadDylibBtn')
+    && !str_contains($apiServerPage['raw'], 'downloadDylibSourceBtn')
+    && !str_contains($apiServerPage['raw'], 'download.php?file=dylib')
     && str_contains($apiServerPage['raw'], 'device_mismatch')
     && str_contains($apiServerPage['raw'], 'device_id')
     && str_contains($apiServerPage['raw'], 'remaining_seconds')
@@ -452,7 +459,15 @@ assert_true(
     && str_contains($apiServerPage['raw'], 'expires_vn')
     && str_contains($apiServerPage['raw'], 'is_lifetime')
     && str_contains($apiServerPage['raw'], 'step-grid'),
-    'Suite 5a: public /api-server.php loads without auth with full guide, Win11 UI & Dylib download'
+    'Suite 5a: unauthenticated /api-server.php shows full API docs while hiding Dylib download'
+);
+
+$apiServerAdmin = req("$baseRoot/api-server.php", 'GET', null, $authHdr);
+assert_true(
+    $apiServerAdmin['code'] === 200
+    && str_contains($apiServerAdmin['raw'], 'downloadDylibBtn')
+    && str_contains($apiServerAdmin['raw'], 'download.php?file=dylib'),
+    'Suite 5a2: authenticated Admin /api-server.php reveals Dylib download section'
 );
 
 $chkLife = req("$api?action=check&key=VIP-LIFETIME-2026");
@@ -482,15 +497,17 @@ assert_true(
     'Suite 5b3: check with matching bound device_id reports device_allowed=true (' . $chkAllowedSame['raw'] . ')'
 );
 
-// download.php whitelist blocks traversal and invalid values
-$dlTrav = req("$baseRoot/download.php?file=../core.php");
-assert_true($dlTrav['code'] === 404, 'Suite 5b4: download.php blocks path traversal (got ' . $dlTrav['code'] . ')');
-$dlBad = req("$baseRoot/download.php?file=unknown");
-assert_true($dlBad['code'] === 404, 'Suite 5b5: download.php rejects unknown file key (got ' . $dlBad['code'] . ')');
+// download.php is strictly Admin-only + whitelist protected
+$dlUnauth = req("$baseRoot/download.php?file=dylib");
+assert_true($dlUnauth['code'] === 401, 'Suite 5b3b: unauthenticated download.php?file=dylib must return 401 (got ' . $dlUnauth['code'] . ')');
+$dlTrav = req("$baseRoot/download.php?file=../core.php", 'GET', null, $authHdr);
+assert_true($dlTrav['code'] === 404, 'Suite 5b4: admin download.php blocks path traversal (got ' . $dlTrav['code'] . ')');
+$dlBad = req("$baseRoot/download.php?file=unknown", 'GET', null, $authHdr);
+assert_true($dlBad['code'] === 404, 'Suite 5b5: admin download.php rejects unknown file key (got ' . $dlBad['code'] . ')');
 $dylibPath = $docRoot . '/downloads/NexusKeyAuth.dylib';
 if (is_file($dylibPath) && filesize($dylibPath) > 0) {
-    $dlOk = req("$baseRoot/download.php?file=dylib");
-    assert_true($dlOk['code'] === 200 && strlen($dlOk['raw']) > 4096, 'Suite 5b6: download.php serves compiled NexusKeyAuth.dylib');
+    $dlOk = req("$baseRoot/download.php?file=dylib", 'GET', null, $authHdr);
+    assert_true($dlOk['code'] === 200 && strlen($dlOk['raw']) > 4096, 'Suite 5b6: admin download.php serves compiled NexusKeyAuth.dylib');
 }
 
 $verifyAlias = req("$baseRoot/verify.php", 'POST', ['key' => 'VIP-LIFETIME-2026', 'device_id' => 'DEV_C']);
@@ -519,4 +536,91 @@ assert_true(
     'Suite 5f: admin_dashboard returns accurate KPI stats and verify logs'
 );
 
-echo "ALL 5 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+// =========================================================================
+// SUITE 6: Admin App Showcase CRUD, Image Upload & Shared-Key Visibility
+// =========================================================================
+$pubApps = req("$api?action=apps");
+assert_true(
+    $pubApps['code'] === 200
+    && ($pubApps['json']['ok'] ?? false) === true
+    && is_array($pubApps['json']['apps'] ?? null)
+    && count($pubApps['json']['apps']) >= 1,
+    'Suite 6a: public apps endpoint returns seeded apps (' . $pubApps['raw'] . ')'
+);
+
+$unauthSaveApp = req("$api?action=admin_save_app", 'POST', ['name' => 'Hack App']);
+assert_true($unauthSaveApp['code'] === 401, 'Suite 6b: admin_save_app without auth must return 401');
+
+// 1x1 transparent PNG
+$tinyPngB64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+$uploadRes = req("$api?action=admin_upload_app_image", 'POST', ['image_base64' => $tinyPngB64], $authHdr);
+assert_true(
+    $uploadRes['code'] === 200
+    && ($uploadRes['json']['ok'] ?? false) === true
+    && str_starts_with((string)($uploadRes['json']['image_url'] ?? ''), 'media.php?f='),
+    'Suite 6c: admin_upload_app_image saves PNG and returns media.php URL (' . $uploadRes['raw'] . ')'
+);
+$uploadedImgUrl = (string)$uploadRes['json']['image_url'];
+
+$servedImg = req("$baseRoot/$uploadedImgUrl");
+assert_true(
+    $servedImg['code'] === 200 && str_starts_with($servedImg['raw'], "\x89PNG"),
+    'Suite 6d: media.php serves uploaded PNG bytes'
+);
+$mediaTrav = req("$baseRoot/media.php?f=../keys.sqlite");
+assert_true($mediaTrav['code'] === 404, 'Suite 6d2: media.php blocks path traversal (got ' . $mediaTrav['code'] . ')');
+
+$createdApp = req("$api?action=admin_save_app", 'POST', [
+    'name'         => 'Apex Patch Test',
+    'subtitle'     => 'Bản Noel siêu mượt',
+    'platform'     => 'iOS · IPA',
+    'version'      => '3.0',
+    'image_url'    => $uploadedImgUrl,
+    'download_url' => 'https://example.com/apex.ipa',
+    'getkey_url'   => '',
+    'description'  => 'Test app dùng chung Key toàn hệ thống',
+    'is_active'    => true,
+], $authHdr);
+assert_true(
+    $createdApp['code'] === 200
+    && ($createdApp['json']['ok'] ?? false) === true
+    && (int)($createdApp['json']['app']['id'] ?? 0) > 0,
+    'Suite 6e: admin_save_app creates new app (' . $createdApp['raw'] . ')'
+);
+$newAppId = (int)$createdApp['json']['app']['id'];
+
+$pubAppsAfter = req("$api?action=apps");
+assert_true(
+    str_contains($pubAppsAfter['raw'], 'Apex Patch Test')
+    && str_contains($pubAppsAfter['raw'], 'https://example.com/apex.ipa')
+    && str_contains($pubAppsAfter['raw'], $uploadedImgUrl),
+    'Suite 6f: public apps list contains created app, download URL, and image'
+);
+
+$indexWithApp = req("$baseRoot/index.php");
+assert_true(
+    str_contains($indexWithApp['raw'], 'Apex Patch Test')
+    && str_contains($indexWithApp['raw'], $uploadedImgUrl),
+    'Suite 6g: index.php renders created app card and image frame'
+);
+
+$updatedApp = req("$api?action=admin_save_app", 'POST', [
+    'id'           => $newAppId,
+    'name'         => 'Apex Patch v3.1',
+    'platform'     => 'iOS · IPA',
+    'version'      => '3.1',
+    'image_url'    => $uploadedImgUrl,
+    'download_url' => 'https://example.com/apex31.ipa',
+    'is_active'    => false,
+], $authHdr);
+assert_true($updatedApp['code'] === 200 && ($updatedApp['json']['app']['is_active'] ?? true) === false, 'Suite 6h: admin_save_app updates and hides app');
+
+$pubAppsHidden = req("$api?action=apps");
+assert_true(!str_contains($pubAppsHidden['raw'], 'Apex Patch v3.1'), 'Suite 6i: inactive app is hidden from public apps API');
+$dashApps = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+assert_true(str_contains($dashApps['raw'], 'Apex Patch v3.1'), 'Suite 6j: inactive app remains visible inside admin_dashboard');
+
+$delApp = req("$api?action=admin_delete_app", 'POST', ['id' => $newAppId], $authHdr);
+assert_true($delApp['code'] === 200 && (int)($delApp['json']['deleted'] ?? 0) === 1, 'Suite 6k: admin_delete_app deletes app cleanly');
+
+echo "ALL 6 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

@@ -21,6 +21,7 @@ required_files = [
     "verify.php",
     "getkey.php",
     "download.php",
+    "media.php",
 ]
 contents = {}
 for fn in required_files:
@@ -74,15 +75,25 @@ for fn, txt in {**contents, "ios_dylib/NexusKeyAuth.mm": mm}.items():
         if re.search(pat, txt):
             fail(f"Leaked {label} in {fn}")
 
-# 3. index.php — First page GetKey Free 24h via Link4m (NO HWID input)
+# 3. index.php — GetKey Free 24h + App Showcase + Noel decorations (NO HWID, NO public Dylib)
 idx = contents["index.php"]
-if 'id="hwidInput"' in idx:
-    fail("index.php must NOT contain id=\"hwidInput\"")
-for marker in ('id="getKeyBtn"', 'id="keyResultCard"', "api-server.php", "Link4m"):
+for forbidden in ('id="hwidInput"', "download.php?file=dylib", "#download-dylib", "downloadDylibBtn"):
+    if forbidden in idx:
+        fail(f"index.php must NOT contain {forbidden}")
+for marker in (
+    'id="getKeyBtn"',
+    'id="keyResultCard"',
+    'id="appsShowcaseGrid"',
+    'id="appDetailModal"',
+    'id="snowCanvas"',
+    "noel-garland",
+    "api-server.php",
+    "Link4m",
+):
     if marker not in idx:
-        fail(f"index.php missing required GetKey marker: {marker}")
+        fail(f"index.php missing required GetKey/Showcase/Noel marker: {marker}")
 
-# 4. admin.php — Separate Admin Console (strictly 1 Key = 1 Device, NO HWID/max_devices fields)
+# 4. admin.php — Separate Admin Console (1 Key = 1 Device, App Manager, Admin-only Dylib)
 adm = contents["admin.php"]
 for forbidden in ('id="newKeyHwid"', 'id="newKeyMaxDev"'):
     if forbidden in adm:
@@ -95,6 +106,15 @@ for marker in (
     'id="link4mTokenInput"',
     'id="link4mUrlInput"',
     'id="testLink4mBtn"',
+    'id="tabApps"',
+    'id="appForm"',
+    'id="appsAdminList"',
+    'id="appImageFile"',
+    'id="tabDylib"',
+    'id="adminDownloadDylibBtn"',
+    "admin_save_app",
+    "admin_delete_app",
+    "admin_upload_app_image",
     "admin_lock_key",
     "admin_reset_device",
     "admin_extend_key",
@@ -104,21 +124,20 @@ for marker in (
     if marker not in adm:
         fail(f"admin.php missing required Admin marker: {marker}")
 
-# 5. api-server.php — Public API Key Server + Download Dylib section (no login gate)
+# 5. api-server.php — Public API docs + Admin-gated Dylib section + Noel decorations
 apip = contents["api-server.php"]
 if 'id="loginPanel"' in apip or "require_admin" in apip:
     fail("api-server.php must be completely public without any login gate")
 for marker in (
+    "ks_check_admin($ksPdo)",
     'id="apiTestForm"',
     'id="apiTestOutput"',
     'id="copyFullDocsBtn"',
     'id="apiTestSummary"',
     'id="liveServerClock"',
     'id="sampleJsonBox"',
-    'id="downloadDylibBtn"',
-    'id="downloadDylibSourceBtn"',
-    "download.php?file=dylib",
-    "download.php?file=source",
+    'id="snowCanvas"',
+    "noel-garland",
     "api.php?action=verify",
     "verify.php",
     "api.php?action=check",
@@ -140,7 +159,7 @@ for marker in (
     "lua",
 ):
     if marker.lower() not in apip.lower():
-        fail(f"api-server.php missing required API doc/tester/download marker: {marker}")
+        fail(f"api-server.php missing required API doc/tester marker: {marker}")
 
 # 6. Windows 11 Light Fluent UI/UX quality checks across all 3 pages
 total_svgs = 0
@@ -161,4 +180,4 @@ for page in ("index.php", "admin.php", "api-server.php"):
 if total_svgs < 15:
     fail(f"Expected >= 15 crisp inline SVG icons across pages, found {total_svgs}")
 
-print(f"ALL NEXUS KEY SERVER WIN11 UI, 1-DEVICE API, IOS DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")
+print(f"ALL NEXUS KEY SERVER WIN11+NOEL UI, APP SHOWCASE, ADMIN-ONLY DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

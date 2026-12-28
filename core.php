@@ -104,6 +104,24 @@ function ks_open_db(string $dataDir, array $env): PDO {
             created_at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_verify_logs_time ON verify_logs(id DESC);
+
+        CREATE TABLE IF NOT EXISTS apps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            subtitle TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            platform TEXT NOT NULL DEFAULT 'iOS · IPA',
+            version TEXT NOT NULL DEFAULT '1.0',
+            image_url TEXT NOT NULL DEFAULT '',
+            download_url TEXT NOT NULL DEFAULT '',
+            getkey_url TEXT NOT NULL DEFAULT '',
+            badge TEXT NOT NULL DEFAULT 'Dùng chung Key',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_apps_sort ON apps(is_active, sort_order ASC, id DESC);
     SQL);
 
     $defaults = [
@@ -133,7 +151,101 @@ function ks_open_db(string $dataDir, array $env): PDO {
         ks_set_setting($pdo, 'admin_password_hash', password_hash($initPw, PASSWORD_DEFAULT));
     }
 
+    if (ks_get_setting($pdo, 'seeded_default_apps') === '') {
+        $now = time();
+        $insApp = $pdo->prepare(
+            'INSERT INTO apps(name, subtitle, description, platform, version, image_url, download_url, getkey_url, badge, sort_order, is_active, created_at, updated_at)
+             VALUES(:n, :sub, :dsc, :pl, :ver, :img, :dl, :gk, :bd, :so, 1, :ct, :ut)'
+        );
+        $starters = [
+            [
+                ':n'   => 'Nexus Patch iOS',
+                ':sub' => 'Phiên bản Noel 2026 · Mượt nhẹ',
+                ':dsc' => 'Ứng dụng iOS hỗ trợ đăng nhập bằng Key chung toàn hệ thống (1 Key = 1 Thiết bị tự động lưu khi kích hoạt). Admin có thể thay ảnh minh hoạ, đổi link tải và chỉnh mô tả trực tiếp.',
+                ':pl'  => 'iOS · IPA',
+                ':ver' => '2.0',
+                ':img' => '',
+                ':dl'  => '',
+                ':gk'  => '',
+                ':bd'  => 'Dùng chung Key',
+                ':so'  => 1,
+                ':ct'  => $now,
+                ':ut'  => $now,
+            ],
+            [
+                ':n'   => 'Nexus Tool Pro',
+                ':sub' => 'Hỗ trợ đa nền tảng · Kiểm tra giờ thực',
+                ':dsc' => 'Công cụ dùng chung mã License Key từ Nexus Key Server. Chỉ cần lấy 1 Key Free 24h hoặc Key VIP là kích hoạt mượt mà trên thiết bị đã gắn.',
+                ':pl'  => 'iOS / Android',
+                ':ver' => '1.5',
+                ':img' => '',
+                ':dl'  => '',
+                ':gk'  => '',
+                ':bd'  => 'Dùng chung Key',
+                ':so'  => 2,
+                ':ct'  => $now,
+                ':ut'  => $now,
+            ],
+        ];
+        foreach ($starters as $row) {
+            $insApp->execute($row);
+        }
+        ks_set_setting($pdo, 'seeded_default_apps', '1');
+    }
+
     return $pdo;
+}
+
+function ks_uploads_dir(): string {
+    $dir = ($GLOBALS['ksDataDir'] ?? (__DIR__ . '/data')) . '/uploads';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function ks_validate_safe_url(string $url): string {
+    $u = trim($url);
+    if ($u === '') return '';
+    if (preg_match('/^(javascript|data|vbscript):/i', $u)) return '';
+    if (preg_match('#^https?://#i', $u)) return mb_substr($u, 0, 500);
+    if (preg_match('#^media\.php\?f=[a-f0-9]{24}\.(png|jpe?g|webp|gif)$#i', $u)) return $u;
+    if (str_starts_with($u, '#') || str_starts_with($u, '/')) return mb_substr($u, 0, 300);
+    return '';
+}
+
+function ks_format_app_row(array $row): array {
+    return [
+        'id'           => (int)($row['id'] ?? 0),
+        'name'         => (string)($row['name'] ?? ''),
+        'subtitle'     => (string)($row['subtitle'] ?? ''),
+        'description'  => (string)($row['description'] ?? ''),
+        'platform'     => (string)($row['platform'] ?? 'iOS · IPA'),
+        'version'      => (string)($row['version'] ?? '1.0'),
+        'image_url'    => (string)($row['image_url'] ?? ''),
+        'download_url' => (string)($row['download_url'] ?? ''),
+        'getkey_url'   => (string)($row['getkey_url'] ?? ''),
+        'badge'        => (string)($row['badge'] ?? 'Dùng chung Key'),
+        'sort_order'   => (int)($row['sort_order'] ?? 0),
+        'is_active'    => !empty($row['is_active']),
+        'created_at'   => (int)($row['created_at'] ?? 0),
+        'updated_at'   => (int)($row['updated_at'] ?? 0),
+    ];
+}
+
+function ks_list_apps(PDO $pdo, bool $onlyActive = true): array {
+    $sql = $onlyActive
+        ? 'SELECT * FROM apps WHERE is_active = 1 ORDER BY sort_order ASC, id DESC'
+        : 'SELECT * FROM apps ORDER BY sort_order ASC, id DESC';
+    $rows = $pdo->query($sql)->fetchAll();
+    return array_map('ks_format_app_row', $rows);
+}
+
+function ks_read_dylib_meta(string $rootDir): ?array {
+    $metaPath = rtrim($rootDir, '/\\') . '/downloads/dylib_meta.json';
+    if (!is_file($metaPath)) return null;
+    $decoded = json_decode((string)file_get_contents($metaPath), true);
+    return is_array($decoded) ? $decoded : null;
 }
 
 function ks_get_setting(PDO $pdo, string $key, string $default = ''): string {

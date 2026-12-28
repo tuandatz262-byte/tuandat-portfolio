@@ -2,8 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Whitelisted download endpoint for the compiled iOS transparent key dylib & source zip.
+ * Admin-only whitelisted download endpoint for the compiled iOS transparent key dylib & source zip.
  */
+
+require_once __DIR__ . '/core.php';
+ks_require_admin($ksPdo);
 
 $map = [
     'dylib' => [
@@ -42,6 +45,6 @@ header('Content-Type: ' . $item['mime']);
 header('Content-Disposition: attachment; filename="' . $item['name'] . '"');
 header('Content-Length: ' . $size);
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: no-cache, must-revalidate');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 readfile($item['path']);
 exit;
