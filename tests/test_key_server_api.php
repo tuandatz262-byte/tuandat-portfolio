@@ -1,0 +1,361 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * TDD Backend & Security Test Suite for Nexus Key Server
+ * Covers: Health/Auth boundary, Admin Link4m config, GetKey 24h anti-bypass,
+ *         Full Key Lifecycle (Create/Lock/Unlock/HWID/Extend/Delete/Purge),
+ *         Public API Server & Verify aliases.
+ */
+
+$tmpDir = sys_get_temp_dir() . '/ks_test_' . getmypid() . '_' . random_int(1000, 9999);
+mkdir($tmpDir, 0777, true);
+
+$mockLog = $tmpDir . '/link4m_mock.jsonl';
+touch($mockLog);
+
+$mockRouter = $tmpDir . '/mock_link4m.php';
+file_put_contents($mockRouter, <<<'PHP'
+<?php
+$logFile = getenv('MOCK_LOG_FILE') ?: sys_get_temp_dir() . '/link4m_mock.jsonl';
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url($uri, PHP_URL_PATH) ?: '/';
+parse_str((string)(parse_url($uri, PHP_URL_QUERY) ?? ''), $qs);
+header('Content-Type: application/json; charset=utf-8');
+
+if ($path === '/api-shorten/v2') {
+    $api = (string)($qs['api'] ?? '');
+    $targetUrl = (string)($qs['url'] ?? '');
+    $id = substr(sha1($targetUrl . microtime(true)), 0, 8);
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+    $shortUrl = "http://{$host}/go/{$id}";
+    file_put_contents($logFile, json_encode([
+        'api' => $api,
+        'target_url' => $targetUrl,
+        'short_url' => $shortUrl,
+        'id' => $id,
+    ], JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND);
+
+    if ($api !== 'L4M_TEST_TOKEN_2026') {
+        echo json_encode(['status' => 'error', 'message' => 'Invalid API token']);
+        exit;
+    }
+    echo json_encode(['status' => 'success', 'shortenedUrl' => $shortUrl]);
+    exit;
+}
+
+http_response_code(404);
+echo json_encode(['status' => 'error', 'message' => 'Not found']);
+PHP);
+
+$envFile = $tmpDir . '/env.php';
+file_put_contents($envFile, <<<'PHP'
+<?php
+return [
+    'ADMIN_PASSWORD' => 'secretAdmin123',
+    'APP_SECRET'     => 'ks_test_secret_2026',
+];
+PHP);
+
+$mockPort = random_int(18100, 18499);
+$appPort  = $mockPort + 500;
+$docRoot  = dirname(__DIR__);
+
+// Router for built-in PHP server to emulate .htaccess blocking of core.php
+$appRouter = $tmpDir . '/app_router.php';
+file_put_contents($appRouter, sprintf(<<<'PHP'
+<?php
+$docRoot = %s;
+$uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$filePath = realpath($docRoot . $uriPath);
+if ($uriPath === '/core.php') {
+    $_SERVER['SCRIPT_FILENAME'] = $docRoot . '/core.php';
+    require $docRoot . '/core.php';
+    exit;
+}
+if ($uriPath === '/' || $uriPath === '/getkey' || $uriPath === '/getkey/') {
+    require $docRoot . '/index.php';
+    exit;
+}
+if ($uriPath === '/admin' || $uriPath === '/admin/') {
+    require $docRoot . '/admin.php';
+    exit;
+}
+if (in_array($uriPath, ['/api-server', '/api-server/', '/api-key', '/api-key/', '/api-docs', '/api-docs/'], true)) {
+    require $docRoot . '/api-server.php';
+    exit;
+}
+if ($uriPath === '/verify' || $uriPath === '/verify/') {
+    require $docRoot . '/verify.php';
+    exit;
+}
+if ($filePath && is_file($filePath) && str_starts_with($filePath, realpath($docRoot))) {
+    return false;
+}
+http_response_code(404);
+echo 'Not found';
+PHP, var_export($docRoot, true)));
+
+$cmdMock = sprintf('MOCK_LOG_FILE=%s php -S 127.0.0.1:%d %s >/dev/null 2>&1 & echo $!', escapeshellarg($mockLog), $mockPort, escapeshellarg($mockRouter));
+$pidMock = trim((string)shell_exec($cmdMock));
+
+$cmdApp = sprintf('KEY_DATA_DIR=%s php -S 127.0.0.1:%d -t %s %s >/dev/null 2>&1 & echo $!', escapeshellarg($tmpDir), $appPort, escapeshellarg($docRoot), escapeshellarg($appRouter));
+$pidApp = trim((string)shell_exec($cmdApp));
+
+register_shutdown_function(function () use ($pidMock, $pidApp, $tmpDir) {
+    if ($pidMock) @posix_kill((int)$pidMock, 15);
+    if ($pidApp) @posix_kill((int)$pidApp, 15);
+    @shell_exec('rm -rf ' . escapeshellarg($tmpDir));
+});
+
+usleep(400000);
+
+function req(string $url, string $method = 'GET', $body = null, array $headers = [], string $cookieFile = ''): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_FOLLOWLOCATION => false,
+    ]);
+    $hdrs = [];
+    if (is_array($body)) {
+        $hdrs[] = 'Content-Type: application/json';
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    } elseif ($body !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    }
+    foreach ($headers as $k => $v) {
+        $hdrs[] = "$k: $v";
+    }
+    if ($hdrs) curl_setopt($ch, CURLOPT_HTTPHEADER, $hdrs);
+    if ($cookieFile !== '') {
+        curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
+        curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
+    }
+    $raw = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ['code' => $code, 'raw' => $raw, 'json' => json_decode($raw, true)];
+}
+
+function assert_true(bool $cond, string $msg): void {
+    if (!$cond) {
+        fwrite(STDERR, "FAIL: $msg\n");
+        exit(1);
+    }
+}
+
+$baseRoot = "http://127.0.0.1:$appPort";
+$api = "$baseRoot/api.php";
+
+// =========================================================================
+// SUITE 1: Public Health & Auth Boundary
+// =========================================================================
+$health = req("$api?action=health");
+assert_true($health['code'] === 200 && ($health['json']['ok'] ?? false) === true, 'Suite 1a: health must return 200 ok (' . $health['raw'] . ')');
+assert_true(($health['json']['status'] ?? '') === 'online' && ($health['json']['link4m_ready'] ?? true) === false, 'Suite 1b: health reports online & link4m_ready=false initially');
+assert_true(!str_contains($health['raw'], 'secretAdmin123') && !str_contains($health['raw'], 'ks_test_secret_2026'), 'Suite 1c: health must never leak secrets');
+
+$unauthDash = req("$api?action=admin_dashboard");
+assert_true($unauthDash['code'] === 401, 'Suite 1d: admin_dashboard without auth must return 401');
+
+$coreDirect = req("$baseRoot/core.php");
+assert_true($coreDirect['code'] === 403, 'Suite 1e: direct access to core.php must return 403 (got ' . $coreDirect['code'] . ')');
+
+// =========================================================================
+// SUITE 2: Admin Auth & Link4m Configuration
+// =========================================================================
+$badLogin = req("$api?action=admin_login", 'POST', ['password' => 'wrong']);
+assert_true($badLogin['code'] === 401, 'Suite 2a: wrong admin password returns 401');
+
+$login = req("$api?action=admin_login", 'POST', ['password' => 'secretAdmin123']);
+assert_true($login['code'] === 200 && !empty($login['json']['token']), 'Suite 2b: valid admin login returns token (' . $login['raw'] . ')');
+$authHdr = ['Authorization' => 'Bearer ' . $login['json']['token']];
+
+$saveSettings = req("$api?action=admin_save_settings", 'POST', [
+    'link4m_api_token'   => 'L4M_TEST_TOKEN_2026',
+    'link4m_api_url'     => "http://127.0.0.1:$mockPort/api-shorten/v2?api={token}&url={url}",
+    'min_bypass_seconds' => 2,
+    'free_key_hours'     => 24,
+    'free_key_prefix'    => 'FREE',
+    'vip_key_prefix'     => 'VIP',
+], $authHdr);
+assert_true($saveSettings['code'] === 200 && ($saveSettings['json']['ok'] ?? false) === true, 'Suite 2c: admin_save_settings persists Link4m config');
+
+$healthAfter = req("$api?action=health");
+assert_true(($healthAfter['json']['link4m_ready'] ?? false) === true, 'Suite 2d: health reports link4m_ready=true after token saved');
+
+$testL4m = req("$api?action=admin_test_link4m", 'POST', [], $authHdr);
+assert_true($testL4m['code'] === 200 && ($testL4m['json']['ok'] ?? false) === true && str_contains((string)($testL4m['json']['short_url'] ?? ''), '/go/'), 'Suite 2e: admin_test_link4m returns shortened URL (' . $testL4m['raw'] . ')');
+
+// =========================================================================
+// SUITE 3: GetKey Free 24h via Link4m + Anti-Bypass
+// =========================================================================
+$cookieJar = $tmpDir . '/user_cookies.txt';
+$startGk = req("$api?action=start_getkey", 'POST', ['hwid' => 'HWID_PHONE_01'], [], $cookieJar);
+assert_true($startGk['code'] === 200 && ($startGk['json']['ok'] ?? false) === true && str_contains((string)($startGk['json']['short_url'] ?? ''), '/go/'), 'Suite 3a: start_getkey returns Link4m short_url (' . $startGk['raw'] . ')');
+
+$mockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
+$lastMock = json_decode((string)end($mockLines), true);
+$callbackUrl = (string)($lastMock['target_url'] ?? '');
+assert_true(str_contains($callbackUrl, 'step=verify') && str_contains($callbackUrl, 'token=') && str_contains($callbackUrl, 'sig='), 'Suite 3b: Link4m received signed verify callback URL (' . $callbackUrl . ')');
+
+// Tampered signature must fail
+$tamperedUrl = preg_replace('/sig=([a-f0-9]+)/', 'sig=deadbeef00000000', $callbackUrl);
+$tamperedRes = req((string)$tamperedUrl, 'GET', null, [], $cookieJar);
+assert_true(preg_match('/id="issuedKeyText">\s*FREE-[A-Z0-9]{4}-[A-Z0-9]{4}\s*</', $tamperedRes['raw']) === 0, 'Suite 3c: tampered callback signature must NOT issue a key');
+
+// Immediate hit (0s < min_bypass_seconds=2) must warn anti-bypass & NOT burn challenge
+$tooFastRes = req($callbackUrl, 'GET', null, [], $cookieJar);
+assert_true(preg_match('/id="issuedKeyText">\s*FREE-[A-Z0-9]{4}-[A-Z0-9]{4}\s*</', $tooFastRes['raw']) === 0, 'Suite 3d: bypassing too quickly (< min_bypass_seconds) must NOT issue a key');
+
+// Wait past min_bypass_seconds and complete cleanly
+sleep(2);
+usleep(300000);
+$okCallback = req($callbackUrl, 'GET', null, [], $cookieJar);
+assert_true($okCallback['code'] === 200 && preg_match('/id="issuedKeyText">\s*(FREE-[A-Z0-9]{4}-[A-Z0-9]{4})\s*</', $okCallback['raw'], $mFreeKey) === 1, 'Suite 3e: valid Link4m callback issues FREE-XXXX-XXXX 24h key');
+$issuedFreeKey = $mFreeKey[1];
+
+// Reloading same callback URL must return the EXACT same key idempotently
+$reloadCallback = req($callbackUrl, 'GET', null, [], $cookieJar);
+assert_true($reloadCallback['code'] === 200 && str_contains($reloadCallback['raw'], $issuedFreeKey), 'Suite 3f: reloading completed callback returns same key idempotently');
+
+// Calling start_getkey again with same HWID returns already_has_key=true
+$repeatGk = req("$api?action=start_getkey", 'POST', ['hwid' => 'HWID_PHONE_01'], [], $cookieJar);
+assert_true(
+    $repeatGk['code'] === 200
+    && ($repeatGk['json']['already_has_key'] ?? false) === true
+    && ($repeatGk['json']['key']['key_code'] ?? '') === $issuedFreeKey
+    && (int)($repeatGk['json']['key']['remaining_seconds'] ?? 0) > 80000,
+    'Suite 3g: repeat start_getkey returns existing active 24h key (' . $repeatGk['raw'] . ')'
+);
+
+// =========================================================================
+// SUITE 4: Full Admin Key Lifecycle
+// =========================================================================
+$batchVip = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'       => 'vip',
+    'prefix'         => 'VIP',
+    'quantity'       => 3,
+    'duration_hours' => 168,
+    'max_devices'    => 1,
+    'note'           => 'Khach VIP',
+], $authHdr);
+assert_true($batchVip['code'] === 200 && count($batchVip['json']['keys'] ?? []) === 3, 'Suite 4a: admin_create_keys creates 3 VIP keys (' . $batchVip['raw'] . ')');
+$vipKey1 = (string)$batchVip['json']['keys'][0]['key_code'];
+$vipId1  = (int)$batchVip['json']['keys'][0]['id'];
+$vipId2  = (int)$batchVip['json']['keys'][1]['id'];
+$vipKey2 = (string)$batchVip['json']['keys'][1]['key_code'];
+
+$lifeVip = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'       => 'vip',
+    'custom_key'     => 'VIP-LIFETIME-2026',
+    'duration_hours' => 0,
+    'max_devices'    => 2,
+    'note'           => 'Key Vinh Vien',
+], $authHdr);
+assert_true($lifeVip['code'] === 200 && ($lifeVip['json']['keys'][0]['key_code'] ?? '') === 'VIP-LIFETIME-2026', 'Suite 4b: custom lifetime key created');
+
+$firstUseVip = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'              => 'vip',
+    'custom_key'            => 'VIP-FIRSTUSE-48H',
+    'duration_hours'        => 48,
+    'activate_on_first_use' => true,
+], $authHdr);
+assert_true($firstUseVip['code'] === 200, 'Suite 4c: activate_on_first_use key created');
+
+// Verify binds DEV_A & returns decrypt_key
+$vA = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_A']);
+assert_true($vA['code'] === 200 && ($vA['json']['status'] ?? '') === 'valid' && !empty($vA['json']['decrypt_key']) && (int)($vA['json']['remaining_seconds'] ?? 0) > 600000, 'Suite 4d: verify binds DEV_A and returns decrypt_key (' . $vA['raw'] . ')');
+
+// Mismatched device rejected
+$vB = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+assert_true(($vB['json']['status'] ?? '') === 'hwid_mismatch', 'Suite 4e: verify rejects DEV_B with hwid_mismatch (' . $vB['raw'] . ')');
+
+// Reset HWID allows DEV_B
+$rst = req("$api?action=admin_reset_hwid", 'POST', ['id' => $vipId1], $authHdr);
+assert_true($rst['code'] === 200, 'Suite 4f: admin_reset_hwid succeeds');
+$vB2 = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+assert_true(($vB2['json']['status'] ?? '') === 'valid', 'Suite 4g: after reset HWID, DEV_B verifies valid');
+
+// Lock key with reason & unlock
+$lk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => true, 'reason' => 'Share key'], $authHdr);
+assert_true($lk['code'] === 200, 'Suite 4h: admin_lock_key locks key');
+$vLk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+assert_true(($vLk['json']['status'] ?? '') === 'locked' && str_contains((string)($vLk['json']['msg'] ?? ''), 'Share key'), 'Suite 4i: locked key returns locked status with reason (' . $vLk['raw'] . ')');
+
+$unlk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => false], $authHdr);
+assert_true($unlk['code'] === 200, 'Suite 4j: unlock key');
+$vUnlk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+assert_true(($vUnlk['json']['status'] ?? '') === 'valid', 'Suite 4k: unlocked key returns valid');
+
+// Extend +72h & set lifetime
+$beforeExp = (int)($vUnlk['json']['expires_at'] ?? 0);
+$ext = req("$api?action=admin_extend_key", 'POST', ['id' => $vipId1, 'add_hours' => 72], $authHdr);
+assert_true($ext['code'] === 200 && (int)($ext['json']['key']['expires_at'] ?? 0) >= $beforeExp + 72 * 3600 - 5, 'Suite 4l: admin_extend_key adds +72h');
+
+$setLife = req("$api?action=admin_extend_key", 'POST', ['id' => $vipId1, 'set_lifetime' => true], $authHdr);
+assert_true($setLife['code'] === 200 && ($setLife['json']['key']['is_lifetime'] ?? false) === true, 'Suite 4m: admin_extend_key sets lifetime');
+
+// Delete key
+$del = req("$api?action=admin_delete_key", 'POST', ['id' => $vipId2], $authHdr);
+assert_true($del['code'] === 200, 'Suite 4n: admin_delete_key removes key');
+$vDel = req("$api?action=verify", 'POST', ['key' => $vipKey2, 'hwid' => 'DEV_X']);
+assert_true(($vDel['json']['status'] ?? '') === 'invalid', 'Suite 4o: deleted key returns invalid');
+
+// Purge expired keys
+$pdoTest = new PDO('sqlite:' . $tmpDir . '/keys.sqlite');
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, duration_seconds, expires_at, created_at) VALUES('EXP-OLD-001', 'free', 1, '[]', 86400, :exp, :crt)")
+    ->execute([':exp' => time() - 3600, ':crt' => time() - 90000]);
+$purge = req("$api?action=admin_purge_expired", 'POST', [], $authHdr);
+assert_true($purge['code'] === 200 && (int)($purge['json']['deleted'] ?? 0) >= 1, 'Suite 4p: admin_purge_expired deletes expired keys (' . $purge['raw'] . ')');
+
+// =========================================================================
+// SUITE 5: Public API Key Server & Alias Endpoints
+// =========================================================================
+$apiServerPage = req("$baseRoot/api-server.php");
+assert_true(
+    $apiServerPage['code'] === 200
+    && str_contains($apiServerPage['raw'], 'api.php?action=verify')
+    && str_contains($apiServerPage['raw'], 'verify.php')
+    && str_contains($apiServerPage['raw'], 'apiTestForm'),
+    'Suite 5a: public /api-server.php loads without auth with endpoints & tester'
+);
+
+$chkLife = req("$api?action=check&key=VIP-LIFETIME-2026");
+assert_true(
+    $chkLife['code'] === 200
+    && ($chkLife['json']['status'] ?? '') === 'valid'
+    && ($chkLife['json']['is_lifetime'] ?? false) === true
+    && !isset($chkLife['json']['decrypt_key']),
+    'Suite 5b: public check endpoint returns status without leaking decrypt_key (' . $chkLife['raw'] . ')'
+);
+
+$verifyAlias = req("$baseRoot/verify.php", 'POST', ['key' => 'VIP-LIFETIME-2026', 'hwid' => 'DEV_C']);
+assert_true(
+    $verifyAlias['code'] === 200
+    && ($verifyAlias['json']['status'] ?? '') === 'valid'
+    && (int)($verifyAlias['json']['bound_devices'] ?? 0) === 1,
+    'Suite 5c: /verify.php alias binds DEV_C cleanly (' . $verifyAlias['raw'] . ')'
+);
+
+// Activate-on-first-use: check does NOT start timer; first verify DOES
+$chkFirst = req("$api?action=check&key=VIP-FIRSTUSE-48H");
+assert_true(($chkFirst['json']['status'] ?? '') === 'valid' && (int)($chkFirst['json']['expires_at'] ?? -1) === 0, 'Suite 5d: check does not activate first-use timer (' . $chkFirst['raw'] . ')');
+$verFirst = req("$api?action=verify", 'POST', ['key' => 'VIP-FIRSTUSE-48H', 'hwid' => 'DEV_FU']);
+assert_true(
+    ($verFirst['json']['status'] ?? '') === 'valid'
+    && (int)($verFirst['json']['expires_at'] ?? 0) > time() + 47 * 3600,
+    'Suite 5e: first verify activates 48h countdown (' . $verFirst['raw'] . ')'
+);
+
+$dash = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+assert_true(
+    $dash['code'] === 200
+    && (int)($dash['json']['stats']['total_keys'] ?? 0) >= 4
+    && count($dash['json']['verify_logs'] ?? []) >= 5,
+    'Suite 5f: admin_dashboard returns accurate KPI stats and verify logs'
+);
+
+echo "ALL 5 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

@@ -1,0 +1,725 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Nexus Key Server — Core Database, Auth, Link4m Anti-Bypass & License Verification Engine.
+ * Direct HTTP access is strictly denied.
+ */
+
+if (realpath(__FILE__) === realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''))) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok' => false, 'error' => 'Forbidden'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$ksDataDir = getenv('KEY_DATA_DIR') ?: (__DIR__ . '/data');
+if (!is_dir($ksDataDir)) {
+    @mkdir($ksDataDir, 0755, true);
+}
+if (!is_file($ksDataDir . '/.htaccess')) {
+    @file_put_contents($ksDataDir . '/.htaccess', "Options -Indexes\nRequire all denied\n");
+}
+if (!is_file($ksDataDir . '/index.html')) {
+    @file_put_contents($ksDataDir . '/index.html', '');
+}
+
+$ksEnvPath = $ksDataDir . '/env.php';
+$ksEnv = is_file($ksEnvPath) ? (array)(require $ksEnvPath) : [];
+
+function ks_json_out(array $data, int $status = 200): never {
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function ks_read_input(): array {
+    $raw = file_get_contents('php://input');
+    $json = (is_string($raw) && trim($raw) !== '') ? json_decode($raw, true) : null;
+    if (!is_array($json)) {
+        $json = [];
+    }
+    return array_merge($_GET, $_POST, $json);
+}
+
+function ks_open_db(string $dataDir, array $env): PDO {
+    $pdo = new PDO('sqlite:' . $dataDir . '/keys.sqlite', null, null, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $pdo->exec('PRAGMA journal_mode = WAL;');
+    $pdo->exec('PRAGMA busy_timeout = 5000;');
+
+    $pdo->exec(<<<'SQL'
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            val TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS license_keys (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key_code TEXT UNIQUE NOT NULL,
+            key_type TEXT NOT NULL DEFAULT 'vip',
+            note TEXT NOT NULL DEFAULT '',
+            hwid TEXT NOT NULL DEFAULT '',
+            bound_hwids TEXT NOT NULL DEFAULT '[]',
+            max_devices INTEGER NOT NULL DEFAULT 1,
+            is_locked INTEGER NOT NULL DEFAULT 0,
+            lock_reason TEXT NOT NULL DEFAULT '',
+            duration_seconds INTEGER NOT NULL DEFAULT 86400,
+            activate_on_first_use INTEGER NOT NULL DEFAULT 0,
+            expires_at INTEGER NOT NULL DEFAULT 0,
+            owner_fingerprint TEXT NOT NULL DEFAULT '',
+            source_ip TEXT NOT NULL DEFAULT '',
+            verify_count INTEGER NOT NULL DEFAULT 0,
+            last_verified_at INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_keys_code ON license_keys(key_code);
+        CREATE INDEX IF NOT EXISTS idx_keys_hwid ON license_keys(hwid);
+        CREATE INDEX IF NOT EXISTS idx_keys_fp ON license_keys(owner_fingerprint);
+
+        CREATE TABLE IF NOT EXISTS getkey_challenges (
+            token TEXT PRIMARY KEY,
+            sig TEXT NOT NULL,
+            hwid TEXT NOT NULL DEFAULT '',
+            fingerprint TEXT NOT NULL DEFAULT '',
+            source_ip TEXT NOT NULL DEFAULT '',
+            short_url TEXT NOT NULL DEFAULT '',
+            issued_key TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at INTEGER NOT NULL,
+            completed_at INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_challenges_fp ON getkey_challenges(fingerprint, created_at);
+
+        CREATE TABLE IF NOT EXISTS verify_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key_code TEXT NOT NULL,
+            hwid TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            result TEXT NOT NULL,
+            message TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_verify_logs_time ON verify_logs(id DESC);
+    SQL);
+
+    $defaults = [
+        'site_name'          => 'NEXUS KEY SERVER',
+        'app_secret'         => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
+        'link4m_api_token'   => (string)($env['LINK4M_API_TOKEN'] ?? ''),
+        'link4m_api_url'     => 'https://link4m.co/api-shorten/v2?api={token}&url={url}',
+        'free_key_enabled'   => '1',
+        'free_key_hours'     => '24',
+        'free_key_prefix'    => 'FREE',
+        'vip_key_prefix'     => 'VIP',
+        'min_bypass_seconds' => '15',
+        'decrypt_key'        => bin2hex(random_bytes(16)),
+        'public_api_note'    => 'API Key Server công khai — tích hợp xác thực License Key cho mọi ứng dụng, tool, script.',
+    ];
+
+    $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
+    foreach ($defaults as $k => $v) {
+        $ins->execute([':k' => $k, ':v' => $v]);
+    }
+
+    if (!empty($env['LINK4M_API_TOKEN']) && ks_get_setting($pdo, 'link4m_api_token') === '') {
+        ks_set_setting($pdo, 'link4m_api_token', (string)$env['LINK4M_API_TOKEN']);
+    }
+    if (ks_get_setting($pdo, 'admin_password_hash') === '') {
+        $initPw = (string)($env['ADMIN_PASSWORD'] ?? 'admin@2026');
+        ks_set_setting($pdo, 'admin_password_hash', password_hash($initPw, PASSWORD_DEFAULT));
+    }
+
+    return $pdo;
+}
+
+function ks_get_setting(PDO $pdo, string $key, string $default = ''): string {
+    $st = $pdo->prepare('SELECT val FROM settings WHERE key = :k LIMIT 1');
+    $st->execute([':k' => $key]);
+    $row = $st->fetch();
+    return $row !== false ? (string)$row['val'] : $default;
+}
+
+function ks_set_setting(PDO $pdo, string $key, string $val): void {
+    $st = $pdo->prepare('INSERT INTO settings(key, val) VALUES(:k, :v) ON CONFLICT(key) DO UPDATE SET val = excluded.val');
+    $st->execute([':k' => $key, ':v' => $val]);
+}
+
+function ks_base_url(): string {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+    $scheme = $https ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $scriptDir = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+    $scriptDir = rtrim($scriptDir, '/');
+    return $scheme . '://' . $host . ($scriptDir === '' || $scriptDir === '.' ? '' : $scriptDir);
+}
+
+function ks_client_ip(): string {
+    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'] as $k) {
+        if (!empty($_SERVER[$k])) {
+            $parts = explode(',', (string)$_SERVER[$k]);
+            $ip = trim($parts[0]);
+            if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
+    }
+    return '0.0.0.0';
+}
+
+function ks_get_or_set_fingerprint(): string {
+    $existing = (string)($_COOKIE['ks_fp'] ?? '');
+    if (preg_match('/^[a-f0-9]{32}$/', $existing)) {
+        return $existing;
+    }
+    $fp = bin2hex(random_bytes(16));
+    if (!headers_sent()) {
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        setcookie('ks_fp', $fp, [
+            'expires'  => time() + 86400 * 30,
+            'path'     => '/',
+            'secure'   => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    $_COOKIE['ks_fp'] = $fp;
+    return $fp;
+}
+
+function ks_make_admin_token(string $secret): string {
+    $exp = time() + 86400 * 30;
+    $payload = 'admin|' . $exp;
+    $sig = hash_hmac('sha256', $payload, $secret);
+    return base64_encode($payload . '|' . $sig);
+}
+
+function ks_extract_admin_token(): string {
+    $hdr = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if (preg_match('/Bearer\s+(\S+)/i', $hdr, $m)) {
+        return trim($m[1]);
+    }
+    if (!empty($_COOKIE['ks_admin_token'])) {
+        return (string)$_COOKIE['ks_admin_token'];
+    }
+    return '';
+}
+
+function ks_check_admin(PDO $pdo): bool {
+    $tok = ks_extract_admin_token();
+    if ($tok === '') return false;
+    $decoded = base64_decode($tok, true);
+    if (!is_string($decoded)) return false;
+    $parts = explode('|', $decoded);
+    if (count($parts) !== 3 || $parts[0] !== 'admin') return false;
+    $exp = (int)$parts[1];
+    if ($exp < time()) return false;
+    $expected = hash_hmac('sha256', 'admin|' . $exp, ks_get_setting($pdo, 'app_secret'));
+    return hash_equals($expected, $parts[2]);
+}
+
+function ks_require_admin(PDO $pdo): void {
+    if (!ks_check_admin($pdo)) {
+        ks_json_out(['ok' => false, 'error' => 'Phiên đăng nhập Admin không hợp lệ hoặc đã hết hạn.'], 401);
+    }
+}
+
+function ks_clean_hwid(string $hwid): string {
+    $h = trim($hwid);
+    if ($h === '') return '';
+    return mb_substr(preg_replace('/[^\w.\-:@]/u', '', $h) ?? $h, 0, 96);
+}
+
+function ks_clean_prefix(string $prefix, string $fallback = 'KEY'): string {
+    $p = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', trim($prefix)) ?? '');
+    return $p !== '' ? substr($p, 0, 12) : $fallback;
+}
+
+function ks_generate_key_code(PDO $pdo, string $prefix = 'VIP'): string {
+    $pfx = ks_clean_prefix($prefix, 'KEY');
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $maxIdx = strlen($alphabet) - 1;
+    $chk = $pdo->prepare('SELECT 1 FROM license_keys WHERE key_code = :k LIMIT 1');
+
+    for ($attempt = 0; $attempt < 20; $attempt++) {
+        $seg1 = '';
+        $seg2 = '';
+        for ($i = 0; $i < 4; $i++) {
+            $seg1 .= $alphabet[random_int(0, $maxIdx)];
+            $seg2 .= $alphabet[random_int(0, $maxIdx)];
+        }
+        $code = "{$pfx}-{$seg1}-{$seg2}";
+        $chk->execute([':k' => $code]);
+        if ($chk->fetchColumn() === false) {
+            return $code;
+        }
+    }
+    return $pfx . '-' . strtoupper(bin2hex(random_bytes(5)));
+}
+
+function ks_mask_secret(string $secret): string {
+    $s = trim($secret);
+    if ($s === '') return '';
+    $len = strlen($s);
+    if ($len <= 8) return str_repeat('•', $len);
+    return substr($s, 0, 4) . str_repeat('•', min(12, $len - 8)) . substr($s, -4);
+}
+
+function ks_format_duration_vn(int $seconds): string {
+    if ($seconds <= 0) return 'Vĩnh viễn';
+    if ($seconds >= 86400) {
+        $d = intdiv($seconds, 86400);
+        $h = intdiv($seconds % 86400, 3600);
+        return $h > 0 ? "{$d} ngày {$h} giờ" : "{$d} ngày";
+    }
+    if ($seconds >= 3600) {
+        $h = intdiv($seconds, 3600);
+        $m = intdiv($seconds % 3600, 60);
+        return $m > 0 ? "{$h} giờ {$m} phút" : "{$h} giờ";
+    }
+    return max(1, intdiv($seconds, 60)) . ' phút';
+}
+
+function ks_format_key_public(array $row, bool $includeSecret = false, string $decryptKey = ''): array {
+    $now = time();
+    $exp = (int)($row['expires_at'] ?? 0);
+    $dur = (int)($row['duration_seconds'] ?? 0);
+    $locked = !empty($row['is_locked']);
+    $firstUse = !empty($row['activate_on_first_use']);
+    $isLifetime = ($dur === 0 && $exp === 0);
+    $remaining = $isLifetime ? -1 : ($exp > 0 ? max(0, $exp - $now) : $dur);
+
+    $hwids = json_decode((string)($row['bound_hwids'] ?? '[]'), true);
+    if (!is_array($hwids)) $hwids = [];
+    if (!$hwids && trim((string)($row['hwid'] ?? '')) !== '') {
+        $hwids = [trim((string)$row['hwid'])];
+    }
+
+    $state = 'active';
+    if ($locked) {
+        $state = 'locked';
+    } elseif ($exp > 0 && $exp <= $now) {
+        $state = 'expired';
+    } elseif ($firstUse && $exp === 0) {
+        $state = 'pending';
+    }
+
+    $out = [
+        'id'                    => (int)($row['id'] ?? 0),
+        'key_code'              => (string)($row['key_code'] ?? ''),
+        'key_type'              => (string)($row['key_type'] ?? 'vip'),
+        'note'                  => (string)($row['note'] ?? ''),
+        'state'                 => $state,
+        'is_locked'             => $locked,
+        'lock_reason'           => (string)($row['lock_reason'] ?? ''),
+        'is_lifetime'           => $isLifetime,
+        'activate_on_first_use' => $firstUse,
+        'duration_seconds'      => $dur,
+        'duration_label'        => ks_format_duration_vn($dur),
+        'expires_at'            => $exp,
+        'expires_iso'           => $exp > 0 ? gmdate('Y-m-d\TH:i:s\Z', $exp) : '',
+        'remaining_seconds'     => $remaining,
+        'max_devices'           => max(1, (int)($row['max_devices'] ?? 1)),
+        'bound_devices'         => count($hwids),
+        'bound_hwids'           => $hwids,
+        'hwid'                  => $hwids[0] ?? '',
+        'verify_count'          => (int)($row['verify_count'] ?? 0),
+        'last_verified_at'      => (int)($row['last_verified_at'] ?? 0),
+        'created_at'            => (int)($row['created_at'] ?? 0),
+    ];
+    if ($includeSecret && $decryptKey !== '') {
+        $out['decrypt_key'] = $decryptKey;
+    }
+    return $out;
+}
+
+function ks_call_shorten_url(string $reqUrl): array {
+    $ch = curl_init($reqUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_TIMEOUT        => 12,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_HTTPHEADER     => ['Accept: application/json, text/plain;q=0.9', 'User-Agent: NexusKeyServer/1.0'],
+    ]);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ['raw' => is_string($raw) ? trim($raw) : '', 'err' => $err, 'code' => $code];
+}
+
+function ks_parse_shortened_url(string $raw): array {
+    if ($raw === '') {
+        return ['ok' => false, 'error' => 'Link4m trả về phản hồi rỗng.'];
+    }
+    if (preg_match('#^https?://\S+$#i', $raw)) {
+        return ['ok' => true, 'short_url' => $raw];
+    }
+    $json = json_decode($raw, true);
+    if (is_array($json)) {
+        if (isset($json['status']) && in_array(strtolower((string)$json['status']), ['error', 'fail', 'failed'], true)) {
+            return ['ok' => false, 'error' => (string)($json['message'] ?? $json['msg'] ?? 'Link4m từ chối yêu cầu.')];
+        }
+        foreach (['shortenedUrl', 'short_url', 'shortlink', 'shortLink', 'url'] as $k) {
+            if (!empty($json[$k]) && is_string($json[$k]) && preg_match('#^https?://#i', $json[$k])) {
+                return ['ok' => true, 'short_url' => trim($json[$k])];
+            }
+        }
+        if (!empty($json['data']['url']) && is_string($json['data']['url']) && preg_match('#^https?://#i', $json['data']['url'])) {
+            return ['ok' => true, 'short_url' => trim($json['data']['url'])];
+        }
+        $msg = (string)($json['message'] ?? $json['msg'] ?? 'Không tìm thấy shortenedUrl trong phản hồi Link4m.');
+        return ['ok' => false, 'error' => $msg];
+    }
+    return ['ok' => false, 'error' => 'Phản hồi Link4m không hợp lệ: ' . mb_substr($raw, 0, 140)];
+}
+
+function ks_build_shorten_endpoint(string $template, string $token, string $targetUrl): string {
+    $tpl = trim($template);
+    if ($tpl === '') {
+        $tpl = 'https://link4m.co/api-shorten/v2?api={token}&url={url}';
+    }
+    if (str_contains($tpl, '{token}') || str_contains($tpl, '{url}')) {
+        return str_replace(['{token}', '{url}'], [rawurlencode($token), rawurlencode($targetUrl)], $tpl);
+    }
+    if (str_ends_with($tpl, 'url=')) {
+        return $tpl . rawurlencode($targetUrl);
+    }
+    $sep = str_contains($tpl, '?') ? '&' : '?';
+    return $tpl . $sep . 'api=' . rawurlencode($token) . '&url=' . rawurlencode($targetUrl);
+}
+
+function ks_shorten_via_link4m(PDO $pdo, string $targetUrl, ?string $overrideToken = null, ?string $overrideApiUrl = null): array {
+    $token = trim($overrideToken !== null ? $overrideToken : ks_get_setting($pdo, 'link4m_api_token'));
+    $apiUrl = trim($overrideApiUrl !== null ? $overrideApiUrl : ks_get_setting($pdo, 'link4m_api_url'));
+
+    if ($token === '') {
+        return ['ok' => false, 'error' => 'Chưa cấu hình API Token Link4m. Vui lòng vào trang Admin để thêm Token.'];
+    }
+
+    $reqUrl = ks_build_shorten_endpoint($apiUrl, $token, $targetUrl);
+    $resp = ks_call_shorten_url($reqUrl);
+
+    // Retry once with link4m.com mirror if primary link4m.co encounters a network/DNS failure
+    if ($resp['code'] === 0 && str_contains($reqUrl, 'link4m.co/')) {
+        $mirrorUrl = str_replace('link4m.co/', 'link4m.com/', $reqUrl);
+        $resp = ks_call_shorten_url($mirrorUrl);
+    }
+
+    if ($resp['code'] === 0) {
+        return ['ok' => false, 'error' => 'Không kết nối được tới Link4m: ' . ($resp['err'] ?: 'Timeout')];
+    }
+    if ($resp['code'] < 200 || $resp['code'] >= 300) {
+        return ['ok' => false, 'error' => 'Link4m trả về HTTP ' . $resp['code'] . ': ' . mb_substr($resp['raw'], 0, 140)];
+    }
+
+    return ks_parse_shortened_url($resp['raw']);
+}
+
+function ks_find_active_free_key(PDO $pdo, string $hwid, string $fingerprint): ?array {
+    $now = time();
+    $cleanHwid = ks_clean_hwid($hwid);
+    if ($cleanHwid !== '') {
+        $st = $pdo->prepare("SELECT * FROM license_keys WHERE key_type = 'free' AND is_locked = 0 AND (expires_at = 0 OR expires_at > :now) AND (hwid = :h OR bound_hwids LIKE :hl) ORDER BY id DESC LIMIT 1");
+        $st->execute([':now' => $now, ':h' => $cleanHwid, ':hl' => '%"' . $cleanHwid . '"%']);
+        $row = $st->fetch();
+        if ($row !== false) return $row;
+    }
+    if ($fingerprint !== '') {
+        $st = $pdo->prepare("SELECT * FROM license_keys WHERE key_type = 'free' AND is_locked = 0 AND (expires_at = 0 OR expires_at > :now) AND owner_fingerprint = :fp ORDER BY id DESC LIMIT 1");
+        $st->execute([':now' => $now, ':fp' => $fingerprint]);
+        $row = $st->fetch();
+        if ($row !== false) return $row;
+    }
+    return null;
+}
+
+function ks_start_link4m_challenge(PDO $pdo, string $hwid, string $fingerprint, string $ip): array {
+    if (ks_get_setting($pdo, 'free_key_enabled', '1') !== '1') {
+        return ['ok' => false, 'error' => 'Hệ thống cấp Key Free tạm thời đang bảo trì.'];
+    }
+    $cleanHwid = ks_clean_hwid($hwid);
+
+    // Return existing active 24h free key immediately if still valid
+    $existing = ks_find_active_free_key($pdo, $cleanHwid, $fingerprint);
+    if ($existing !== null) {
+        return [
+            'ok'              => true,
+            'already_has_key' => true,
+            'key'             => ks_format_key_public($existing),
+        ];
+    }
+
+    $pdo->exec('DELETE FROM getkey_challenges WHERE created_at < ' . (time() - 86400));
+
+    $token = bin2hex(random_bytes(16));
+    $secret = ks_get_setting($pdo, 'app_secret');
+    $sig = hash_hmac('sha256', "link4m|{$token}|{$cleanHwid}", $secret);
+    $callbackUrl = ks_base_url() . '/index.php?step=verify&token=' . rawurlencode($token) . '&sig=' . rawurlencode($sig);
+
+    $short = ks_shorten_via_link4m($pdo, $callbackUrl);
+    if (!$short['ok']) {
+        return ['ok' => false, 'error' => $short['error']];
+    }
+
+    $ins = $pdo->prepare("INSERT INTO getkey_challenges(token, sig, hwid, fingerprint, source_ip, short_url, issued_key, status, created_at, completed_at) VALUES(:tk, :sg, :hw, :fp, :ip, :su, '', 'pending', :t, 0)");
+    $ins->execute([
+        ':tk' => $token,
+        ':sg' => $sig,
+        ':hw' => $cleanHwid,
+        ':fp' => $fingerprint,
+        ':ip' => $ip,
+        ':su' => $short['short_url'],
+        ':t'  => time(),
+    ]);
+
+    return [
+        'ok'              => true,
+        'already_has_key' => false,
+        'short_url'       => $short['short_url'],
+        'token'           => $token,
+        'min_wait'        => max(0, (int)ks_get_setting($pdo, 'min_bypass_seconds', '15')),
+        'free_hours'      => max(1, (int)ks_get_setting($pdo, 'free_key_hours', '24')),
+    ];
+}
+
+function ks_complete_link4m_challenge(PDO $pdo, string $token, string $sig, string $fingerprint, string $ip): array {
+    $token = trim($token);
+    $sig = trim($sig);
+    if (!preg_match('/^[a-f0-9]{32}$/', $token) || !preg_match('/^[a-f0-9]{64}$/', $sig)) {
+        return ['ok' => false, 'code' => 'invalid_link', 'error' => 'Liên kết xác thực Link4m không hợp lệ. Vui lòng tạo lại link mới.'];
+    }
+
+    $st = $pdo->prepare('SELECT * FROM getkey_challenges WHERE token = :tk LIMIT 1');
+    $st->execute([':tk' => $token]);
+    $ch = $st->fetch();
+    if ($ch === false) {
+        return ['ok' => false, 'code' => 'not_found', 'error' => 'Phiên vượt link không tồn tại hoặc đã hết hạn. Vui lòng bấm Lấy Key lại.'];
+    }
+
+    $secret = ks_get_setting($pdo, 'app_secret');
+    $expectedSig = hash_hmac('sha256', "link4m|{$ch['token']}|{$ch['hwid']}", $secret);
+    if (!hash_equals($expectedSig, $sig) || !hash_equals((string)$ch['sig'], $sig)) {
+        return ['ok' => false, 'code' => 'bad_sig', 'error' => 'Chữ ký bảo mật không khớp (nghi vấn giả mạo link).'];
+    }
+
+    // Idempotent reload: return the already-issued key
+    if (($ch['status'] ?? '') === 'completed' && !empty($ch['issued_key'])) {
+        $kst = $pdo->prepare('SELECT * FROM license_keys WHERE key_code = :k LIMIT 1');
+        $kst->execute([':k' => (string)$ch['issued_key']]);
+        $existingKey = $kst->fetch();
+        if ($existingKey !== false) {
+            return ['ok' => true, 'reused' => true, 'key' => ks_format_key_public($existingKey)];
+        }
+    }
+
+    $now = time();
+    $createdAt = (int)$ch['created_at'];
+    if (($now - $createdAt) > 1800) {
+        return ['ok' => false, 'code' => 'expired_link', 'error' => 'Phiên vượt link đã quá 30 phút. Vui lòng tạo link mới.'];
+    }
+
+    // Anti-bypass check: do NOT mark challenge completed on early hit so Link4m link-preview bots cannot burn it!
+    $minWait = max(0, (int)ks_get_setting($pdo, 'min_bypass_seconds', '15'));
+    $elapsed = $now - $createdAt;
+    if ($minWait > 0 && $elapsed < $minWait) {
+        $waitLeft = $minWait - $elapsed;
+        return [
+            'ok'        => false,
+            'code'      => 'bypass_detected',
+            'wait_left' => $waitLeft,
+            'error'     => "Hệ thống phát hiện bạn vượt link quá nhanh ({$elapsed}s / tối thiểu {$minWait}s). Vui lòng hoàn thành đầy đủ bước Link4m rồi thử lại!",
+        ];
+    }
+
+    // Atomic Free 24h key issuance
+    $freeHours = max(1, (int)ks_get_setting($pdo, 'free_key_hours', '24'));
+    $prefix = ks_clean_prefix(ks_get_setting($pdo, 'free_key_prefix', 'FREE'), 'FREE');
+    $durSec = $freeHours * 3600;
+    $expiresAt = $now + $durSec;
+    $cleanHwid = (string)($ch['hwid'] ?? '');
+    $boundJson = $cleanHwid !== '' ? json_encode([$cleanHwid]) : '[]';
+    $ownerFp = $fingerprint !== '' ? $fingerprint : (string)($ch['fingerprint'] ?? '');
+
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $rechk = $pdo->prepare('SELECT status, issued_key FROM getkey_challenges WHERE token = :tk LIMIT 1');
+        $rechk->execute([':tk' => $token]);
+        $cur = $rechk->fetch();
+        if ($cur !== false && ($cur['status'] ?? '') === 'completed' && !empty($cur['issued_key'])) {
+            $pdo->exec('COMMIT');
+            $kst = $pdo->prepare('SELECT * FROM license_keys WHERE key_code = :k LIMIT 1');
+            $kst->execute([':k' => (string)$cur['issued_key']]);
+            $kRow = $kst->fetch();
+            if ($kRow !== false) {
+                return ['ok' => true, 'reused' => true, 'key' => ks_format_key_public($kRow)];
+            }
+        }
+
+        $keyCode = ks_generate_key_code($pdo, $prefix);
+        $insKey = $pdo->prepare("INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, 'free', :nt, :hw, :bh, 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)");
+        $insKey->execute([
+            ':kc'  => $keyCode,
+            ':nt'  => "Free {$freeHours}h qua Link4m",
+            ':hw'  => $cleanHwid,
+            ':bh'  => $boundJson,
+            ':dur' => $durSec,
+            ':exp' => $expiresAt,
+            ':fp'  => $ownerFp,
+            ':ip'  => $ip,
+            ':crt' => $now,
+        ]);
+        $keyId = (int)$pdo->lastInsertId();
+
+        $pdo->prepare("UPDATE getkey_challenges SET status = 'completed', issued_key = :kc, completed_at = :t WHERE token = :tk")
+            ->execute([':kc' => $keyCode, ':t' => $now, ':tk' => $token]);
+
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->exec('ROLLBACK');
+        return ['ok' => false, 'code' => 'db_error', 'error' => 'Lỗi hệ thống khi tạo Key: ' . $e->getMessage()];
+    }
+
+    $stKey = $pdo->prepare('SELECT * FROM license_keys WHERE id = :id LIMIT 1');
+    $stKey->execute([':id' => $keyId]);
+    $newRow = $stKey->fetch();
+    return ['ok' => true, 'reused' => false, 'key' => ks_format_key_public((array)$newRow)];
+}
+
+function ks_log_verify(PDO $pdo, string $keyCode, string $hwid, string $ip, string $result, string $message): void {
+    $ins = $pdo->prepare('INSERT INTO verify_logs(key_code, hwid, ip, result, message, created_at) VALUES(:k, :h, :ip, :r, :m, :t)');
+    $ins->execute([
+        ':k'  => mb_substr($keyCode, 0, 80),
+        ':h'  => mb_substr($hwid, 0, 96),
+        ':ip' => $ip,
+        ':r'  => $result,
+        ':m'  => mb_substr($message, 0, 200),
+        ':t'  => time(),
+    ]);
+    $pdo->exec('DELETE FROM verify_logs WHERE id NOT IN (SELECT id FROM verify_logs ORDER BY id DESC LIMIT 300)');
+}
+
+function ks_check_key_readonly(PDO $pdo, string $keyCode): array {
+    $k = trim($keyCode);
+    if ($k === '') {
+        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Vui lòng nhập mã Key.'];
+    }
+    $st = $pdo->prepare('SELECT * FROM license_keys WHERE UPPER(key_code) = UPPER(:k) LIMIT 1');
+    $st->execute([':k' => $k]);
+    $row = $st->fetch();
+    if ($row === false) {
+        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Mã Key không tồn tại trên hệ thống.'];
+    }
+    $pub = ks_format_key_public($row, false);
+    if ($pub['is_locked']) {
+        $reason = $pub['lock_reason'] !== '' ? " ({$pub['lock_reason']})" : '';
+        return array_merge($pub, ['ok' => false, 'status' => 'locked', 'msg' => 'Key đã bị khoá bởi Admin' . $reason]);
+    }
+    if ($pub['state'] === 'expired') {
+        return array_merge($pub, ['ok' => false, 'status' => 'expired', 'msg' => 'Key đã hết hạn sử dụng.']);
+    }
+    $msg = $pub['state'] === 'pending'
+        ? 'Key hợp lệ (chưa kích hoạt — sẽ bắt đầu đếm giờ khi đăng nhập lần đầu).'
+        : ($pub['is_lifetime'] ? 'Key hợp lệ (Vĩnh viễn).' : 'Key hợp lệ.');
+    return array_merge($pub, ['ok' => true, 'status' => 'valid', 'msg' => $msg]);
+}
+
+function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $ip, bool $recordLog = true): array {
+    $k = trim($keyCode);
+    $cleanHwid = ks_clean_hwid($hwid);
+    $now = time();
+
+    if ($k === '') {
+        if ($recordLog) ks_log_verify($pdo, '(trống)', $cleanHwid, $ip, 'invalid', 'Thiếu tham số key');
+        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Thiếu mã Key xác thực.'];
+    }
+
+    $st = $pdo->prepare('SELECT * FROM license_keys WHERE UPPER(key_code) = UPPER(:k) LIMIT 1');
+    $st->execute([':k' => $k]);
+    $row = $st->fetch();
+
+    if ($row === false) {
+        if ($recordLog) ks_log_verify($pdo, $k, $cleanHwid, $ip, 'invalid', 'Key không tồn tại');
+        return ['ok' => false, 'status' => 'invalid', 'msg' => 'Mã Key không tồn tại hoặc đã bị xoá.'];
+    }
+
+    if (!empty($row['is_locked'])) {
+        $reason = trim((string)($row['lock_reason'] ?? ''));
+        $msg = 'Key đã bị Admin khoá' . ($reason !== '' ? ": {$reason}" : '.');
+        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'locked', $msg);
+        return ['ok' => false, 'status' => 'locked', 'lock_reason' => $reason, 'msg' => $msg];
+    }
+
+    $dur = (int)($row['duration_seconds'] ?? 0);
+    $exp = (int)($row['expires_at'] ?? 0);
+    $firstUse = !empty($row['activate_on_first_use']);
+
+    // Check expiration before mutating anything
+    if ($exp > 0 && $exp <= $now) {
+        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'expired', 'Key đã hết hạn');
+        return ['ok' => false, 'status' => 'expired', 'expires_at' => $exp, 'msg' => 'Key đã hết hạn sử dụng.'];
+    }
+
+    $bound = json_decode((string)($row['bound_hwids'] ?? '[]'), true);
+    if (!is_array($bound)) $bound = [];
+    if (!$bound && trim((string)($row['hwid'] ?? '')) !== '') {
+        $bound = [trim((string)$row['hwid'])];
+    }
+    $maxDevices = max(1, (int)($row['max_devices'] ?? 1));
+
+    if ($cleanHwid !== '' && !in_array($cleanHwid, $bound, true)) {
+        if (count($bound) >= $maxDevices) {
+            $msg = "Key đã đạt giới hạn thiết bị ({$maxDevices}/{$maxDevices}). Liên hệ Admin để reset HWID.";
+            if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'hwid_mismatch', $msg);
+            return [
+                'ok'            => false,
+                'status'        => 'hwid_mismatch',
+                'max_devices'   => $maxDevices,
+                'bound_devices' => count($bound),
+                'msg'           => $msg,
+            ];
+        }
+        $bound[] = $cleanHwid;
+    }
+
+    // Activate on first valid verify if configured
+    if ($firstUse && $exp === 0 && $dur > 0) {
+        $exp = $now + $dur;
+    }
+
+    $primaryHwid = $bound[0] ?? '';
+    $upd = $pdo->prepare('UPDATE license_keys SET hwid = :hw, bound_hwids = :bh, expires_at = :exp, verify_count = verify_count + 1, last_verified_at = :t WHERE id = :id');
+    $upd->execute([
+        ':hw'  => $primaryHwid,
+        ':bh'  => json_encode(array_values($bound)),
+        ':exp' => $exp,
+        ':t'   => $now,
+        ':id'  => (int)$row['id'],
+    ]);
+
+    $row['hwid'] = $primaryHwid;
+    $row['bound_hwids'] = json_encode(array_values($bound));
+    $row['expires_at'] = $exp;
+    $row['verify_count'] = (int)($row['verify_count'] ?? 0) + 1;
+    $row['last_verified_at'] = $now;
+
+    $decryptKey = ks_get_setting($pdo, 'decrypt_key');
+    $pub = ks_format_key_public($row, true, $decryptKey);
+
+    if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'valid', 'Xác thực thành công');
+
+    return array_merge($pub, [
+        'ok'     => true,
+        'status' => 'valid',
+        'expire' => $exp > 0 ? gmdate('Y-m-d H:i:s', $exp) : 'lifetime',
+        'msg'    => 'Xác thực Key thành công!',
+    ]);
+}
+
+$ksPdo = ks_open_db($ksDataDir, $ksEnv);

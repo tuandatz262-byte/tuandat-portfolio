@@ -1,6 +1,7 @@
-.DS_Store
+data/
 storage/
-graphify-out/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+.DS_Store
+__pycache__/

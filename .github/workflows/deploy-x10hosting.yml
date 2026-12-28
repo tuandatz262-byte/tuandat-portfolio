@@ -1,4 +1,4 @@
-name: Auto Deploy Telegram Bot Studio to x10Hosting (FTPS)
+name: Auto Deploy Nexus Key Server to x10Hosting (FTPS)
 
 on:
   push:
@@ -12,26 +12,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run PHP Syntax Check, All 13 Backend TDD Suites & UI Security Contract
+      - name: Run PHP Syntax Checks, 5 Backend TDD Suites & UI Security Contract
         run: |
+          php -l core.php
           php -l api.php
-          php tests/test_bot_api.php
-          python3 tests/test_bot_ui.py
+          php -l index.php
+          php -l admin.php
+          php -l api-server.php
+          php -l verify.php
+          php -l getkey.php
+          php tests/test_key_server_api.php
+          python3 tests/test_key_server_ui.py
 
-      - name: Deploy via FTPS, Preserve Storage & Sync Official Telegram Webhook + Commands
+      - name: Wipe Old Site, Deploy Nexus Key Server via FTPS & Preserve data/
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_DIR: ${{ secrets.FTP_DIR }}
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          AI_API_KEY: ${{ secrets.AI_API_KEY }}
-          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
           BOT_ADMIN_PASSWORD: ${{ secrets.BOT_ADMIN_PASSWORD }}
           BOT_APP_SECRET: ${{ secrets.BOT_APP_SECRET }}
+          LINK4M_API_TOKEN: ${{ secrets.LINK4M_API_TOKEN }}
         run: |
           python3 - <<'PY'
-          import ftplib, hashlib, hmac, io, json, os, re, socket, ssl, sys, urllib.request
+          import ftplib, io, os, re, socket, ssl, sys
 
           raw_host = os.environ.get("FTP_SERVER", "").strip()
           user = os.environ.get("FTP_USERNAME", "").strip()
@@ -100,7 +104,8 @@ jobs:
                       ftps.cwd(part)
               ftps.cwd(cur)
 
-          PROTECTED_NAMES = {".well-known", "cgi-bin", "storage"}
+          # Wipe legacy site completely (including old Telegram bot storage/), preserve only data/ on future deploys
+          PROTECTED_NAMES = {".well-known", "cgi-bin", "data"}
 
           def rmtree_remote(rel_path):
               cur = ftps.pwd()
@@ -143,7 +148,7 @@ jobs:
               if not targets:
                   targets.append(".")
 
-          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out", "tests", "storage"}
+          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out", "tests", "data", "storage"}
           local_files = []
           for root, dirs, files in os.walk("."):
               dirs[:] = [d for d in dirs if d not in SKIP_LOCAL]
@@ -159,23 +164,19 @@ jobs:
               return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
           app_secret = os.environ.get("BOT_APP_SECRET", "").strip()
-          tg_token = os.environ.get("TG_BOT_TOKEN", "").strip()
-          webhook_secret = hmac.new(app_secret.encode("utf-8"), b"tg_webhook_v2", hashlib.sha256).hexdigest()[:32]
-          print(f"::add-mask::{webhook_secret}")
+          admin_pw = os.environ.get("BOT_ADMIN_PASSWORD", "admin@2026").strip() or "admin@2026"
+          l4m_token = os.environ.get("LINK4M_API_TOKEN", "").strip()
 
           env_php = (
               "<?php\nreturn [\n"
-              f"    'ADMIN_PASSWORD' => {php_str(os.environ.get('BOT_ADMIN_PASSWORD', 'admin@2026'))},\n"
-              f"    'APP_SECRET'     => {php_str(app_secret)},\n"
-              f"    'WEBHOOK_SECRET' => {php_str(webhook_secret)},\n"
-              f"    'TG_BOT_TOKEN'   => {php_str(tg_token)},\n"
-              f"    'AI_BASE_URL'    => {php_str(os.environ.get('AI_BASE_URL', 'https://codex.fosta.app/v1').strip())},\n"
-              f"    'AI_API_KEY'     => {php_str(os.environ.get('AI_API_KEY', '').strip())},\n"
-              "    'AI_MODEL'       => 'gpt-6.2-sol',\n"
+              f"    'ADMIN_PASSWORD'   => {php_str(admin_pw)},\n"
+              f"    'APP_SECRET'       => {php_str(app_secret)},\n"
+              f"    'LINK4M_API_TOKEN' => {php_str(l4m_token)},\n"
               "];\n"
           ).encode("utf-8")
 
-          storage_htaccess = b"Options -Indexes\nRequire all denied\n"
+          data_htaccess = b"Options -Indexes\nRequire all denied\n"
+          check_files = ("index.php", "admin.php", "api-server.php", "api.php", "verify.php", "getkey.php", "core.php", "data/env.php")
 
           verified_sizes = {}
           base_pwd = ftps.pwd()
@@ -197,56 +198,20 @@ jobs:
                   with open(local_rel, "rb") as f:
                       ftps.storbinary(f"STOR {remote_rel}", f)
 
-              ensure_dir("storage")
-              ftps.storbinary("STOR storage/.htaccess", io.BytesIO(storage_htaccess))
-              ftps.storbinary("STOR storage/index.html", io.BytesIO(b""))
-              ftps.storbinary("STOR storage/env.php", io.BytesIO(env_php))
+              ensure_dir("data")
+              ftps.storbinary("STOR data/.htaccess", io.BytesIO(data_htaccess))
+              ftps.storbinary("STOR data/index.html", io.BytesIO(b""))
+              ftps.storbinary("STOR data/env.php", io.BytesIO(env_php))
 
               ftps.voidcmd("TYPE I")
-              for check_file in ("index.html", "api.php", "storage/env.php"):
-                  verified_sizes[check_file] = ftps.size(check_file)
+              for cf in check_files:
+                  verified_sizes[cf] = ftps.size(cf)
 
           ftps.quit()
 
-          # Register webhook & slash commands directly via official api.telegram.org
-          def tg_post(method, payload):
-              req = urllib.request.Request(
-                  f"https://api.telegram.org/bot{tg_token}/{method}",
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers={"Content-Type": "application/json"},
-                  method="POST",
-              )
-              with urllib.request.urlopen(req, timeout=15) as r:
-                  return json.loads(r.read().decode("utf-8"))
-
-          me = tg_post("getMe", {})
-          bot_user = (me.get("result") or {}).get("username", "")
-
-          wh_url = "https://nexusaivn.site/api.php?action=webhook"
-          set_wh = tg_post("setWebhook", {
-              "url": wh_url,
-              "secret_token": webhook_secret,
-              "allowed_updates": ["message", "edited_message", "callback_query"],
-              "max_connections": 40,
-          })
-          tg_post("setMyCommands", {
-              "commands": [
-                  {"command": "new", "description": "Tạo đoạn chat mới (tiết kiệm Token, giữ dữ liệu cũ)"},
-                  {"command": "history", "description": "Xem & mở lại các đoạn chat đã lưu"},
-                  {"command": "ref", "description": "Giới thiệu bạn bè nhận +5,000,000 (5M) Token"},
-                  {"command": "token", "description": "Kiểm tra số dư Token & thống kê"},
-                  {"command": "setfome", "description": "(Admin) Cập nhật Fome 100% trực tiếp trên Telegram"},
-              ]
-          })
-          wh_info = (tg_post("getWebhookInfo", {}).get("result") or {})
-
-          print(
-              f"::notice::TELEGRAM BOT STUDIO v2.2 LIVE! FTPS_Sizes={verified_sizes} "
-              f"Bot=@{bot_user} WebhookOK={set_wh.get('ok')} "
-              f"Allowed={wh_info.get('allowed_updates')} LastErr={wh_info.get('last_error_message', '')}"
-          )
-
-          if not set_wh.get("ok") or verified_sizes.get("api.php", 0) <= 0 or verified_sizes.get("index.html", 0) <= 0:
-              print("::error::FTPS or Telegram setWebhook verification failed!")
-              sys.exit(1)
+          print(f"::notice::NEXUS KEY SERVER LIVE! FTPS_Sizes={verified_sizes}")
+          for cf in check_files:
+              if (verified_sizes.get(cf) or 0) <= 0:
+                  print(f"::error::Uploaded file missing or empty: {cf}")
+                  sys.exit(1)
           PY
