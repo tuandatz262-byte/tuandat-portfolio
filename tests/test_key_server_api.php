@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 /**
  * TDD Backend & Security Test Suite for Nexus Key Server
- * Covers: Health/Auth boundary, Admin Link4m config, GetKey 24h anti-bypass,
- *         Full Key Lifecycle (Create/Lock/Unlock/HWID/Extend/Delete/Purge),
- *         Public API Server & Verify aliases.
+ * Covers: Health/Auth boundary, Admin Link4m config, GetKey 24h without HWID + anti-bypass,
+ *         1 Key = 1 Device enforcement (auto-bind, device_mismatch, admin_reset_device),
+ *         Full Key Lifecycle (Create/Lock/Unlock/Extend/Delete/Purge),
+ *         Public API Server, Win11 Light UI markers, & download.php whitelist.
  */
 
 $tmpDir = sys_get_temp_dir() . '/ks_test_' . getmypid() . '_' . random_int(1000, 9999);
@@ -89,6 +90,11 @@ if ($uriPath === '/verify' || $uriPath === '/verify/') {
     require $docRoot . '/verify.php';
     exit;
 }
+if ($uriPath === '/download-dylib' || $uriPath === '/download-dylib/') {
+    $_GET['file'] = 'dylib';
+    require $docRoot . '/download.php';
+    exit;
+}
 if ($filePath && is_file($filePath) && str_starts_with($filePath, realpath($docRoot))) {
     return false;
 }
@@ -119,7 +125,7 @@ function req(string $url, string $method = 'GET', $body = null, array $headers =
         CURLOPT_FOLLOWLOCATION => false,
     ]);
     $hdrs = [];
-    if (is_array($body)) {
+    if (is_array($body) || is_object($body)) {
         $hdrs[] = 'Content-Type: application/json';
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
     } elseif ($body !== null) {
@@ -196,11 +202,11 @@ $testL4m = req("$api?action=admin_test_link4m", 'POST', [], $authHdr);
 assert_true($testL4m['code'] === 200 && ($testL4m['json']['ok'] ?? false) === true && str_contains((string)($testL4m['json']['short_url'] ?? ''), '/go/'), 'Suite 2e: admin_test_link4m returns shortened URL (' . $testL4m['raw'] . ')');
 
 // =========================================================================
-// SUITE 3: GetKey Free 24h via Link4m + Anti-Bypass
+// SUITE 3: GetKey Free 24h via Link4m (NO HWID) + Anti-Bypass
 // =========================================================================
 $cookieJar = $tmpDir . '/user_cookies.txt';
-$startGk = req("$api?action=start_getkey", 'POST', ['hwid' => 'HWID_PHONE_01'], [], $cookieJar);
-assert_true($startGk['code'] === 200 && ($startGk['json']['ok'] ?? false) === true && str_contains((string)($startGk['json']['short_url'] ?? ''), '/go/'), 'Suite 3a: start_getkey returns Link4m short_url (' . $startGk['raw'] . ')');
+$startGk = req("$api?action=start_getkey", 'POST', new stdClass(), [], $cookieJar);
+assert_true($startGk['code'] === 200 && ($startGk['json']['ok'] ?? false) === true && str_contains((string)($startGk['json']['short_url'] ?? ''), '/go/'), 'Suite 3a: start_getkey without HWID returns Link4m short_url (' . $startGk['raw'] . ')');
 
 $mockLines = array_filter(explode("\n", trim((string)file_get_contents($mockLog))));
 $lastMock = json_decode((string)end($mockLines), true);
@@ -223,12 +229,21 @@ $okCallback = req($callbackUrl, 'GET', null, [], $cookieJar);
 assert_true($okCallback['code'] === 200 && preg_match('/id="issuedKeyText">\s*(FREE-[A-Z0-9]{4}-[A-Z0-9]{4})\s*</', $okCallback['raw'], $mFreeKey) === 1, 'Suite 3e: valid Link4m callback issues FREE-XXXX-XXXX 24h key');
 $issuedFreeKey = $mFreeKey[1];
 
+// Newly issued Free key starts unbound (max_devices=1, bound_devices=0, device_bound=false)
+$chkIssued = req("$api?action=check&key=" . rawurlencode($issuedFreeKey));
+assert_true(
+    ($chkIssued['json']['max_devices'] ?? 0) === 1
+    && ($chkIssued['json']['bound_devices'] ?? -1) === 0
+    && ($chkIssued['json']['device_bound'] ?? true) === false,
+    'Suite 3e2: new Free 24h key starts unbound for 1 device (' . $chkIssued['raw'] . ')'
+);
+
 // Reloading same callback URL must return the EXACT same key idempotently
 $reloadCallback = req($callbackUrl, 'GET', null, [], $cookieJar);
 assert_true($reloadCallback['code'] === 200 && str_contains($reloadCallback['raw'], $issuedFreeKey), 'Suite 3f: reloading completed callback returns same key idempotently');
 
-// Calling start_getkey again with same HWID returns already_has_key=true
-$repeatGk = req("$api?action=start_getkey", 'POST', ['hwid' => 'HWID_PHONE_01'], [], $cookieJar);
+// Calling start_getkey again with same session returns already_has_key=true
+$repeatGk = req("$api?action=start_getkey", 'POST', new stdClass(), [], $cookieJar);
 assert_true(
     $repeatGk['code'] === 200
     && ($repeatGk['json']['already_has_key'] ?? false) === true
@@ -238,30 +253,42 @@ assert_true(
 );
 
 // =========================================================================
-// SUITE 4: Full Admin Key Lifecycle
+// SUITE 4: 1 Key = 1 Device Enforcement & Full Admin Key Lifecycle
 // =========================================================================
 $batchVip = req("$api?action=admin_create_keys", 'POST', [
     'key_type'       => 'vip',
     'prefix'         => 'VIP',
     'quantity'       => 3,
     'duration_hours' => 168,
-    'max_devices'    => 1,
+    'max_devices'    => 5, // Server MUST clamp strictly to 1 device!
     'note'           => 'Khach VIP',
 ], $authHdr);
-assert_true($batchVip['code'] === 200 && count($batchVip['json']['keys'] ?? []) === 3, 'Suite 4a: admin_create_keys creates 3 VIP keys (' . $batchVip['raw'] . ')');
+assert_true(
+    $batchVip['code'] === 200
+    && count($batchVip['json']['keys'] ?? []) === 3
+    && (int)($batchVip['json']['keys'][0]['max_devices'] ?? 0) === 1
+    && ($batchVip['json']['keys'][0]['device_bound'] ?? true) === false,
+    'Suite 4a: admin_create_keys creates 3 VIP keys strictly locked to max_devices=1 and unbound (' . $batchVip['raw'] . ')'
+);
 $vipKey1 = (string)$batchVip['json']['keys'][0]['key_code'];
 $vipId1  = (int)$batchVip['json']['keys'][0]['id'];
 $vipId2  = (int)$batchVip['json']['keys'][1]['id'];
 $vipKey2 = (string)$batchVip['json']['keys'][1]['key_code'];
+$vipKey3 = (string)$batchVip['json']['keys'][2]['key_code'];
 
 $lifeVip = req("$api?action=admin_create_keys", 'POST', [
     'key_type'       => 'vip',
     'custom_key'     => 'VIP-LIFETIME-2026',
     'duration_hours' => 0,
-    'max_devices'    => 2,
+    'max_devices'    => 3,
     'note'           => 'Key Vinh Vien',
 ], $authHdr);
-assert_true($lifeVip['code'] === 200 && ($lifeVip['json']['keys'][0]['key_code'] ?? '') === 'VIP-LIFETIME-2026', 'Suite 4b: custom lifetime key created');
+assert_true(
+    $lifeVip['code'] === 200
+    && ($lifeVip['json']['keys'][0]['key_code'] ?? '') === 'VIP-LIFETIME-2026'
+    && (int)($lifeVip['json']['keys'][0]['max_devices'] ?? 0) === 1,
+    'Suite 4b: custom lifetime key created strictly with max_devices=1'
+);
 
 $firstUseVip = req("$api?action=admin_create_keys", 'POST', [
     'key_type'              => 'vip',
@@ -271,13 +298,16 @@ $firstUseVip = req("$api?action=admin_create_keys", 'POST', [
 ], $authHdr);
 assert_true($firstUseVip['code'] === 200, 'Suite 4c: activate_on_first_use key created');
 
-// Verify binds DEV_A & returns decrypt_key + rich time metadata
-$vA = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_A']);
+// Verify binds DEV_A & returns decrypt_key + rich time metadata + device_bound=true
+$vA = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'device_id' => 'DEV_A']);
 assert_true(
     $vA['code'] === 200
     && ($vA['json']['status'] ?? '') === 'valid'
     && ($vA['json']['is_valid'] ?? false) === true
     && ($vA['json']['is_expired'] ?? true) === false
+    && ($vA['json']['device_bound'] ?? false) === true
+    && (int)($vA['json']['bound_devices'] ?? 0) === 1
+    && (int)($vA['json']['max_devices'] ?? 0) === 1
     && !empty($vA['json']['decrypt_key'])
     && (int)($vA['json']['remaining_seconds'] ?? 0) > 600000
     && is_int($vA['json']['server_time'] ?? null)
@@ -293,30 +323,45 @@ assert_true(
     && is_int($vA['json']['remaining']['hours'] ?? null)
     && is_int($vA['json']['remaining']['minutes'] ?? null)
     && is_int($vA['json']['remaining']['seconds'] ?? null),
-    'Suite 4d: verify binds DEV_A and returns decrypt_key + rich time metadata (' . $vA['raw'] . ')'
+    'Suite 4d: verify binds DEV_A (1/1) and returns decrypt_key + rich time metadata (' . $vA['raw'] . ')'
 );
 
-// Mismatched device rejected
-$vB = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+// Mismatched second device rejected with device_mismatch
+$vB = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'device_id' => 'DEV_B']);
 assert_true(
-    ($vB['json']['status'] ?? '') === 'hwid_mismatch'
+    ($vB['json']['status'] ?? '') === 'device_mismatch'
     && ($vB['json']['is_valid'] ?? true) === false
+    && ($vB['json']['device_bound'] ?? false) === true
     && is_int($vB['json']['server_time'] ?? null)
     && ($vB['json']['server_time'] ?? 0) > 1700000000
     && !empty($vB['json']['server_time_vn']),
-    'Suite 4e: verify rejects DEV_B with hwid_mismatch + server_time (' . $vB['raw'] . ')'
+    'Suite 4e: verify rejects DEV_B with device_mismatch + server_time (' . $vB['raw'] . ')'
 );
 
-// Reset HWID allows DEV_B
-$rst = req("$api?action=admin_reset_hwid", 'POST', ['id' => $vipId1], $authHdr);
-assert_true($rst['code'] === 200, 'Suite 4f: admin_reset_hwid succeeds');
-$vB2 = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
-assert_true(($vB2['json']['status'] ?? '') === 'valid', 'Suite 4g: after reset HWID, DEV_B verifies valid');
+// Admin reset device allows DEV_B
+$rst = req("$api?action=admin_reset_device", 'POST', ['id' => $vipId1], $authHdr);
+assert_true($rst['code'] === 200 && ($rst['json']['key']['device_bound'] ?? true) === false, 'Suite 4f: admin_reset_device clears device binding');
+$vB2 = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'device_id' => 'DEV_B']);
+assert_true(($vB2['json']['status'] ?? '') === 'valid' && ($vB2['json']['device_bound'] ?? false) === true, 'Suite 4g: after reset device, DEV_B verifies valid');
+
+// Key-only verify (no device_id) auto-binds 1 device fingerprint and rejects a different device
+$vAuto = req("$api?action=verify", 'POST', ['key' => $vipKey3]);
+assert_true(
+    ($vAuto['json']['status'] ?? '') === 'valid'
+    && ($vAuto['json']['device_bound'] ?? false) === true
+    && (int)($vAuto['json']['bound_devices'] ?? 0) === 1,
+    'Suite 4g2: key-only verify without device_id auto-binds 1 device (' . $vAuto['raw'] . ')'
+);
+$vAutoOther = req("$api?action=verify", 'POST', ['key' => $vipKey3, 'device_id' => 'OTHER_DEV']);
+assert_true(
+    ($vAutoOther['json']['status'] ?? '') === 'device_mismatch',
+    'Suite 4g3: second different device rejected on auto-bound key (' . $vAutoOther['raw'] . ')'
+);
 
 // Lock key with reason & unlock
 $lk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => true, 'reason' => 'Share key'], $authHdr);
 assert_true($lk['code'] === 200, 'Suite 4h: admin_lock_key locks key');
-$vLk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+$vLk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'device_id' => 'DEV_B']);
 assert_true(
     ($vLk['json']['status'] ?? '') === 'locked'
     && ($vLk['json']['is_valid'] ?? true) === false
@@ -329,13 +374,18 @@ assert_true(
 
 $unlk = req("$api?action=admin_lock_key", 'POST', ['id' => $vipId1, 'locked' => false], $authHdr);
 assert_true($unlk['code'] === 200, 'Suite 4j: unlock key');
-$vUnlk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'hwid' => 'DEV_B']);
+$vUnlk = req("$api?action=verify", 'POST', ['key' => $vipKey1, 'device_id' => 'DEV_B']);
 assert_true(($vUnlk['json']['status'] ?? '') === 'valid', 'Suite 4k: unlocked key returns valid');
 
 // Extend +72h & set lifetime
 $beforeExp = (int)($vUnlk['json']['expires_at'] ?? 0);
-$ext = req("$api?action=admin_extend_key", 'POST', ['id' => $vipId1, 'add_hours' => 72], $authHdr);
-assert_true($ext['code'] === 200 && (int)($ext['json']['key']['expires_at'] ?? 0) >= $beforeExp + 72 * 3600 - 5, 'Suite 4l: admin_extend_key adds +72h');
+$ext = req("$api?action=admin_extend_key", 'POST', ['id' => $vipId1, 'add_hours' => 72, 'max_devices' => 10], $authHdr);
+assert_true(
+    $ext['code'] === 200
+    && (int)($ext['json']['key']['expires_at'] ?? 0) >= $beforeExp + 72 * 3600 - 5
+    && (int)($ext['json']['key']['max_devices'] ?? 0) === 1,
+    'Suite 4l: admin_extend_key adds +72h and keeps max_devices=1'
+);
 
 $setLife = req("$api?action=admin_extend_key", 'POST', ['id' => $vipId1, 'set_lifetime' => true], $authHdr);
 assert_true($setLife['code'] === 200 && ($setLife['json']['key']['is_lifetime'] ?? false) === true, 'Suite 4m: admin_extend_key sets lifetime');
@@ -343,7 +393,7 @@ assert_true($setLife['code'] === 200 && ($setLife['json']['key']['is_lifetime'] 
 // Delete key
 $del = req("$api?action=admin_delete_key", 'POST', ['id' => $vipId2], $authHdr);
 assert_true($del['code'] === 200, 'Suite 4n: admin_delete_key removes key');
-$vDel = req("$api?action=verify", 'POST', ['key' => $vipKey2, 'hwid' => 'DEV_X']);
+$vDel = req("$api?action=verify", 'POST', ['key' => $vipKey2, 'device_id' => 'DEV_X']);
 assert_true(
     ($vDel['json']['status'] ?? '') === 'invalid'
     && ($vDel['json']['is_valid'] ?? true) === false
@@ -357,7 +407,7 @@ assert_true(
 $pdoTest = new PDO('sqlite:' . $tmpDir . '/keys.sqlite');
 $pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, duration_seconds, expires_at, created_at) VALUES('EXP-OLD-001', 'free', 1, '[]', 86400, :exp, :crt)")
     ->execute([':exp' => time() - 3600, ':crt' => time() - 90000]);
-$vExp = req("$api?action=verify", 'POST', ['key' => 'EXP-OLD-001', 'hwid' => 'DEV_EXP']);
+$vExp = req("$api?action=verify", 'POST', ['key' => 'EXP-OLD-001', 'device_id' => 'DEV_EXP']);
 assert_true(
     ($vExp['json']['status'] ?? '') === 'expired'
     && ($vExp['json']['is_expired'] ?? false) === true
@@ -373,8 +423,16 @@ $purge = req("$api?action=admin_purge_expired", 'POST', [], $authHdr);
 assert_true($purge['code'] === 200 && (int)($purge['json']['deleted'] ?? 0) >= 1, 'Suite 4p: admin_purge_expired deletes expired keys (' . $purge['raw'] . ')');
 
 // =========================================================================
-// SUITE 5: Public API Key Server & Alias Endpoints
+// SUITE 5: Public API Server, Win11 Pages, download.php Whitelist & Aliases
 // =========================================================================
+$indexPage = req("$baseRoot/index.php");
+assert_true(
+    $indexPage['code'] === 200
+    && !str_contains($indexPage['raw'], 'id="hwidInput"')
+    && str_contains(strtolower($indexPage['raw']), '#0067c0'),
+    'Suite 5a0: index.php removes hwidInput and uses Win11 Light Fluent accent #0067c0'
+);
+
 $apiServerPage = req("$baseRoot/api-server.php");
 assert_true(
     $apiServerPage['code'] === 200
@@ -383,14 +441,18 @@ assert_true(
     && str_contains($apiServerPage['raw'], 'apiTestForm')
     && str_contains($apiServerPage['raw'], 'copyFullDocsBtn')
     && str_contains($apiServerPage['raw'], 'apiTestSummary')
+    && str_contains($apiServerPage['raw'], 'downloadDylibBtn')
+    && str_contains($apiServerPage['raw'], 'downloadDylibSourceBtn')
+    && str_contains($apiServerPage['raw'], 'download.php?file=dylib')
+    && str_contains($apiServerPage['raw'], 'device_mismatch')
+    && str_contains($apiServerPage['raw'], 'device_id')
     && str_contains($apiServerPage['raw'], 'remaining_seconds')
     && str_contains($apiServerPage['raw'], 'remaining_human')
     && str_contains($apiServerPage['raw'], 'server_time')
     && str_contains($apiServerPage['raw'], 'expires_vn')
     && str_contains($apiServerPage['raw'], 'is_lifetime')
-    && str_contains($apiServerPage['raw'], 'hwid_mismatch')
     && str_contains($apiServerPage['raw'], 'step-grid'),
-    'Suite 5a: public /api-server.php loads without auth with full guide, fields & tester'
+    'Suite 5a: public /api-server.php loads without auth with full guide, Win11 UI & Dylib download'
 );
 
 $chkLife = req("$api?action=check&key=VIP-LIFETIME-2026");
@@ -407,20 +469,31 @@ assert_true(
     'Suite 5b: public check endpoint returns rich lifetime metadata without leaking decrypt_key (' . $chkLife['raw'] . ')'
 );
 
-// Check read-only hwid_allowed accuracy without mutating bound_hwids
-$chkAllowedFull = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&hwid=DEV_NEW');
+// Check read-only device_allowed accuracy without mutating bound devices
+$chkAllowedFull = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&device_id=DEV_NEW');
 assert_true(
-    ($chkAllowedFull['json']['hwid_allowed'] ?? true) === false
+    ($chkAllowedFull['json']['device_allowed'] ?? true) === false
     && (int)($chkAllowedFull['json']['bound_devices'] ?? 0) === 1,
-    'Suite 5b2: check with hwid reports hwid_allowed=false when device limit reached without mutating (' . $chkAllowedFull['raw'] . ')'
+    'Suite 5b2: check with device_id reports device_allowed=false when locked to another device (' . $chkAllowedFull['raw'] . ')'
 );
-$chkAllowedSame = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&hwid=DEV_B');
+$chkAllowedSame = req("$api?action=check&key=" . rawurlencode($vipKey1) . '&device_id=DEV_B');
 assert_true(
-    ($chkAllowedSame['json']['hwid_allowed'] ?? false) === true,
-    'Suite 5b3: check with already-bound hwid reports hwid_allowed=true (' . $chkAllowedSame['raw'] . ')'
+    ($chkAllowedSame['json']['device_allowed'] ?? false) === true,
+    'Suite 5b3: check with matching bound device_id reports device_allowed=true (' . $chkAllowedSame['raw'] . ')'
 );
 
-$verifyAlias = req("$baseRoot/verify.php", 'POST', ['key' => 'VIP-LIFETIME-2026', 'hwid' => 'DEV_C']);
+// download.php whitelist blocks traversal and invalid values
+$dlTrav = req("$baseRoot/download.php?file=../core.php");
+assert_true($dlTrav['code'] === 404, 'Suite 5b4: download.php blocks path traversal (got ' . $dlTrav['code'] . ')');
+$dlBad = req("$baseRoot/download.php?file=unknown");
+assert_true($dlBad['code'] === 404, 'Suite 5b5: download.php rejects unknown file key (got ' . $dlBad['code'] . ')');
+$dylibPath = $docRoot . '/downloads/NexusKeyAuth.dylib';
+if (is_file($dylibPath) && filesize($dylibPath) > 0) {
+    $dlOk = req("$baseRoot/download.php?file=dylib");
+    assert_true($dlOk['code'] === 200 && strlen($dlOk['raw']) > 4096, 'Suite 5b6: download.php serves compiled NexusKeyAuth.dylib');
+}
+
+$verifyAlias = req("$baseRoot/verify.php", 'POST', ['key' => 'VIP-LIFETIME-2026', 'device_id' => 'DEV_C']);
 assert_true(
     $verifyAlias['code'] === 200
     && ($verifyAlias['json']['status'] ?? '') === 'valid'
@@ -431,7 +504,7 @@ assert_true(
 // Activate-on-first-use: check does NOT start timer; first verify DOES
 $chkFirst = req("$api?action=check&key=VIP-FIRSTUSE-48H");
 assert_true(($chkFirst['json']['status'] ?? '') === 'valid' && (int)($chkFirst['json']['expires_at'] ?? -1) === 0, 'Suite 5d: check does not activate first-use timer (' . $chkFirst['raw'] . ')');
-$verFirst = req("$api?action=verify", 'POST', ['key' => 'VIP-FIRSTUSE-48H', 'hwid' => 'DEV_FU']);
+$verFirst = req("$api?action=verify", 'POST', ['key' => 'VIP-FIRSTUSE-48H', 'device_id' => 'DEV_FU']);
 assert_true(
     ($verFirst['json']['status'] ?? '') === 'valid'
     && (int)($verFirst['json']['expires_at'] ?? 0) > time() + 47 * 3600,
@@ -441,8 +514,8 @@ assert_true(
 $dash = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
 assert_true(
     $dash['code'] === 200
-    && (int)($dash['json']['stats']['total_keys'] ?? 0) >= 4
-    && count($dash['json']['verify_logs'] ?? []) >= 5,
+    && (int)($dash['json']['stats']['total_keys'] ?? 0) >= 5
+    && count($dash['json']['verify_logs'] ?? []) >= 6,
     'Suite 5f: admin_dashboard returns accurate KPI stats and verify logs'
 );
 

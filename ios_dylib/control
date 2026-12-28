@@ -1,0 +1,9 @@
+Package: site.nexusaivn.keyauth
+Name: NexusKeyAuth
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Transparent frosted-glass license key gate with 1-device binding and live server countdown.
+Maintainer: Nexus Key Server
+Author: Nexus Key Server
+Section: Tweaks
+Depends: mobilesubstrate | firmware (>= 13.0)

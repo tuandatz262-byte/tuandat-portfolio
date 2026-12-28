@@ -317,6 +317,15 @@ function ks_format_remaining_parts(int $seconds, bool $isLifetime = false, bool 
     return ['days' => $days, 'hours' => $hours, 'minutes' => $minutes, 'seconds' => $secs, 'human' => $human];
 }
 
+function ks_resolve_device_id(string $rawDeviceId, string $ip): string {
+    $clean = ks_clean_hwid($rawDeviceId);
+    if ($clean !== '') {
+        return $clean;
+    }
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? 'client');
+    return 'DEV-' . strtoupper(substr(hash('sha256', $ip . '|' . $ua), 0, 16));
+}
+
 function ks_format_key_public(array $row, bool $includeSecret = false, string $decryptKey = ''): array {
     $now = time();
     $exp = (int)($row['expires_at'] ?? 0);
@@ -331,6 +340,8 @@ function ks_format_key_public(array $row, bool $includeSecret = false, string $d
     if (!$hwids && trim((string)($row['hwid'] ?? '')) !== '') {
         $hwids = [trim((string)$row['hwid'])];
     }
+    $deviceBound = count($hwids) > 0;
+    $primaryDev = $hwids[0] ?? '';
 
     $state = 'active';
     if ($locked) {
@@ -372,10 +383,13 @@ function ks_format_key_public(array $row, bool $includeSecret = false, string $d
             'minutes' => $remParts['minutes'],
             'seconds' => $remParts['seconds'],
         ],
-        'max_devices'           => max(1, (int)($row['max_devices'] ?? 1)),
+        'device_bound'          => $deviceBound,
+        'device_id'             => $primaryDev,
+        'device_status'         => $deviceBound ? 'Đã khoá 1/1 thiết bị' : 'Chưa gắn thiết bị',
+        'max_devices'           => 1,
         'bound_devices'         => count($hwids),
         'bound_hwids'           => $hwids,
-        'hwid'                  => $hwids[0] ?? '',
+        'hwid'                  => $primaryDev,
         'verify_count'          => (int)($row['verify_count'] ?? 0),
         'last_verified_at'      => (int)($row['last_verified_at'] ?? 0),
         'created_at'            => (int)($row['created_at'] ?? 0),
@@ -488,11 +502,11 @@ function ks_find_active_free_key(PDO $pdo, string $hwid, string $fingerprint): ?
     return null;
 }
 
-function ks_start_link4m_challenge(PDO $pdo, string $hwid, string $fingerprint, string $ip): array {
+function ks_start_link4m_challenge(PDO $pdo, string $hwid = '', string $fingerprint = '', string $ip = ''): array {
     if (ks_get_setting($pdo, 'free_key_enabled', '1') !== '1') {
         return ['ok' => false, 'error' => 'Hệ thống cấp Key Free tạm thời đang bảo trì.'];
     }
-    $cleanHwid = ks_clean_hwid($hwid);
+    $cleanHwid = '';
 
     // Return existing active 24h free key immediately if still valid
     $existing = ks_find_active_free_key($pdo, $cleanHwid, $fingerprint);
@@ -586,13 +600,11 @@ function ks_complete_link4m_challenge(PDO $pdo, string $token, string $sig, stri
         ];
     }
 
-    // Atomic Free 24h key issuance
+    // Atomic Free 24h key issuance — starts unbound for 1 device
     $freeHours = max(1, (int)ks_get_setting($pdo, 'free_key_hours', '24'));
     $prefix = ks_clean_prefix(ks_get_setting($pdo, 'free_key_prefix', 'FREE'), 'FREE');
     $durSec = $freeHours * 3600;
     $expiresAt = $now + $durSec;
-    $cleanHwid = (string)($ch['hwid'] ?? '');
-    $boundJson = $cleanHwid !== '' ? json_encode([$cleanHwid]) : '[]';
     $ownerFp = $fingerprint !== '' ? $fingerprint : (string)($ch['fingerprint'] ?? '');
 
     $pdo->exec('BEGIN IMMEDIATE');
@@ -611,12 +623,10 @@ function ks_complete_link4m_challenge(PDO $pdo, string $token, string $sig, stri
         }
 
         $keyCode = ks_generate_key_code($pdo, $prefix);
-        $insKey = $pdo->prepare("INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, 'free', :nt, :hw, :bh, 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)");
+        $insKey = $pdo->prepare("INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, 'free', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)");
         $insKey->execute([
             ':kc'  => $keyCode,
             ':nt'  => "Free {$freeHours}h qua Link4m",
-            ':hw'  => $cleanHwid,
-            ':bh'  => $boundJson,
             ':dur' => $durSec,
             ':exp' => $expiresAt,
             ':fp'  => $ownerFp,
@@ -653,7 +663,7 @@ function ks_log_verify(PDO $pdo, string $keyCode, string $hwid, string $ip, stri
     $pdo->exec('DELETE FROM verify_logs WHERE id NOT IN (SELECT id FROM verify_logs ORDER BY id DESC LIMIT 300)');
 }
 
-function ks_check_key_readonly(PDO $pdo, string $keyCode, string $hwid = ''): array {
+function ks_check_key_readonly(PDO $pdo, string $keyCode, string $deviceId = ''): array {
     $k = trim($keyCode);
     $now = time();
     $timeMeta = [
@@ -683,9 +693,9 @@ function ks_check_key_readonly(PDO $pdo, string $keyCode, string $hwid = ''): ar
         ]);
     }
     $pub = ks_format_key_public($row, false);
-    $cleanHwid = ks_clean_hwid($hwid);
-    if ($cleanHwid !== '') {
-        $pub['hwid_allowed'] = (in_array($cleanHwid, $pub['bound_hwids'], true) || $pub['bound_devices'] < $pub['max_devices']);
+    $cleanDev = ks_clean_hwid($deviceId);
+    if ($cleanDev !== '') {
+        $pub['device_allowed'] = (count($pub['bound_hwids']) === 0 || in_array($cleanDev, $pub['bound_hwids'], true));
     }
     if ($pub['is_locked']) {
         $reason = $pub['lock_reason'] !== '' ? " ({$pub['lock_reason']})" : '';
@@ -695,14 +705,14 @@ function ks_check_key_readonly(PDO $pdo, string $keyCode, string $hwid = ''): ar
         return array_merge($pub, ['ok' => false, 'status' => 'expired', 'msg' => 'Key đã hết hạn sử dụng.']);
     }
     $msg = $pub['state'] === 'pending'
-        ? 'Key hợp lệ (chưa kích hoạt — sẽ bắt đầu đếm giờ khi đăng nhập lần đầu).'
+        ? 'Key hợp lệ (chưa kích hoạt — sẽ bắt đầu đếm giờ và lưu 1 thiết bị khi đăng nhập lần đầu).'
         : ($pub['is_lifetime'] ? 'Key hợp lệ (Vĩnh viễn).' : 'Key hợp lệ.');
     return array_merge($pub, ['ok' => true, 'status' => 'valid', 'msg' => $msg]);
 }
 
-function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $ip, bool $recordLog = true): array {
+function ks_verify_license_key(PDO $pdo, string $keyCode, string $deviceId, string $ip, bool $recordLog = true): array {
     $k = trim($keyCode);
-    $cleanHwid = ks_clean_hwid($hwid);
+    $resolvedDev = ks_resolve_device_id($deviceId, $ip);
     $now = time();
     $timeMeta = [
         'server_time'     => $now,
@@ -711,7 +721,7 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     ];
 
     if ($k === '') {
-        if ($recordLog) ks_log_verify($pdo, '(trống)', $cleanHwid, $ip, 'invalid', 'Thiếu tham số key');
+        if ($recordLog) ks_log_verify($pdo, '(trống)', $resolvedDev, $ip, 'invalid', 'Thiếu tham số key');
         return array_merge($timeMeta, [
             'ok'         => false,
             'status'     => 'invalid',
@@ -726,7 +736,7 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     $row = $st->fetch();
 
     if ($row === false) {
-        if ($recordLog) ks_log_verify($pdo, $k, $cleanHwid, $ip, 'invalid', 'Key không tồn tại');
+        if ($recordLog) ks_log_verify($pdo, $k, $resolvedDev, $ip, 'invalid', 'Key không tồn tại');
         return array_merge($timeMeta, [
             'ok'         => false,
             'status'     => 'invalid',
@@ -739,7 +749,7 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     if (!empty($row['is_locked'])) {
         $reason = trim((string)($row['lock_reason'] ?? ''));
         $msg = 'Key đã bị Admin khoá' . ($reason !== '' ? ": {$reason}" : '.');
-        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'locked', $msg);
+        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $resolvedDev, $ip, 'locked', $msg);
         return array_merge($timeMeta, [
             'ok'          => false,
             'status'      => 'locked',
@@ -756,7 +766,7 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
 
     // Check expiration before mutating anything
     if ($exp > 0 && $exp <= $now) {
-        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'expired', 'Key đã hết hạn');
+        if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $resolvedDev, $ip, 'expired', 'Key đã hết hạn');
         return array_merge($timeMeta, [
             'ok'                => false,
             'status'            => 'expired',
@@ -776,23 +786,24 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     if (!$bound && trim((string)($row['hwid'] ?? '')) !== '') {
         $bound = [trim((string)$row['hwid'])];
     }
-    $maxDevices = max(1, (int)($row['max_devices'] ?? 1));
 
-    if ($cleanHwid !== '' && !in_array($cleanHwid, $bound, true)) {
-        if (count($bound) >= $maxDevices) {
-            $msg = "Key đã đạt giới hạn thiết bị ({$maxDevices}/{$maxDevices}). Liên hệ Admin để reset HWID.";
-            if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'hwid_mismatch', $msg);
+    // Strictly enforce 1 Key = 1 Device (auto-bound silently on first activation)
+    if (!in_array($resolvedDev, $bound, true)) {
+        if (count($bound) >= 1) {
+            $msg = 'Key đã được kích hoạt trên thiết bị khác (chỉ dùng cho 1 thiết bị). Liên hệ Admin để gỡ thiết bị.';
+            if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $resolvedDev, $ip, 'device_mismatch', $msg);
             return array_merge($timeMeta, [
                 'ok'            => false,
-                'status'        => 'hwid_mismatch',
+                'status'        => 'device_mismatch',
                 'is_valid'      => false,
                 'is_expired'    => false,
-                'max_devices'   => $maxDevices,
+                'device_bound'  => true,
+                'max_devices'   => 1,
                 'bound_devices' => count($bound),
                 'msg'           => $msg,
             ]);
         }
-        $bound[] = $cleanHwid;
+        $bound = [$resolvedDev];
     }
 
     // Activate on first valid verify if configured
@@ -800,18 +811,19 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
         $exp = $now + $dur;
     }
 
-    $primaryHwid = $bound[0] ?? '';
-    $upd = $pdo->prepare('UPDATE license_keys SET hwid = :hw, bound_hwids = :bh, expires_at = :exp, verify_count = verify_count + 1, last_verified_at = :t WHERE id = :id');
+    $primaryDev = $bound[0] ?? '';
+    $upd = $pdo->prepare('UPDATE license_keys SET hwid = :hw, bound_hwids = :bh, max_devices = 1, expires_at = :exp, verify_count = verify_count + 1, last_verified_at = :t WHERE id = :id');
     $upd->execute([
-        ':hw'  => $primaryHwid,
+        ':hw'  => $primaryDev,
         ':bh'  => json_encode(array_values($bound)),
         ':exp' => $exp,
         ':t'   => $now,
         ':id'  => (int)$row['id'],
     ]);
 
-    $row['hwid'] = $primaryHwid;
+    $row['hwid'] = $primaryDev;
     $row['bound_hwids'] = json_encode(array_values($bound));
+    $row['max_devices'] = 1;
     $row['expires_at'] = $exp;
     $row['verify_count'] = (int)($row['verify_count'] ?? 0) + 1;
     $row['last_verified_at'] = $now;
@@ -819,7 +831,7 @@ function ks_verify_license_key(PDO $pdo, string $keyCode, string $hwid, string $
     $decryptKey = ks_get_setting($pdo, 'decrypt_key');
     $pub = ks_format_key_public($row, true, $decryptKey);
 
-    if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $cleanHwid, $ip, 'valid', 'Xác thực thành công');
+    if ($recordLog) ks_log_verify($pdo, (string)$row['key_code'], $resolvedDev, $ip, 'valid', 'Xác thực thành công');
 
     return array_merge($pub, [
         'ok'     => true,

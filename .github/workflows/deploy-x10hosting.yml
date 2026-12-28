@@ -6,25 +6,87 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy-x10hosting:
-    runs-on: ubuntu-latest
+  build-ios-dylib:
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Compile & Sign iOS arm64 Transparent Key Dylib
+        run: |
+          mkdir -p dist
+          xcrun --sdk iphoneos clang++ \
+            -arch arm64 \
+            -miphoneos-version-min=13.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -O2 \
+            -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
+            -install_name @rpath/NexusKeyAuth.dylib \
+            -framework Foundation \
+            -framework UIKit \
+            -framework Security \
+            -framework QuartzCore \
+            -o dist/NexusKeyAuth.dylib \
+            ios_dylib/NexusKeyAuth.mm
+
+          codesign --force --sign - dist/NexusKeyAuth.dylib
+          file dist/NexusKeyAuth.dylib
+          file dist/NexusKeyAuth.dylib | grep -q "Mach-O 64-bit dynamically linked shared library arm64"
+          otool -L dist/NexusKeyAuth.dylib
+
+          (cd ios_dylib && zip -r ../dist/NexusKeyAuth_Source.zip NexusKeyAuth.mm Makefile control README.md)
+
+          python3 - <<'PY'
+          import datetime, hashlib, json, os
+          p = "dist/NexusKeyAuth.dylib"
+          raw = open(p, "rb").read()
+          now_utc = datetime.datetime.now(datetime.timezone.utc)
+          now_vn = now_utc + datetime.timedelta(hours=7)
+          meta = {
+              "filename": "NexusKeyAuth.dylib",
+              "size_bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "arch": "arm64",
+              "min_ios": "13.0",
+              "built_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "built_at_vn": now_vn.strftime("%d/%m/%Y %H:%M:%S"),
+              "server_url": "https://nexusaivn.site",
+          }
+          with open("dist/dylib_meta.json", "w", encoding="utf-8") as f:
+              json.dump(meta, f, indent=2, ensure_ascii=False)
+          print("Built dylib metadata:", meta)
+          PY
+
+      - name: Upload iOS Dylib Dist Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-dylib-dist
+          path: dist/
+          retention-days: 14
+
+  deploy-x10hosting:
+    runs-on: ubuntu-latest
+    needs: build-ios-dylib
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Compiled iOS Dylib Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-dylib-dist
+          path: downloads/
+
       - name: Run PHP Syntax Checks, 5 Backend TDD Suites & UI Security Contract
         run: |
-          php -l core.php
-          php -l api.php
-          php -l index.php
-          php -l admin.php
-          php -l api-server.php
-          php -l verify.php
-          php -l getkey.php
+          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php; do
+            php -l "$f"
+          done
           php tests/test_key_server_api.php
           python3 tests/test_key_server_ui.py
 
-      - name: Wipe Old Site, Deploy Nexus Key Server via FTPS & Preserve data/
+      - name: Deploy Nexus Key Server + iOS Dylib via FTPS (Preserve data/)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -104,7 +166,6 @@ jobs:
                       ftps.cwd(part)
               ftps.cwd(cur)
 
-          # Wipe legacy site completely (including old Telegram bot storage/), preserve only data/ on future deploys
           PROTECTED_NAMES = {".well-known", "cgi-bin", "data"}
 
           def rmtree_remote(rel_path):
@@ -148,7 +209,7 @@ jobs:
               if not targets:
                   targets.append(".")
 
-          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out", "tests", "data", "storage"}
+          SKIP_LOCAL = {".git", ".github", ".gitignore", "README.md", "graphify-out", "tests", "data", "storage", "ios_dylib"}
           local_files = []
           for root, dirs, files in os.walk("."):
               dirs[:] = [d for d in dirs if d not in SKIP_LOCAL]
@@ -176,7 +237,20 @@ jobs:
           ).encode("utf-8")
 
           data_htaccess = b"Options -Indexes\nRequire all denied\n"
-          check_files = ("index.php", "admin.php", "api-server.php", "api.php", "verify.php", "getkey.php", "core.php", "data/env.php")
+          check_files = (
+              "index.php",
+              "admin.php",
+              "api-server.php",
+              "api.php",
+              "verify.php",
+              "getkey.php",
+              "download.php",
+              "core.php",
+              "data/env.php",
+              "downloads/NexusKeyAuth.dylib",
+              "downloads/NexusKeyAuth_Source.zip",
+              "downloads/dylib_meta.json",
+          )
 
           verified_sizes = {}
           base_pwd = ftps.pwd()

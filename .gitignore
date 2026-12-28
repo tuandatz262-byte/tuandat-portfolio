@@ -5,3 +5,4 @@ storage/
 *.sqlite-shm
 .DS_Store
 __pycache__/
+downloads/

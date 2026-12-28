@@ -46,21 +46,20 @@ switch ($action) {
         ]);
 
     case 'verify':
-        $keyCode = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
-        $hwid    = (string)($in['hwid'] ?? $in['device_id'] ?? $in['uuid'] ?? '');
-        $res = ks_verify_license_key($ksPdo, $keyCode, $hwid, ks_client_ip(), true);
+        $keyCode  = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
+        $deviceId = (string)($in['device_id'] ?? $in['uuid'] ?? $in['hwid'] ?? '');
+        $res = ks_verify_license_key($ksPdo, $keyCode, $deviceId, ks_client_ip(), true);
         ks_json_out($res, 200);
 
     case 'check':
-        $keyCode = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
-        $hwid    = (string)($in['hwid'] ?? $in['device_id'] ?? $in['uuid'] ?? '');
-        $res = ks_check_key_readonly($ksPdo, $keyCode, $hwid);
+        $keyCode  = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
+        $deviceId = (string)($in['device_id'] ?? $in['uuid'] ?? $in['hwid'] ?? '');
+        $res = ks_check_key_readonly($ksPdo, $keyCode, $deviceId);
         ks_json_out($res, 200);
 
     case 'my_free_key':
         $fp = ks_get_or_set_fingerprint();
-        $hwid = (string)($in['hwid'] ?? '');
-        $existing = ks_find_active_free_key($ksPdo, $hwid, $fp);
+        $existing = ks_find_active_free_key($ksPdo, '', $fp);
         ks_json_out([
             'ok'  => true,
             'key' => $existing !== null ? ks_format_key_public($existing) : null,
@@ -68,8 +67,7 @@ switch ($action) {
 
     case 'start_getkey':
         $fp = ks_get_or_set_fingerprint();
-        $hwid = (string)($in['hwid'] ?? '');
-        $res = ks_start_link4m_challenge($ksPdo, $hwid, $fp, ks_client_ip());
+        $res = ks_start_link4m_challenge($ksPdo, '', $fp, ks_client_ip());
         ks_json_out($res, $res['ok'] ? 200 : 400);
 
     // =========================================================================
@@ -154,19 +152,18 @@ switch ($action) {
         $quantity = $customKey !== '' ? 1 : max(1, min(100, (int)($in['quantity'] ?? 1)));
         $durationHours = max(0, (int)($in['duration_hours'] ?? 24));
         $durationSec = $durationHours * 3600;
-        $maxDevices = max(1, min(50, (int)($in['max_devices'] ?? 1)));
-        $hwid = ks_clean_hwid((string)($in['hwid'] ?? ''));
+        // Strictly enforce 1 Key = 1 Device (auto-bound on first activation)
+        $maxDevices = 1;
         $note = mb_substr(trim((string)($in['note'] ?? '')), 0, 120);
         $firstUse = !empty($in['activate_on_first_use']) && $durationSec > 0 ? 1 : 0;
 
         $now = time();
         $expiresAt = ($durationSec === 0 || $firstUse === 1) ? 0 : ($now + $durationSec);
-        $boundJson = $hwid !== '' ? json_encode([$hwid]) : '[]';
 
         $created = [];
         $ksPdo->exec('BEGIN IMMEDIATE');
         try {
-            $ins = $ksPdo->prepare('INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, :kt, :nt, :hw, :bh, :md, 0, \'\', :dur, :fu, :exp, \'\', :ip, 0, 0, :crt)');
+            $ins = $ksPdo->prepare('INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, :kt, :nt, \'\', \'[]\', :md, 0, \'\', :dur, :fu, :exp, \'\', :ip, 0, 0, :crt)');
             $sel = $ksPdo->prepare('SELECT * FROM license_keys WHERE id = :id LIMIT 1');
 
             for ($i = 0; $i < $quantity; $i++) {
@@ -175,8 +172,6 @@ switch ($action) {
                     ':kc'  => $code,
                     ':kt'  => $keyType,
                     ':nt'  => $note,
-                    ':hw'  => $hwid,
-                    ':bh'  => $boundJson,
                     ':md'  => $maxDevices,
                     ':dur' => $durationSec,
                     ':fu'  => $firstUse,
@@ -214,11 +209,12 @@ switch ($action) {
         if ($row === false) ks_json_out(['ok' => false, 'error' => 'Không tìm thấy Key.'], 404);
         ks_json_out(['ok' => true, 'key' => ks_format_key_public($row, false)]);
 
+    case 'admin_reset_device':
     case 'admin_reset_hwid':
         ks_require_admin($ksPdo);
         $id = (int)($in['id'] ?? 0);
         if ($id <= 0) ks_json_out(['ok' => false, 'error' => 'Thiếu ID Key.'], 400);
-        $ksPdo->prepare("UPDATE license_keys SET hwid = '', bound_hwids = '[]' WHERE id = :id")
+        $ksPdo->prepare("UPDATE license_keys SET hwid = '', bound_hwids = '[]', max_devices = 1 WHERE id = :id")
             ->execute([':id' => $id]);
         $st = $ksPdo->prepare('SELECT * FROM license_keys WHERE id = :id LIMIT 1');
         $st->execute([':id' => $id]);
@@ -236,23 +232,19 @@ switch ($action) {
         if ($row === false) ks_json_out(['ok' => false, 'error' => 'Không tìm thấy Key.'], 404);
 
         if (!empty($in['set_lifetime'])) {
-            $ksPdo->prepare('UPDATE license_keys SET duration_seconds = 0, expires_at = 0, activate_on_first_use = 0 WHERE id = :id')
+            $ksPdo->prepare('UPDATE license_keys SET duration_seconds = 0, expires_at = 0, activate_on_first_use = 0, max_devices = 1 WHERE id = :id')
                 ->execute([':id' => $id]);
         } elseif (isset($in['add_hours'])) {
             $addSec = max(1, (int)$in['add_hours']) * 3600;
             $baseExp = max(time(), (int)$row['expires_at']);
             $newExp = $baseExp + $addSec;
             $newDur = max((int)$row['duration_seconds'], $addSec);
-            $ksPdo->prepare('UPDATE license_keys SET expires_at = :exp, duration_seconds = :dur, activate_on_first_use = 0 WHERE id = :id')
+            $ksPdo->prepare('UPDATE license_keys SET expires_at = :exp, duration_seconds = :dur, activate_on_first_use = 0, max_devices = 1 WHERE id = :id')
                 ->execute([':exp' => $newExp, ':dur' => $newDur, ':id' => $id]);
         }
         if (isset($in['note'])) {
             $ksPdo->prepare('UPDATE license_keys SET note = :nt WHERE id = :id')
                 ->execute([':nt' => mb_substr(trim((string)$in['note']), 0, 120), ':id' => $id]);
-        }
-        if (isset($in['max_devices'])) {
-            $ksPdo->prepare('UPDATE license_keys SET max_devices = :md WHERE id = :id')
-                ->execute([':md' => max(1, min(50, (int)$in['max_devices'])), ':id' => $id]);
         }
 
         $st->execute([':id' => $id]);

@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""TDD UI, Accessibility & Security Contract Suite for Nexus Key Server."""
+"""TDD UI, Accessibility, iOS Dylib & Security Contract Suite for Nexus Key Server."""
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+
 def fail(msg: str) -> None:
     print(f"FAIL: {msg}", file=sys.stderr)
     sys.exit(1)
 
-required_files = ["core.php", "api.php", "index.php", "admin.php", "api-server.php", "verify.php", "getkey.php"]
+
+required_files = [
+    "core.php",
+    "api.php",
+    "index.php",
+    "admin.php",
+    "api-server.php",
+    "verify.php",
+    "getkey.php",
+    "download.php",
+]
 contents = {}
 for fn in required_files:
     p = ROOT / fn
@@ -18,25 +29,62 @@ for fn in required_files:
         fail(f"Missing required file: {fn}")
     contents[fn] = p.read_text(encoding="utf-8")
 
-# 1. Secret leak scan across all PHP source files
+# 1. iOS Transparent Key Dylib source files
+dylib_files = [
+    "ios_dylib/NexusKeyAuth.mm",
+    "ios_dylib/Makefile",
+    "ios_dylib/control",
+    "ios_dylib/README.md",
+]
+dylib_contents = {}
+for df in dylib_files:
+    p = ROOT / df
+    if not p.exists():
+        fail(f"Missing iOS dylib file: {df}")
+    dylib_contents[df] = p.read_text(encoding="utf-8")
+
+mm = dylib_contents["ios_dylib/NexusKeyAuth.mm"]
+for marker in (
+    "UIBlurEffectStyleSystemUltraThinMaterialLight",
+    "SecItemCopyMatching",
+    "SecItemAdd",
+    "https://nexusaivn.site/verify.php",
+    "https://nexusaivn.site/",
+    "expires_vn",
+    "server_time_vn",
+    "remaining_seconds",
+    "remaining_human",
+    "CACurrentMediaTime",
+    "NXKeyPassthroughWindow",
+    "device_id",
+):
+    if marker not in mm:
+        fail(f"ios_dylib/NexusKeyAuth.mm missing required marker: {marker}")
+
+# 2. Secret leak scan across all PHP & Obj-C++ files
 secret_patterns = (
     (r"\b\d{8,12}:AA[A-Za-z0-9_-]{20,}\b", "Telegram Bot Token"),
     (r"\bsk-[A-Za-z0-9_-]{20,}\b", "AI API Key"),
     (r"L4M_TEST_TOKEN_2026", "Test Link4m Token"),
 )
-for fn, txt in contents.items():
+for fn, txt in {**contents, "ios_dylib/NexusKeyAuth.mm": mm}.items():
     for pat, label in secret_patterns:
         if re.search(pat, txt):
             fail(f"Leaked {label} in {fn}")
 
-# 2. index.php — First page GetKey Free 24h via Link4m
+# 3. index.php — First page GetKey Free 24h via Link4m (NO HWID input)
 idx = contents["index.php"]
-for marker in ('id="getKeyBtn"', 'id="hwidInput"', 'id="keyResultCard"', "api-server.php", "Link4m"):
+if 'id="hwidInput"' in idx:
+    fail("index.php must NOT contain id=\"hwidInput\"")
+for marker in ('id="getKeyBtn"', 'id="keyResultCard"', "api-server.php", "Link4m"):
     if marker not in idx:
         fail(f"index.php missing required GetKey marker: {marker}")
 
-# 3. admin.php — Separate Admin Console
+# 4. admin.php — Separate Admin Console (strictly 1 Key = 1 Device, NO HWID/max_devices fields)
 adm = contents["admin.php"]
+for forbidden in ('id="newKeyHwid"', 'id="newKeyMaxDev"'):
+    if forbidden in adm:
+        fail(f"admin.php must NOT contain {forbidden} (1 Key = 1 Device)")
 for marker in (
     'id="loginPanel"',
     'id="adminApp"',
@@ -46,7 +94,7 @@ for marker in (
     'id="link4mUrlInput"',
     'id="testLink4mBtn"',
     "admin_lock_key",
-    "admin_reset_hwid",
+    "admin_reset_device",
     "admin_extend_key",
     "admin_delete_key",
     "verify_logs",
@@ -54,7 +102,7 @@ for marker in (
     if marker not in adm:
         fail(f"admin.php missing required Admin marker: {marker}")
 
-# 4. api-server.php — Public API Key Server (no login gate)
+# 5. api-server.php — Public API Key Server + Download Dylib section (no login gate)
 apip = contents["api-server.php"]
 if 'id="loginPanel"' in apip or "require_admin" in apip:
     fail("api-server.php must be completely public without any login gate")
@@ -65,17 +113,21 @@ for marker in (
     'id="apiTestSummary"',
     'id="liveServerClock"',
     'id="sampleJsonBox"',
+    'id="downloadDylibBtn"',
+    'id="downloadDylibSourceBtn"',
+    "download.php?file=dylib",
+    "download.php?file=source",
     "api.php?action=verify",
     "verify.php",
     "api.php?action=check",
     "api.php?action=health",
+    "device_mismatch",
+    "device_allowed",
     "remaining_seconds",
     "remaining_human",
     "server_time",
     "expires_vn",
     "is_lifetime",
-    "hwid_mismatch",
-    "hwid_allowed",
     "step-grid",
     "curl",
     "python",
@@ -86,18 +138,25 @@ for marker in (
     "lua",
 ):
     if marker.lower() not in apip.lower():
-        fail(f"api-server.php missing required API doc/tester marker: {marker}")
+        fail(f"api-server.php missing required API doc/tester/download marker: {marker}")
 
-# 5. UI/UX Pro Max quality checks across all 3 pages
+# 6. Windows 11 Light Fluent UI/UX quality checks across all 3 pages
 total_svgs = 0
 for page in ("index.php", "admin.php", "api-server.php"):
     txt = contents[page]
-    for css_marker in ("prefers-reduced-motion", ":focus-visible", "JetBrains Mono", "IBM Plex Sans"):
-        if css_marker not in txt:
-            fail(f"{page} missing UI/UX quality marker: {css_marker}")
+    for css_marker in (
+        "#0067c0",
+        "backdrop-filter",
+        "prefers-reduced-motion",
+        ":focus-visible",
+        "JetBrains Mono",
+        "Plus Jakarta Sans",
+    ):
+        if css_marker.lower() not in txt.lower():
+            fail(f"{page} missing Win11 Fluent UI/UX marker: {css_marker}")
     total_svgs += len(re.findall(r"<svg\b", txt))
 
-if total_svgs < 10:
-    fail(f"Expected >= 10 crisp inline SVG icons across pages, found {total_svgs}")
+if total_svgs < 15:
+    fail(f"Expected >= 15 crisp inline SVG icons across pages, found {total_svgs}")
 
-print(f"ALL NEXUS KEY SERVER UI, PUBLIC API & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")
+print(f"ALL NEXUS KEY SERVER WIN11 UI, 1-DEVICE API, IOS DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

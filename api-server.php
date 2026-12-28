@@ -4,9 +4,27 @@ require_once __DIR__ . '/core.php';
 
 $siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
 $baseUrl = ks_base_url();
-$apiNote = ks_get_setting($ksPdo, 'public_api_note', 'API Key Server công khai — hướng dẫn tích hợp xác thực License Key, kiểm tra thời gian thực & đếm ngược chống chỉnh giờ máy.');
+$apiNote = ks_get_setting($ksPdo, 'public_api_note', 'API Key Server công khai — hướng dẫn tích hợp xác thực License Key (1 Key = 1 Thiết bị), kiểm tra thời gian thực & tải Dylib iOS nền trong suốt.');
 $serverTime = time();
 $serverTimeVn = ks_format_vn_time($serverTime);
+
+// Read optional CI-generated Dylib metadata
+$dylibMeta = null;
+$metaPath = __DIR__ . '/downloads/dylib_meta.json';
+if (is_file($metaPath)) {
+    $decoded = json_decode((string)file_get_contents($metaPath), true);
+    if (is_array($decoded)) $dylibMeta = $decoded;
+}
+$dylibSizeKb = $dylibMeta && !empty($dylibMeta['size_bytes'])
+    ? number_format(((int)$dylibMeta['size_bytes']) / 1024, 1) . ' KB'
+    : 'Đang chờ build CI';
+$dylibShaShort = $dylibMeta && !empty($dylibMeta['sha256'])
+    ? substr((string)$dylibMeta['sha256'], 0, 12) . '…'
+    : '—';
+$dylibBuiltVn = $dylibMeta && !empty($dylibMeta['built_at_vn'])
+    ? (string)$dylibMeta['built_at_vn']
+    : 'Tự động build qua macOS Xcode';
+
 $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <!doctype html>
@@ -14,222 +32,290 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tài Liệu API Key Server — <?= $e($siteName) ?></title>
+  <title>API Key Server &amp; Tải Dylib — <?= $e($siteName) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #020617;
-      --surface: #0e1223;
-      --surface-2: #1a1e2f;
-      --border: #334155;
-      --fg: #f8fafc;
-      --fg-muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-hover: #16a34a;
-      --accent-fg: #0f172a;
-      --sky: #38bdf8;
-      --amber: #f59e0b;
-      --danger: #ef4444;
-      --purple: #c084fc;
-      --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --bg: #f3f6fc;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-subtle: rgba(255, 255, 255, 0.58);
+      --code-bg: #f4f7fc;
+      --border: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --fg: #191c22;
+      --fg-muted: #525c6e;
+      --accent: #0067c0;
+      --accent-hover: #005a9e;
+      --accent-soft: rgba(0, 103, 192, 0.09);
+      --success: #0f7b0f;
+      --success-bg: #dff6dd;
+      --info: #005fb8;
+      --info-bg: #ebf5ff;
+      --warn: #8a5000;
+      --warn-bg: #fff4ce;
+      --danger: #c42b1c;
+      --danger-bg: #fde7e9;
+      --purple: #6b21a8;
+      --purple-bg: #f3e8ff;
+      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255,255,255,0.96);
+      --shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.06), 0 18px 40px rgba(0, 103, 192, 0.08), inset 0 1px 0 #ffffff;
+      --font-sans: 'Segoe UI Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --radius: 14px;
+      --radius: 16px;
+      --ease-win: cubic-bezier(0.16, 1, 0.3, 1);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     html, body {
-      margin: 0; padding: 0;
+      margin: 0; padding: 0; min-height: 100vh;
+      font-family: var(--font-sans); font-size: 15px; line-height: 1.56; color: var(--fg);
       background:
-        radial-gradient(circle at 82% 0%, rgba(56, 189, 248, 0.09), transparent 42%),
-        radial-gradient(circle at 12% 18%, rgba(34, 197, 94, 0.06), transparent 36%),
+        radial-gradient(640px 420px at 8% 6%, rgba(191, 219, 254, 0.68), transparent 70%),
+        radial-gradient(580px 400px at 90% 10%, rgba(221, 214, 254, 0.56), transparent 68%),
+        radial-gradient(540px 380px at 50% 96%, rgba(187, 247, 208, 0.44), transparent 72%),
         var(--bg);
-      color: var(--fg);
-      font-family: var(--font-sans);
-      font-size: 15px;
-      line-height: 1.58;
-      min-height: 100vh;
+      background-attachment: fixed;
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
-    :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
-    a { color: var(--sky); text-decoration: none; }
+    @keyframes winEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(15, 123, 15, 0.35); }
+      50%      { box-shadow: 0 0 0 6px rgba(15, 123, 15, 0); }
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .hidden { display: none !important; }
 
     .topbar {
       position: sticky; top: 0; z-index: 30;
-      background: rgba(2, 6, 23, 0.9);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      background: rgba(248, 250, 255, 0.80);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 1180px; margin: 0 auto; padding: 12px 18px;
+      max-width: 1180px; margin: 0 auto; padding: 11px 18px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 11px; }
     .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4);
-      color: var(--sky); display: grid; place-items: center; flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(145deg, #0078d4, #005a9e);
+      color: #ffffff; display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 103, 192, 0.25), inset 0 1px 0 rgba(255,255,255,0.3);
     }
-    .brand-title { font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; }
+    .brand-title { font-weight: 800; font-size: 0.98rem; letter-spacing: -0.015em; }
     .brand-sub { font-size: 0.76rem; color: var(--fg-muted); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; box-shadow: 0 0 8px var(--accent); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; animation: pulseDot 2.4s ease-in-out infinite; }
 
     button, .btn {
-      font: inherit; font-weight: 600; font-size: 0.87rem;
+      font: inherit; font-weight: 600; font-size: 0.86rem;
       min-height: 44px; padding: 0 15px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
+      border: 1px solid var(--border-strong); border-bottom-color: rgba(15, 23, 42, 0.22);
+      background: rgba(255, 255, 255, 0.85); color: var(--fg);
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      transition: background 180ms ease, border-color 180ms ease, transform 120ms ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255,255,255,0.92);
+      transition: background 170ms var(--ease-win), box-shadow 170ms var(--ease-win), transform 130ms var(--ease-win);
       text-decoration: none;
     }
-    button:hover, .btn:hover { background: #252c45; border-color: #475569; text-decoration: none; }
-    button:active, .btn:active { transform: translateY(1px); }
-    .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
-    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-sky { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
-    .btn-sky:hover { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.7); }
-    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.8rem; }
-
-    .container { max-width: 1180px; margin: 0 auto; padding: 24px 18px 64px; }
-    .hero { margin-bottom: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .hero h1 { font-size: clamp(1.55rem, 3.2vw, 2.2rem); margin: 0 0 8px; letter-spacing: -0.02em; line-height: 1.2; }
-    .hero p { color: var(--fg-muted); margin: 0; max-width: 720px; }
-    .quick-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-    .nav-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
-      border: 1px solid var(--border); background: var(--surface); color: #cbd5e1;
-      transition: border-color 160ms ease, color 160ms ease;
+    button:hover, .btn:hover { background: #ffffff; border-color: rgba(0, 103, 192, 0.3); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07); text-decoration: none; }
+    button:active, .btn:active { transform: scale(0.985); }
+    .btn-primary {
+      background: linear-gradient(180deg, #0b73d1 0%, var(--accent) 100%);
+      color: #ffffff; border-color: #005a9e; border-bottom-color: #00437a;
+      box-shadow: 0 3px 10px rgba(0, 103, 192, 0.26), inset 0 1px 0 rgba(255,255,255,0.28);
     }
-    .nav-pill:hover { border-color: var(--sky); color: var(--fg); text-decoration: none; }
+    .btn-primary:hover { background: linear-gradient(180deg, #0067c0 0%, var(--accent-hover) 100%); }
+    .btn-subtle { background: var(--accent-soft); border-color: rgba(0, 103, 192, 0.22); color: var(--accent); box-shadow: none; }
+    .btn-subtle:hover { background: rgba(0, 103, 192, 0.14); }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.8rem; border-radius: 9px; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 26px 18px 66px; }
+    .hero { margin-bottom: 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; animation: winEnter 460ms var(--ease-win) both; }
+    .hero h1 { font-size: clamp(1.65rem, 3.2vw, 2.3rem); font-weight: 800; margin: 0 0 8px; letter-spacing: -0.025em; line-height: 1.18; }
+    .hero p { color: var(--fg-muted); margin: 0; max-width: 720px; }
+
+    .quick-nav { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 20px; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600;
+      background: rgba(255,255,255,0.75); border: 1px solid var(--border); color: var(--fg-muted);
+      backdrop-filter: blur(12px);
+      transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+    }
+    .nav-pill:hover { border-color: rgba(0, 103, 192, 0.35); color: var(--accent); background: #ffffff; text-decoration: none; }
 
     .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
-      font-family: var(--font-mono); border: 1px solid var(--border); background: var(--surface-2);
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700; font-family: var(--font-mono);
+      border: 1px solid var(--border); background: rgba(255,255,255,0.8); color: var(--fg);
     }
-    .pill-live { color: #86efac; border-color: rgba(34, 197, 94, 0.42); background: rgba(34, 197, 94, 0.11); }
-    .pill-method { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
-    .pill-get { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.12); }
-    .pill-browser { color: #d8b4fe; border-color: rgba(192, 132, 252, 0.45); background: rgba(192, 132, 252, 0.12); }
-    .pill-warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
-    .pill-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.12); }
+    .pill-live { color: var(--success); border-color: rgba(15, 123, 15, 0.22); background: var(--success-bg); }
+    .pill-method { color: var(--info); border-color: rgba(0, 103, 192, 0.22); background: var(--info-bg); }
+    .pill-browser { color: var(--purple); border-color: rgba(107, 33, 168, 0.2); background: var(--purple-bg); }
+    .pill-warn { color: var(--warn); border-color: rgba(138, 80, 0, 0.22); background: var(--warn-bg); }
+    .pill-danger { color: var(--danger); border-color: rgba(196, 43, 28, 0.24); background: var(--danger-bg); }
 
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+      position: relative; overflow: hidden;
+      background: var(--surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px; margin-bottom: 18px;
       scroll-margin-top: 84px;
+      box-shadow: var(--shadow-card);
+      transition: box-shadow 220ms var(--ease-win);
+      animation: winEnter 480ms var(--ease-win) both;
     }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    .card::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, -20%), rgba(0, 103, 192, 0.055), transparent 65%);
+      opacity: 0; transition: opacity 240ms ease;
     }
-    .card-title { font-size: 1.08rem; font-weight: 700; display: flex; align-items: center; gap: 9px; margin: 0; }
+    .card:hover { box-shadow: var(--shadow-hover); }
+    .card:hover::before { opacity: 1; }
+    .card > * { position: relative; z-index: 1; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .card-title { font-size: 1.08rem; font-weight: 800; display: flex; align-items: center; gap: 9px; margin: 0; letter-spacing: -0.015em; }
     .card-desc { color: var(--fg-muted); font-size: 0.88rem; margin: -6px 0 14px; }
 
-    /* Step-by-step grid */
     .step-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     @media (max-width: 820px) { .step-grid { grid-template-columns: 1fr; } }
     .step-card {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 13px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.92);
+      transition: background 180ms ease, transform 180ms var(--ease-win);
     }
-    .step-num {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--sky);
-    }
+    .step-card:hover { background: rgba(255,255,255,0.9); transform: translateY(-2px); }
+    .step-num { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.77rem; font-weight: 700; color: var(--accent); }
     .step-badge {
-      width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
-      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.5); color: #bae6fd;
+      width: 25px; height: 25px; border-radius: 8px; display: grid; place-items: center;
+      background: var(--info-bg); border: 1px solid rgba(0, 103, 192, 0.22); color: var(--accent);
     }
-    .step-card h3 { margin: 0; font-size: 0.98rem; }
-    .step-card p { margin: 0; font-size: 0.85rem; color: #cbd5e1; }
+    .step-card h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+    .step-card p { margin: 0; font-size: 0.85rem; color: var(--fg-muted); }
     .formula-box {
-      background: var(--bg); border: 1px solid rgba(34, 197, 94, 0.35);
-      border-radius: 9px; padding: 9px 11px;
-      font-family: var(--font-mono); font-size: 0.78rem; color: #86efac;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 10px 12px;
+      font-family: var(--font-mono); font-size: 0.78rem; color: #0f172a;
       overflow-x: auto; white-space: pre-wrap;
     }
 
-    /* Callout */
     .callout {
-      margin-top: 14px; padding: 13px 15px; border-radius: 11px;
-      border: 1px solid rgba(56, 189, 248, 0.38); background: rgba(56, 189, 248, 0.08);
-      font-size: 0.85rem; color: #e2e8f0;
+      margin-top: 14px; padding: 13px 15px; border-radius: 12px;
+      border: 1px solid rgba(0, 103, 192, 0.2); background: var(--info-bg);
+      font-size: 0.85rem; color: #003e7c;
     }
-    .callout strong { color: #7dd3fc; }
 
-    /* Endpoints */
     .ep-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     @media (max-width: 820px) { .ep-grid { grid-template-columns: 1fr; } }
     .ep-card {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 13px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.92);
     }
     .ep-card.span-2 { grid-column: 1 / -1; }
     .ep-url {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 10px; font-family: var(--font-mono); font-size: 0.78rem; color: #e2e8f0;
-      word-break: break-all;
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; font-family: var(--font-mono); font-size: 0.78rem; color: #0f172a; word-break: break-all;
     }
 
-    /* Live API Tester */
-    .form-row { display: grid; grid-template-columns: 200px 1fr 1fr auto; gap: 10px; align-items: end; }
+    .form-row { display: grid; grid-template-columns: 205px 1fr 1fr auto; gap: 10px; align-items: end; }
     @media (max-width: 860px) { .form-row { grid-template-columns: 1fr; } }
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
     input, select {
-      width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+      width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid var(--border-strong); border-bottom: 1.5px solid rgba(15, 23, 42, 0.32);
+      background: rgba(255,255,255,0.92); color: var(--fg);
       font-family: var(--font-mono); font-size: 0.85rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
     }
+    input:focus, select:focus {
+      outline: none; background: #ffffff;
+      border-color: rgba(0, 103, 192, 0.32); border-bottom: 2px solid var(--accent);
+      box-shadow: 0 3px 10px rgba(0, 103, 192, 0.12);
+    }
+
     .curl-bar {
       margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
     }
-    .curl-bar code { flex: 1; min-width: 220px; font-size: 0.76rem; color: #cbd5e1; word-break: break-all; }
+    .curl-bar code { flex: 1; min-width: 220px; font-size: 0.76rem; color: #0f172a; word-break: break-all; }
 
     .summary-grid {
       margin-top: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 13px; padding: 13px;
     }
     @media (max-width: 820px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 480px) { .summary-grid { grid-template-columns: 1fr; } }
-    .sum-item { background: var(--bg); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 10px; padding: 10px 12px; }
-    .sum-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); margin-bottom: 4px; }
-    .sum-val { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--fg); word-break: break-word; }
+    .sum-item { background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .sum-label { font-size: 0.71rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); margin-bottom: 4px; }
+    .sum-val { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--fg); word-break: break-word; }
 
     pre.code-out {
-      margin: 12px 0 0; padding: 14px; border-radius: 10px;
-      background: var(--bg); border: 1px solid var(--border);
+      margin: 12px 0 0; padding: 15px; border-radius: 11px;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
       font-family: var(--font-mono); font-size: 0.79rem; line-height: 1.56;
-      color: #e2e8f0; overflow-x: auto; white-space: pre;
+      color: #0f172a; overflow-x: auto; white-space: pre;
     }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid rgba(51, 65, 85, 0.65); vertical-align: top; }
-    th { color: var(--fg-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(2, 6, 23, 0.35); }
-    tr.group-row td {
-      background: rgba(56, 189, 248, 0.08); color: #7dd3fc;
-      font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
-    }
-    code { font-family: var(--font-mono); font-size: 0.81rem; color: #7dd3fc; }
+    th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--fg-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(243, 246, 252, 0.75); }
+    tr.group-row td { background: var(--info-bg); color: var(--info); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    code { font-family: var(--font-mono); font-size: 0.81rem; color: var(--accent); background: rgba(0, 103, 192, 0.07); padding: 1px 5px; border-radius: 5px; }
+    .curl-bar code { background: transparent; padding: 0; color: #0f172a; }
 
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
     .tab-btn, .sample-tab { min-height: 36px; padding: 0 13px; font-size: 0.79rem; font-family: var(--font-mono); }
-    .tab-btn.active, .sample-tab.active { background: var(--sky); color: #0f172a; border-color: var(--sky); font-weight: 700; }
+    .tab-btn.active, .sample-tab.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 700; }
+
+    /* Download Dylib Section */
+    .dylib-hero {
+      display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: center;
+      background: linear-gradient(145deg, rgba(235, 245, 255, 0.78), rgba(243, 232, 255, 0.56));
+      border: 1px solid rgba(0, 103, 192, 0.18); border-radius: 15px; padding: 20px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.92);
+    }
+    @media (max-width: 840px) { .dylib-hero { grid-template-columns: 1fr; } }
+    .dylib-features { margin: 10px 0 16px; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 0.87rem; color: #2d3544; }
+    .dylib-features li { display: flex; align-items: flex-start; gap: 8px; }
+    .dylib-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .dylib-meta-tile { background: rgba(255,255,255,0.82); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+    .dylib-preview {
+      background: rgba(255, 255, 255, 0.42);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 20px; padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10), inset 0 1px 0 #ffffff;
+    }
+    .preview-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.68);
+      border: 1px solid rgba(15,23,42,0.06); margin-top: 6px; font-size: 0.78rem;
+    }
 
     #toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 90;
-      padding: 11px 16px; border-radius: 10px; background: #0f172a;
-      border: 1px solid var(--accent); color: #bbf7d0; font-size: 0.85rem; font-weight: 600;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      position: fixed; bottom: 22px; right: 22px; z-index: 90;
+      padding: 12px 18px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);
+      border: 1px solid rgba(15, 123, 15, 0.28); color: var(--success);
+      font-size: 0.85rem; font-weight: 700;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
     }
   </style>
 </head>
@@ -246,18 +332,24 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <div class="brand-title">API KEY SERVER · <?= $e($siteName) ?></div>
           <div class="brand-sub">
             <span class="dot"></span>
-            <span>Công khai — Ai cũng đọc &amp; tích hợp được</span>
+            <span>Công khai — 1 Key / 1 Thiết bị</span>
             <span class="pill pill-live" id="liveServerClock"><?= $e($serverTimeVn) ?> · Unix <?= $serverTime ?></span>
           </div>
         </div>
       </div>
 
       <nav style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn-sky btn-sm" id="copyFullDocsBtn">
+        <a href="#download-dylib" class="btn btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Tải Dylib Key
+        </a>
+        <button type="button" class="btn-subtle btn-sm" id="copyFullDocsBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
-          Copy Toàn Bộ Hướng Dẫn (.md)
+          Copy Hướng Dẫn (.md)
         </button>
         <a href="index.php" class="btn btn-primary btn-sm">← Lấy Key Free 24h</a>
       </nav>
@@ -267,12 +359,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <main class="container">
     <section class="hero">
       <div>
-        <h1>Tài Liệu Tích Hợp API Key Server</h1>
+        <h1>API Key Server &amp; Tải Dylib Key iOS</h1>
         <p><?= $e($apiNote) ?> Base URL chính thức: <code><?= $e($baseUrl) ?></code></p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <span class="pill pill-live">CORS: *</span>
-        <span class="pill pill-method">JSON · Form · GET</span>
+        <span class="pill pill-method">1 Key = 1 Thiết bị</span>
         <span class="pill">UTF-8 · UTC+7 (VN)</span>
       </div>
     </section>
@@ -281,74 +373,74 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <a class="nav-pill" href="#steps">1. Quy trình 4 bước</a>
       <a class="nav-pill" href="#endpoints">2. Endpoints</a>
       <a class="nav-pill" href="#tester">3. Live API Tester</a>
-      <a class="nav-pill" href="#schema">4. JSON &amp; Bảng trường thời gian</a>
-      <a class="nav-pill" href="#snippets">5. Code mẫu đầy đủ (7 ngôn ngữ)</a>
+      <a class="nav-pill" href="#schema">4. JSON &amp; Thời gian</a>
+      <a class="nav-pill" href="#snippets">5. Code mẫu (7 ngôn ngữ)</a>
       <a class="nav-pill" href="#statuses">6. Mã trạng thái</a>
+      <a class="nav-pill" href="#download-dylib">7. Tải Dylib Key iOS</a>
     </nav>
 
-    <!-- 1. Step-by-Step Developer Guide -->
+    <!-- 1. Step-by-Step Guide -->
     <section class="card" id="steps">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0067c0" stroke-width="2" aria-hidden="true">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
           </svg>
-          1. Quy Trình Tích Hợp 4 Bước (Đọc Là Làm Theo Được Ngay)
+          1. Quy Trình Tích Hợp 4 Bước (1 Key = 1 Thiết Bị Tự Động)
         </h2>
       </div>
-      <p class="card-desc">Bấm <strong>"Copy Toàn Bộ Hướng Dẫn (.md)"</strong> ở góc trên nếu bạn muốn gửi nguyên tài liệu cho lập trình viên hoặc công cụ AI tự code client.</p>
+      <p class="card-desc">Người dùng không cần nhập mã máy. App hoặc Dylib gửi ngầm <code>device_id</code> (hoặc để server tự nhận diện thiết bị) để khoá chặt <strong>1 Key cho đúng 1 thiết bị</strong>.</p>
 
       <div class="step-grid">
         <div class="step-card">
-          <div class="step-num"><span class="step-badge">1</span> BƯỚC 1 · ĐỊNH DANH HWID &amp; GETKEY</div>
-          <h3>Tạo HWID cố định &amp; dẫn link lấy Key Free 24h</h3>
-          <p>Mỗi thiết bị lưu 1 chuỗi <code>hwid</code> duy nhất (iOS Keychain / Android ID / Windows MachineGuid / UUID file). Nếu khách chưa có Key, mở trình duyệt tới URL dưới đây để vượt Link4m và nhận Key 24h tự gắn đúng thiết bị:</p>
-          <div class="formula-box"><?= $e($baseUrl) ?>/?hwid={HWID_CUA_THIET_BI}</div>
+          <div class="step-num"><span class="step-badge">1</span> BƯỚC 1 · LẤY KEY FREE 24H</div>
+          <h3>Mở trang GetKey cho người dùng</h3>
+          <p>Nếu khách chưa có Key, mở trình duyệt tới URL gốc dưới đây. Khách vượt Link4m xong sẽ nhận Key Free 24h (mới tạo chưa gắn máy nào).</p>
+          <div class="formula-box"><?= $e($baseUrl) ?>/</div>
         </div>
 
         <div class="step-card">
-          <div class="step-num"><span class="step-badge">2</span> BƯỚC 2 · XÁC THỰC KEY &amp; KHÓA MÁY</div>
-          <h3>Gọi <code>POST /verify.php</code> (hoặc <code>api.php?action=verify</code>)</h3>
-          <p>Gửi <code>key</code> và <code>hwid</code> qua JSON, form-data hoặc query string. Key hợp lệ khi <code>ok === true &amp;&amp; status === "valid"</code>. Server tự gắn <code>hwid</code> nếu còn slot và kích hoạt bộ đếm giờ với Key dạng kích hoạt lần đầu.</p>
+          <div class="step-num"><span class="step-badge">2</span> BƯỚC 2 · KÍCH HOẠT &amp; LƯU 1 THIẾT BỊ</div>
+          <h3>Gọi <code>POST /verify.php</code></h3>
+          <p>Gửi <code>key</code> kèm <code>device_id</code> ẩn (lưu trong Keychain / SharedPrefs / UUID file). Lần kích hoạt đầu tiên server tự lưu cố định thiết bị đó — máy thứ 2 nhập vào sẽ bị chặn bằng <code>device_mismatch</code>.</p>
           <div class="formula-box">POST <?= $e($baseUrl) ?>/verify.php
-{"key": "FREE-XXXX-XXXX", "hwid": "DEVICE_ID_01"}</div>
+{"key": "FREE-XXXX-XXXX", "device_id": "IOS-UUID-01"}</div>
         </div>
 
         <div class="step-card">
-          <div class="step-num"><span class="step-badge">3</span> BƯỚC 3 · CHECK THỜI GIAN CHỐNG CHỈNH GIỜ MÁY</div>
+          <div class="step-num"><span class="step-badge">3</span> BƯỚC 3 · HIỂN THỊ NGÀY GIỜ CHỐNG TUA GIỜ</div>
           <h3>Dùng <code>remaining_seconds</code> &amp; <code>server_time</code></h3>
-          <p><strong>Tuyệt đối không</strong> so sánh trực tiếp <code>expires_at</code> với đồng hồ máy khách (vì khách có thể tua ngược ngày giờ). Hãy dùng 1 trong 2 công thức sau và xử lý <code>is_lifetime === true</code>:</p>
-          <div class="formula-box">Nếu is_lifetime == true  → hiển thị "Vĩnh viễn"
-Cách A (khuyên dùng): deadline = monotonic_now + remaining_seconds
-Cách B (bù lệch giờ):  offset = server_time - local_now
-                        left   = expires_at - (local_now + offset)</div>
+          <p><strong>Không</strong> so sánh <code>expires_at</code> trực tiếp với đồng hồ máy khách. Dùng <code>monotonic clock</code> hoặc bù lệch giờ từ <code>server_time</code> để hiển thị ngày giờ VN và thời gian còn lại chuẩn xác:</p>
+          <div class="formula-box">Nếu is_lifetime == true  → "Vĩnh viễn"
+Cách A: deadline = monotonic_now + remaining_seconds
+Cách B: offset   = server_time - local_now
+        left     = expires_at - (local_now + offset)</div>
         </div>
 
         <div class="step-card">
-          <div class="step-num"><span class="step-badge">4</span> BƯỚC 4 · KIỂM TRA LẠI ĐỊNH KỲ (REAL-TIME)</div>
+          <div class="step-num"><span class="step-badge">4</span> BƯỚC 4 · KIỂM TRA ĐỊNH KỲ (REAL-TIME)</div>
           <h3>Re-check mỗi 5–10 phút hoặc khi mở lại app</h3>
-          <p>Khi Admin khoá Key (<code>locked</code>), gia hạn, hoặc reset HWID (<code>hwid_mismatch</code>), client sẽ phát hiện ngay ở lần kiểm tra tiếp theo. Dùng <code>action=check&amp;key=...&amp;hwid=...</code> nếu chỉ muốn xem trạng thái/thời gian mà không tăng <code>verify_count</code>.</p>
-          <div class="formula-box">if status in ("locked", "expired", "hwid_mismatch", "invalid"):
-    xoá phiên / khoá tính năng / hiện msg từ server</div>
+          <p>Khi Admin khoá Key (<code>locked</code>), gỡ máy để đổi thiết bị (<code>device_mismatch</code>), hoặc Key hết hạn (<code>expired</code>), app phát hiện ngay và khoá tính năng tức thì.</p>
+          <div class="formula-box">if status in ("locked", "expired", "device_mismatch", "invalid"):
+    xoá Key đã lưu / hiện msg từ server</div>
         </div>
       </div>
 
       <div class="callout">
-        <strong>Mẹo quan trọng về Key <code>decrypt_key</code> &amp; <code>check</code>:</strong>
-        Endpoint <code>verify.php</code> trả kèm <code>decrypt_key</code> (để giải mã dữ liệu/module XOR nếu bạn dùng) và có ghi log trên Admin. Endpoint <code>api.php?action=check</code> là <strong>chỉ đọc</strong> — không gắn HWID, không kích hoạt Key dùng lần đầu, và <strong>không bao giờ lộ <code>decrypt_key</code></strong>.
+        <strong>Lưu ý bảo mật:</strong> Endpoint <code>verify.php</code> trả kèm <code>decrypt_key</code> khi hợp lệ và tự lưu thiết bị. Endpoint <code>api.php?action=check</code> là <strong>chỉ đọc</strong> — không gắn thiết bị, không kích hoạt Key dùng lần đầu, và <strong>không bao giờ lộ <code>decrypt_key</code></strong>.
       </div>
     </section>
 
-    <!-- 2. Endpoints & Parameters -->
+    <!-- 2. Endpoints -->
     <section class="card" id="endpoints">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0067c0" stroke-width="2" aria-hidden="true">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
           </svg>
-          2. Danh Sách Endpoint &amp; Quy Ước Tham Số
+          2. Danh Sách Endpoint &amp; Tham Số
         </h2>
       </div>
 
@@ -358,9 +450,9 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
             <span class="pill pill-method">POST / GET</span>
             <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/verify.php') ?>">Copy URL</button>
           </div>
-          <strong>Xác thực Key &amp; Khóa HWID (Alias ngắn gọn)</strong>
+          <strong>Xác thực Key &amp; Lưu 1 thiết bị (Khuyên dùng)</strong>
           <div class="ep-url"><?= $e($baseUrl) ?>/verify.php</div>
-          <div style="font-size:0.82rem; color:var(--fg-muted);">Khuyên dùng cho iOS / Android / C# / C++ / Lua. Gửi <code>key</code> + <code>hwid</code>, trả đầy đủ thời gian, <code>remaining_human</code>, <code>server_time</code> &amp; <code>decrypt_key</code>.</div>
+          <div style="font-size:0.82rem; color:var(--fg-muted);">Gửi <code>key</code> + <code>device_id</code> (ẩn). Trả đầy đủ ngày giờ VN, <code>remaining_human</code>, <code>server_time</code>, <code>device_bound</code> &amp; <code>decrypt_key</code>.</div>
         </div>
 
         <div class="ep-card">
@@ -368,57 +460,56 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
             <span class="pill pill-method">POST / GET</span>
             <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/api.php?action=verify') ?>">Copy URL</button>
           </div>
-          <strong>Xác thực Key &amp; Khóa HWID (Chuẩn đầy đủ)</strong>
+          <strong>Xác thực Key (Endpoint chuẩn đầy đủ)</strong>
           <div class="ep-url"><?= $e($baseUrl) ?>/api.php?action=verify</div>
-          <div style="font-size:0.82rem; color:var(--fg-muted);">Chức năng y hệt <code>/verify.php</code>. Hỗ trợ JSON body, form-data và query string.</div>
+          <div style="font-size:0.82rem; color:var(--fg-muted);">Hoạt động y hệt <code>/verify.php</code>. Hỗ trợ JSON, form-data hoặc query string.</div>
         </div>
 
         <div class="ep-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="pill pill-get">GET</span>
-            <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/api.php?action=check&key=YOUR_KEY&hwid=DEVICE_ID') ?>">Copy URL</button>
+            <span class="pill pill-live">GET</span>
+            <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/api.php?action=check&key=YOUR_KEY&device_id=DEVICE_01') ?>">Copy URL</button>
           </div>
-          <strong>Check trạng thái &amp; thời gian còn lại (Chỉ đọc)</strong>
-          <div class="ep-url"><?= $e($baseUrl) ?>/api.php?action=check&amp;key=YOUR_KEY&amp;hwid=DEVICE_ID</div>
-          <div style="font-size:0.82rem; color:var(--fg-muted);">Không gắn HWID, không kích hoạt Key dùng lần đầu, không lộ <code>decrypt_key</code>. Nếu truyền <code>hwid</code> sẽ trả thêm <code>hwid_allowed</code> (<code>true/false</code>).</div>
+          <strong>Check thời hạn &amp; trạng thái (Chỉ đọc)</strong>
+          <div class="ep-url"><?= $e($baseUrl) ?>/api.php?action=check&amp;key=YOUR_KEY&amp;device_id=DEVICE_01</div>
+          <div style="font-size:0.82rem; color:var(--fg-muted);">Không gắn thiết bị, không kích hoạt Key dùng lần đầu, không lộ <code>decrypt_key</code>. Trả thêm <code>device_allowed</code> nếu truyền <code>device_id</code>.</div>
         </div>
 
         <div class="ep-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="pill pill-get">GET</span>
+            <span class="pill pill-live">GET</span>
             <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/api.php?action=health') ?>">Copy URL</button>
           </div>
-          <strong>Kiểm tra Server Online &amp; Đồng bộ giờ</strong>
+          <strong>Kiểm tra Server Online &amp; Giờ Server</strong>
           <div class="ep-url"><?= $e($baseUrl) ?>/api.php?action=health</div>
-          <div style="font-size:0.82rem; color:var(--fg-muted);">Trả <code>status: "online"</code>, <code>server_time</code>, <code>server_time_vn</code>, <code>free_key_hours</code>, <code>link4m_ready</code>.</div>
+          <div style="font-size:0.82rem; color:var(--fg-muted);">Trả <code>status: "online"</code>, <code>server_time</code>, <code>server_time_vn</code> &amp; trạng thái Link4m.</div>
         </div>
 
         <div class="ep-card span-2">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="pill pill-browser">BROWSER · GET</span>
-            <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/?hwid=DEVICE_ID_01') ?>">Copy URL</button>
+            <button type="button" class="btn-sm" data-copy="<?= $e($baseUrl . '/') ?>">Copy URL</button>
           </div>
-          <strong>Trang GetKey Free 24h (Vượt Link4m tự gắn HWID)</strong>
-          <div class="ep-url"><?= $e($baseUrl) ?>/?hwid=DEVICE_ID_01</div>
-          <div style="font-size:0.82rem; color:var(--fg-muted);">Mở URL này bằng trình duyệt của khách. Tham số <code>hwid</code> được điền sẵn vào ô nhập để khách vượt Link4m xong nhận ngay Key Free 24h khóa cứng cho thiết bị đó.</div>
+          <strong>Trang GetKey Free 24h (Không cần mã máy)</strong>
+          <div class="ep-url"><?= $e($baseUrl) ?>/</div>
+          <div style="font-size:0.82rem; color:var(--fg-muted);">Khách vượt Link4m nhận Key Free 24h ngay. Khi nhập Key vào app hoặc Dylib iOS, hệ thống tự động khoá đúng thiết bị đầu tiên kích hoạt.</div>
         </div>
       </div>
 
       <div class="callout">
-        <strong>Tên tham số thay thế (Aliases) được server chấp nhận tự động:</strong>
-        Mã Key: <code>key</code>, <code>key_code</code>, hoặc <code>license</code> · Mã thiết bị: <code>hwid</code>, <code>device_id</code>, hoặc <code>uuid</code>.
-        Không phân biệt chữ hoa/thường khi tra mã Key. Có thể gửi bằng <code>application/json</code>, <code>application/x-www-form-urlencoded</code>, hoặc <code>GET ?key=...&amp;hwid=...</code>. CORS <code>*</code> bật sẵn.
+        <strong>Tham số thay thế hỗ trợ tự động:</strong>
+        Key: <code>key</code> / <code>key_code</code> / <code>license</code> · Thiết bị: <code>device_id</code> / <code>uuid</code> (vẫn tương thích ngược nếu client cũ gửi <code>hwid</code>). Nếu bỏ trống <code>device_id</code>, server tự nhận diện thiết bị theo IP + User-Agent.
       </div>
     </section>
 
-    <!-- 3. Upgraded Live API Tester -->
+    <!-- 3. Live API Tester -->
     <section class="card" id="tester">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.1" aria-hidden="true">
             <polygon points="5 3 19 12 5 21 5 3"/>
           </svg>
-          3. Live API Tester (Test Check Key &amp; Đếm Ngược Thực Tế)
+          3. Live API Tester (Test Check Key &amp; Đếm Ngược Trực Tiếp)
         </h2>
         <button type="button" class="btn-sm" id="copyTestJsonBtn">Copy JSON Kết Quả</button>
       </div>
@@ -428,8 +519,8 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
           <div>
             <label for="testAction">Endpoint</label>
             <select id="testAction">
-              <option value="verify">verify (Xác thực + Bind HWID)</option>
-              <option value="check">check (Chỉ đọc trạng thái + giờ)</option>
+              <option value="verify">verify (Xác thực + Lưu 1 máy)</option>
+              <option value="check">check (Chỉ đọc thời hạn)</option>
               <option value="health">health (Trạng thái Server)</option>
             </select>
           </div>
@@ -438,8 +529,8 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
             <input type="text" id="testKey" placeholder="VD: FREE-XXXX-XXXX">
           </div>
           <div>
-            <label for="testHwid">HWID Thiết Bị (tuỳ chọn với check)</label>
-            <input type="text" id="testHwid" placeholder="VD: IPHONE-TEST-01">
+            <label for="testDeviceId">ID thiết bị test (tuỳ chọn)</label>
+            <input type="text" id="testDeviceId" placeholder="VD: IOS-TEST-01 (để trống tự nhận)">
           </div>
           <button type="submit" class="btn-primary" id="apiTestSubmitBtn">Gửi Request Test</button>
         </div>
@@ -453,20 +544,19 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
 
       <div id="apiTestMeta" class="hidden" style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"></div>
       <div id="apiTestSummary" class="summary-grid hidden" aria-live="polite"></div>
-      <pre id="apiTestOutput" class="code-out">// Chọn endpoint, nhập Key/HWID rồi bấm "Gửi Request Test" để xem JSON thực tế &amp; đồng hồ đếm ngược...</pre>
+      <pre id="apiTestOutput" class="code-out">// Chọn endpoint, nhập Key rồi bấm "Gửi Request Test" để xem phản hồi JSON &amp; đồng hồ đếm ngược...</pre>
     </section>
 
-    <!-- 4. Sample JSON Responses + Complete Field Reference -->
+    <!-- 4. Sample JSON & Field Table -->
     <section class="card" id="schema">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b21a8" stroke-width="2" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-            <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
           </svg>
-          4. Phản Hồi JSON Mẫu &amp; Bảng Giải Thích Từng Trường
+          4. Phản Hồi JSON Mẫu &amp; Bảng Giải Thích Trường Dữ Liệu
         </h2>
-        <button type="button" class="btn-sm btn-sky" id="copySampleJsonBtn">Copy JSON Mẫu</button>
+        <button type="button" class="btn-sm btn-subtle" id="copySampleJsonBtn">Copy JSON Mẫu</button>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Chọn mẫu phản hồi JSON">
@@ -474,7 +564,7 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
         <button type="button" class="sample-tab" data-sample="valid_lifetime">Valid (Vĩnh viễn)</button>
         <button type="button" class="sample-tab" data-sample="locked">Locked (Bị khoá)</button>
         <button type="button" class="sample-tab" data-sample="expired">Expired (Hết hạn)</button>
-        <button type="button" class="sample-tab" data-sample="hwid_mismatch">HWID Mismatch</button>
+        <button type="button" class="sample-tab" data-sample="device_mismatch">Device Mismatch</button>
         <button type="button" class="sample-tab" data-sample="invalid">Invalid</button>
       </div>
       <pre id="sampleJsonBox" class="code-out"></pre>
@@ -484,44 +574,32 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
         <table>
           <thead>
             <tr>
-              <th style="width:220px;">Trường JSON</th>
+              <th style="width:230px;">Trường JSON</th>
               <th style="width:110px;">Kiểu</th>
-              <th>Ý nghĩa &amp; cách sử dụng ở phía Client</th>
+              <th>Ý nghĩa &amp; cách sử dụng</th>
             </tr>
           </thead>
           <tbody>
             <tr class="group-row"><td colspan="3">Nhóm 1 — Trạng thái &amp; định danh Key</td></tr>
-            <tr><td><code>ok</code></td><td><code>bool</code></td><td><code>true</code> khi Key dùng được, <code>false</code> khi lỗi / khoá / hết hạn / sai máy.</td></tr>
-            <tr><td><code>status</code></td><td><code>string</code></td><td>Mã chuẩn: <code>valid</code>, <code>invalid</code>, <code>locked</code>, <code>expired</code>, <code>hwid_mismatch</code>.</td></tr>
-            <tr><td><code>is_valid</code></td><td><code>bool</code></td><td>Có mặt ở <strong>mọi phản hồi</strong> (kể cả lỗi). Đồng nhất với <code>ok</code>.</td></tr>
-            <tr><td><code>is_expired</code></td><td><code>bool</code></td><td><code>true</code> khi Key đã quá thời hạn <code>expires_at</code>.</td></tr>
-            <tr><td><code>is_lifetime</code></td><td><code>bool</code></td><td><code>true</code> nếu Key là gói <strong>Vĩnh viễn</strong> (không đếm ngược, luôn còn hạn).</td></tr>
-            <tr><td><code>key_code</code></td><td><code>string</code></td><td>Mã Key chuẩn (vd: <code>FREE-AB12-CD34</code>).</td></tr>
-            <tr><td><code>key_type</code></td><td><code>string</code></td><td>Loại Key: <code>free</code> hoặc <code>vip</code>.</td></tr>
-            <tr><td><code>state</code></td><td><code>string</code></td><td>Trạng thái gốc trong DB: <code>active</code>, <code>pending</code> (chưa kích hoạt lần đầu), <code>locked</code>, <code>expired</code>.</td></tr>
-            <tr><td><code>msg</code></td><td><code>string</code></td><td>Thông báo tiếng Việt để hiển thị trực tiếp cho người dùng.</td></tr>
-            <tr><td><code>lock_reason</code></td><td><code>string</code></td><td>Lý do Admin khoá Key (chỉ có giá trị khi <code>status === "locked"</code>).</td></tr>
+            <tr><td><code>ok</code> / <code>is_valid</code></td><td><code>bool</code></td><td><code>true</code> khi Key dùng được, <code>false</code> ở mọi lỗi.</td></tr>
+            <tr><td><code>status</code></td><td><code>string</code></td><td><code>valid</code>, <code>invalid</code>, <code>locked</code>, <code>expired</code>, <code>device_mismatch</code>.</td></tr>
+            <tr><td><code>is_expired</code> / <code>is_lifetime</code></td><td><code>bool</code></td><td>Xác định Key đã hết hạn hay là gói Vĩnh viễn.</td></tr>
+            <tr><td><code>key_code</code> / <code>key_type</code></td><td><code>string</code></td><td>Mã Key và loại gói (<code>free</code> hoặc <code>vip</code>).</td></tr>
+            <tr><td><code>msg</code> / <code>lock_reason</code></td><td><code>string</code></td><td>Thông báo tiếng Việt &amp; lý do Admin khoá Key (nếu bị khoá).</td></tr>
 
-            <tr class="group-row"><td colspan="3">Nhóm 2 — Thời gian thực, hạn dùng &amp; đếm ngược (Chống chỉnh giờ máy)</td></tr>
-            <tr><td><code>server_time</code></td><td><code>int</code></td><td>Unix timestamp (giây) hiện tại của Server — <strong>luôn có ở mọi phản hồi</strong> để tính độ lệch giờ máy.</td></tr>
-            <tr><td><code>server_time_iso</code></td><td><code>string</code></td><td>Thời gian Server chuẩn ISO-8601 UTC (vd: <code>2026-12-28T13:20:00Z</code>).</td></tr>
-            <tr><td><code>server_time_vn</code></td><td><code>string</code></td><td>Thời gian Server giờ Việt Nam UTC+7 (<code>dd/mm/yyyy HH:MM:SS</code>).</td></tr>
-            <tr><td><code>expires_at</code></td><td><code>int</code></td><td>Unix timestamp lúc hết hạn (<code>0</code> nếu Vĩnh viễn hoặc chưa kích hoạt lần đầu).</td></tr>
-            <tr><td><code>expires_iso</code></td><td><code>string</code></td><td>Hạn dùng chuẩn ISO-8601 UTC (rỗng nếu Vĩnh viễn / pending).</td></tr>
-            <tr><td><code>expires_vn</code></td><td><code>string</code></td><td>Hạn dùng giờ VN (vd: <code>29/12/2026 20:20:00</code>, <code>Vĩnh viễn</code>, hoặc <code>Chưa kích hoạt</code>).</td></tr>
-            <tr><td><code>expire</code></td><td><code>string</code></td><td>Tương thích client cũ trên <code>verify</code>: <code>"YYYY-MM-DD HH:MM:SS"</code> (UTC) hoặc <code>"lifetime"</code>.</td></tr>
-            <tr><td><code>remaining_seconds</code></td><td><code>int</code></td><td>Số giây còn lại chính xác theo đồng hồ Server (<code>-1</code> = Vĩnh viễn, <code>0</code> = Đã hết hạn).</td></tr>
-            <tr><td><code>remaining_human</code></td><td><code>string</code></td><td>Chuỗi thời gian tiếng Việt dựng sẵn (vd: <code>"23 giờ 59 phút 45 giây"</code>, <code>"6 ngày 23 giờ 59 phút"</code>, <code>"Vĩnh viễn"</code>).</td></tr>
-            <tr><td><code>remaining.days/hours/minutes/seconds</code></td><td><code>object</code></td><td>Tách sẵn 4 số nguyên <code>days</code>, <code>hours</code>, <code>minutes</code>, <code>seconds</code> để vẽ đồng hồ UI (<code>days = -1</code> khi Vĩnh viễn).</td></tr>
-            <tr><td><code>duration_seconds</code> / <code>duration_label</code></td><td><code>int / string</code></td><td>Tổng thời lượng gói Key gốc (vd: <code>86400</code> / <code>"24 giờ"</code> hoặc <code>"Vĩnh viễn"</code>).</td></tr>
-            <tr><td><code>activate_on_first_use</code></td><td><code>bool</code></td><td><code>true</code> nếu Key chỉ bắt đầu đếm giờ từ lần <code>verify</code> hợp lệ đầu tiên.</td></tr>
+            <tr class="group-row"><td colspan="3">Nhóm 2 — Thời gian thực &amp; đếm ngược (Chống chỉnh giờ máy)</td></tr>
+            <tr><td><code>server_time</code></td><td><code>int</code></td><td>Unix timestamp của Server — <strong>luôn có ở mọi phản hồi</strong>.</td></tr>
+            <tr><td><code>server_time_vn</code> / <code>server_time_iso</code></td><td><code>string</code></td><td>Ngày giờ hiện tại của Server (giờ VN <code>dd/mm/yyyy HH:MM:SS</code> / UTC ISO).</td></tr>
+            <tr><td><code>expires_at</code> / <code>expires_vn</code></td><td><code>int / string</code></td><td>Unix timestamp hết hạn và ngày giờ hết hạn VN (<code>Vĩnh viễn</code> hoặc <code>Chưa kích hoạt</code>).</td></tr>
+            <tr><td><code>remaining_seconds</code></td><td><code>int</code></td><td>Số giây còn lại (<code>-1</code> = Vĩnh viễn, <code>0</code> = Đã hết hạn).</td></tr>
+            <tr><td><code>remaining_human</code></td><td><code>string</code></td><td>Chuỗi thời gian tiếng Việt dựng sẵn (vd: <code>"23 giờ 59 phút 45 giây"</code>).</td></tr>
+            <tr><td><code>remaining.{days,hours,minutes,seconds}</code></td><td><code>object</code></td><td>Tách sẵn 4 số nguyên để hiển thị đồng hồ đếm ngược.</td></tr>
 
-            <tr class="group-row"><td colspan="3">Nhóm 3 — Quản lý thiết bị (HWID) &amp; Bảo mật</td></tr>
-            <tr><td><code>bound_devices</code> / <code>max_devices</code></td><td><code>int</code></td><td>Số thiết bị đã gắn / tối đa cho phép (vd: <code>1 / 1</code>).</td></tr>
-            <tr><td><code>bound_hwids</code> / <code>hwid</code></td><td><code>array / string</code></td><td>Danh sách HWID đã gắn và HWID đầu tiên.</td></tr>
-            <tr><td><code>hwid_allowed</code></td><td><code>bool</code></td><td>Chỉ có ở <code>action=check&amp;hwid=...</code>: cho biết thiết bị đó có được phép đăng nhập mà không cần gắn thử hay không.</td></tr>
-            <tr><td><code>verify_count</code></td><td><code>int</code></td><td>Tổng số lần Key đã xác thực thành công qua <code>verify</code>.</td></tr>
-            <tr><td><code>decrypt_key</code></td><td><code>string</code></td><td>Khoá giải mã XOR (chỉ trả ở <code>verify</code> khi <code>status === "valid"</code>, không bao giờ trả ở <code>check</code>).</td></tr>
+            <tr class="group-row"><td colspan="3">Nhóm 3 — Khoá 1 Thiết bị &amp; Giải mã</td></tr>
+            <tr><td><code>device_bound</code></td><td><code>bool</code></td><td><code>true</code> khi Key đã lưu cố định 1 thiết bị.</td></tr>
+            <tr><td><code>device_status</code></td><td><code>string</code></td><td>Nhãn trạng thái: <code>"Đã khoá 1/1 thiết bị"</code> hoặc <code>"Chưa gắn thiết bị"</code>.</td></tr>
+            <tr><td><code>device_allowed</code></td><td><code>bool</code></td><td>Chỉ có ở <code>action=check&amp;device_id=...</code>: cho biết máy đó có được phép dùng Key không.</td></tr>
+            <tr><td><code>decrypt_key</code></td><td><code>string</code></td><td>Khoá giải mã XOR (chỉ trả ở <code>verify</code> khi <code>valid</code>, không bao giờ lộ ở <code>check</code>).</td></tr>
           </tbody>
         </table>
       </div>
@@ -531,12 +609,12 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
     <section class="card" id="snippets">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a5000" stroke-width="2" aria-hidden="true">
             <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
           </svg>
-          5. Code Mẫu Hoàn Chỉnh (Check Key + Đếm Ngược Chống Chỉnh Giờ + Xử Lý Lỗi)
+          5. Code Mẫu Hoàn Chỉnh (Check Key + Đếm Ngược Thời Gian + 1 Thiết Bị)
         </h2>
-        <button type="button" class="btn-sm btn-sky" id="copySnippetBtn">Copy Code Mẫu</button>
+        <button type="button" class="btn-sm btn-subtle" id="copySnippetBtn">Copy Code Mẫu</button>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Chọn ngôn ngữ lập trình">
@@ -551,14 +629,14 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
       <pre id="snippetBox" class="code-out"></pre>
     </section>
 
-    <!-- 6. Status Codes & Client Actions -->
+    <!-- 6. Status Codes -->
     <section class="card" id="statuses">
       <div class="card-head">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#525c6e" stroke-width="2" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
           </svg>
-          6. Bảng Mã Trạng Thái (<code>status</code>) &amp; Cách Client Nên Xử Lý
+          6. Bảng Mã Trạng Thái (<code>status</code>) &amp; Xử Lý Phía Client
         </h2>
       </div>
       <div class="table-wrap">
@@ -568,17 +646,95 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
               <th><code>status</code></th>
               <th><code>ok</code></th>
               <th>Ý nghĩa</th>
-              <th>Hành động khuyến nghị cho Client</th>
+              <th>Hành động khuyến nghị</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><code>valid</code></td><td><code>true</code></td><td>Key hợp lệ, chưa hết hạn, đúng HWID (trả đủ <code>server_time</code>, <code>remaining_seconds</code>, <code>remaining_human</code>, <code>expires_vn</code>, <code>decrypt_key</code>).</td><td>Cho phép vào app; lưu <code>deadline</code> theo <code>remaining_seconds</code>; hiển thị thời gian còn lại.</td></tr>
-            <tr><td><code>invalid</code></td><td><code>false</code></td><td>Key không tồn tại, để trống hoặc đã bị Admin xoá.</td><td>Báo sai Key, mở nút GetKey Free: <code><?= $e($baseUrl) ?>/?hwid={HWID}</code>.</td></tr>
-            <tr><td><code>locked</code></td><td><code>false</code></td><td>Key đã bị Admin khoá (kèm <code>lock_reason</code> nếu có).</td><td>Chặn ngay lập tức, xoá Key đã lưu và hiển thị <code>msg</code> + <code>lock_reason</code>.</td></tr>
-            <tr><td><code>expired</code></td><td><code>false</code></td><td>Key đã hết hạn (<code>remaining_seconds: 0</code>, <code>is_expired: true</code>).</td><td>Đóng phiên sử dụng, mời khách lấy Key mới tại trang GetKey Free.</td></tr>
-            <tr><td><code>hwid_mismatch</code></td><td><code>false</code></td><td>Key đã đạt giới hạn thiết bị (<code>bound_devices / max_devices</code>).</td><td>Không cho đăng nhập máy lạ; hướng dẫn khách liên hệ Admin để Reset HWID.</td></tr>
+            <tr><td><code>valid</code></td><td><code>true</code></td><td>Key hợp lệ, đúng thiết bị đã lưu (hoặc vừa tự lưu thiết bị đầu tiên).</td><td>Hiển thị <code>server_time_vn</code>, <code>expires_vn</code>, đếm ngược theo <code>remaining_seconds</code>.</td></tr>
+            <tr><td><code>invalid</code></td><td><code>false</code></td><td>Key không tồn tại, trống hoặc đã bị Admin xoá.</td><td>Báo sai Key và mở nút GetKey: <code><?= $e($baseUrl) ?>/</code>.</td></tr>
+            <tr><td><code>locked</code></td><td><code>false</code></td><td>Key đã bị Admin khoá (kèm <code>lock_reason</code> nếu có).</td><td>Chặn ngay lập tức, xoá Key đã lưu và hiện thông báo lý do.</td></tr>
+            <tr><td><code>expired</code></td><td><code>false</code></td><td>Key đã hết hạn (<code>remaining_seconds: 0</code>, <code>is_expired: true</code>).</td><td>Mời người dùng lấy Key mới tại trang GetKey Free.</td></tr>
+            <tr><td><code>device_mismatch</code></td><td><code>false</code></td><td>Key đã được kích hoạt trên thiết bị khác (giới hạn 1 Key = 1 Thiết bị).</td><td>Chặn đăng nhập; hướng dẫn liên hệ Admin bấm <strong>Gỡ máy</strong>.</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 7. Download Transparent iOS Key Dylib -->
+    <section class="card" id="download-dylib">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0067c0" stroke-width="2.1" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          7. Tải Dylib Key cho iOS (Nền Kính Mờ Trong Suốt)
+        </h2>
+        <span class="pill pill-method">iOS 13+ · arm64</span>
+      </div>
+
+      <div class="dylib-hero">
+        <div>
+          <h3 style="margin:0 0 6px; font-size:1.2rem; font-weight:800;">NexusKeyAuth.dylib — Tích Hợp Sẵn <?= $e($siteName) ?></h3>
+          <p style="margin:0; font-size:0.88rem; color:var(--fg-muted);">Thư viện iOS biên dịch sẵn trên macOS Xcode (<code>arm64</code>), nhúng trực tiếp vào ứng dụng cá nhân của bạn qua Xcode / Sideloadly / ESign / TrollStore.</p>
+
+          <ul class="dylib-features">
+            <li>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.4" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Nền trong suốt kính mờ</strong> (<code>UltraThinMaterialLight</code>), có ô nhập Key, nút Dán &amp; nút <strong>Lấy Key Free 24h</strong>.</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.4" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>1 Key = 1 Thiết bị tự động</strong> qua iOS Keychain (không hiện mã máy rườm rà, gỡ cài lại vẫn nhớ).</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.4" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Hiển thị ngày giờ hiện tại, ngày hết hạn &amp; đếm ngược trực tiếp</strong> chống chỉnh giờ máy (<code>CACurrentMediaTime</code>).</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.4" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Bong bóng nổi trong suốt kéo thả</strong> sau khi vào app; chạm lại để xem thời gian hoặc đổi Key.</span>
+            </li>
+          </ul>
+
+          <div class="dylib-meta">
+            <div class="dylib-meta-tile">
+              <div class="sum-label">Dung lượng file</div>
+              <div class="sum-val"><?= $e($dylibSizeKb) ?></div>
+            </div>
+            <div class="dylib-meta-tile">
+              <div class="sum-label">Cập nhật bản build</div>
+              <div class="sum-val" style="font-size:0.78rem;"><?= $e($dylibBuiltVn) ?></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a id="downloadDylibBtn" href="download.php?file=dylib" class="btn btn-primary" style="flex:1; min-width:210px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Tải NexusKeyAuth.dylib (.dylib)
+            </a>
+            <a id="downloadDylibSourceBtn" href="download.php?file=source" class="btn btn-subtle" style="min-width:190px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+              </svg>
+              Tải Mã Nguồn (.zip)
+            </a>
+          </div>
+          <div style="font-size:0.76rem; color:var(--fg-muted); margin-top:9px; font-family:var(--font-mono);">SHA-256: <?= $e($dylibShaShort) ?> · Kiến trúc: arm64 (iOS 13+)</div>
+        </div>
+
+        <!-- Frosted Glass Dylib UI Preview -->
+        <div class="dylib-preview" aria-label="Xem trước giao diện kính mờ của NexusKeyAuth.dylib">
+          <div style="text-align:center; font-size:0.72rem; font-weight:700; color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Xem trước giao diện Dylib</div>
+          <div style="text-align:center; font-weight:800; font-size:1.1rem; color:var(--success);">Kích hoạt thành công</div>
+          <div style="text-align:center; font-family:var(--font-mono); font-size:0.84rem; font-weight:700; margin:2px 0 10px;">FREE-AB12-CD34</div>
+          <div class="preview-row"><span style="color:var(--fg-muted);">Giờ hiện tại (VN)</span><strong class="mono"><?= $e($serverTimeVn) ?></strong></div>
+          <div class="preview-row"><span style="color:var(--fg-muted);">Hết hạn lúc</span><strong class="mono"><?= $e(ks_format_vn_time($serverTime + 86400)) ?></strong></div>
+          <div class="preview-row"><span style="color:var(--fg-muted);">Thời gian còn lại</span><strong class="mono" style="color:var(--accent);">23 giờ 59 phút 52 giây</strong></div>
+          <div class="preview-row"><span style="color:var(--fg-muted);">Thiết bị đã lưu</span><strong style="color:var(--success);">1 / 1 thiết bị</strong></div>
+          <div style="margin-top:11px; padding:9px; border-radius:10px; background:var(--accent); color:#fff; text-align:center; font-weight:700; font-size:0.84rem;">Vào ứng dụng (Hiện thanh nổi trong suốt)</div>
+        </div>
       </div>
     </section>
   </main>
@@ -594,6 +750,16 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
       let toastTimer = null;
       let countdownTimer = null;
       let lastTestRaw = '';
+
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.card').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+            card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+          });
+        });
+      }
 
       function esc(val) {
         return String(val ?? '').replace(/[&<>"']/g, (c) => ({
@@ -638,7 +804,6 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
         return `${s} giây`;
       }
 
-      // Live synced VN server clock in topbar
       function updateServerClock() {
         const nowServer = INIT_SERVER_TS + Math.floor((Date.now() - INIT_CLIENT_MS) / 1000);
         $('liveServerClock').textContent = `${formatVnClock(nowServer)} · Unix ${nowServer}`;
@@ -650,7 +815,6 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
         btn.addEventListener('click', () => copyText(btn.dataset.copy));
       });
 
-      // Sample JSON Responses
       const SAMPLES = {
         valid_24h: {
           ok: true,
@@ -663,24 +827,17 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
           key_type: 'free',
           state: 'active',
           is_lifetime: false,
-          activate_on_first_use: false,
-          duration_seconds: 86400,
-          duration_label: '24 giờ',
           server_time: INIT_SERVER_TS,
-          server_time_iso: new Date(INIT_SERVER_TS * 1000).toISOString().replace('.000Z', 'Z'),
           server_time_vn: formatVnClock(INIT_SERVER_TS),
           expires_at: INIT_SERVER_TS + 86385,
-          expires_iso: new Date((INIT_SERVER_TS + 86385) * 1000).toISOString().replace('.000Z', 'Z'),
           expires_vn: formatVnClock(INIT_SERVER_TS + 86385),
-          expire: new Date((INIT_SERVER_TS + 86385) * 1000).toISOString().slice(0, 19).replace('T', ' '),
           remaining_seconds: 86385,
           remaining_human: '23 giờ 59 phút 45 giây',
           remaining: { days: 0, hours: 23, minutes: 59, seconds: 45 },
+          device_bound: true,
+          device_status: 'Đã khoá 1/1 thiết bị',
           max_devices: 1,
           bound_devices: 1,
-          bound_hwids: ['IPHONE-UUID-01'],
-          hwid: 'IPHONE-UUID-01',
-          verify_count: 1,
           decrypt_key: 'SAMPLE_DECRYPT_KEY_FROM_ADMIN',
           msg: 'Xác thực Key thành công!'
         },
@@ -689,27 +846,20 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
           status: 'valid',
           is_valid: true,
           is_expired: false,
-          is_locked: false,
           key_code: 'VIP-LIFE-2026',
           key_type: 'vip',
-          state: 'active',
           is_lifetime: true,
-          duration_seconds: 0,
-          duration_label: 'Vĩnh viễn',
           server_time: INIT_SERVER_TS,
           server_time_vn: formatVnClock(INIT_SERVER_TS),
           expires_at: 0,
-          expires_iso: '',
           expires_vn: 'Vĩnh viễn',
-          expire: 'lifetime',
           remaining_seconds: -1,
           remaining_human: 'Vĩnh viễn',
           remaining: { days: -1, hours: 0, minutes: 0, seconds: 0 },
-          max_devices: 2,
+          device_bound: true,
+          device_status: 'Đã khoá 1/1 thiết bị',
+          max_devices: 1,
           bound_devices: 1,
-          bound_hwids: ['PC-WIN-01'],
-          hwid: 'PC-WIN-01',
-          verify_count: 12,
           decrypt_key: 'SAMPLE_DECRYPT_KEY_FROM_ADMIN',
           msg: 'Xác thực Key thành công!'
         },
@@ -719,7 +869,6 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
           is_valid: false,
           is_expired: false,
           server_time: INIT_SERVER_TS,
-          server_time_iso: new Date(INIT_SERVER_TS * 1000).toISOString().replace('.000Z', 'Z'),
           server_time_vn: formatVnClock(INIT_SERVER_TS),
           lock_reason: 'Chia sẻ Key trái phép',
           msg: 'Key đã bị Admin khoá: Chia sẻ Key trái phép'
@@ -738,16 +887,17 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
           remaining: { days: 0, hours: 0, minutes: 0, seconds: 0 },
           msg: 'Key đã hết hạn sử dụng.'
         },
-        hwid_mismatch: {
+        device_mismatch: {
           ok: false,
-          status: 'hwid_mismatch',
+          status: 'device_mismatch',
           is_valid: false,
           is_expired: false,
-          server_time: INIT_SERVER_TS,
-          server_time_vn: formatVnClock(INIT_SERVER_TS),
+          device_bound: true,
           max_devices: 1,
           bound_devices: 1,
-          msg: 'Key đã đạt giới hạn thiết bị (1/1). Liên hệ Admin để reset HWID.'
+          server_time: INIT_SERVER_TS,
+          server_time_vn: formatVnClock(INIT_SERVER_TS),
+          msg: 'Key đã được kích hoạt trên thiết bị khác (chỉ dùng cho 1 thiết bị). Liên hệ Admin để gỡ thiết bị.'
         },
         invalid: {
           ok: false,
@@ -760,151 +910,84 @@ Cách B (bù lệch giờ):  offset = server_time - local_now
         }
       };
 
-      let curSample = 'valid_24h';
       function renderSample(name) {
-        curSample = name;
         $('sampleJsonBox').textContent = JSON.stringify(SAMPLES[name] || SAMPLES.valid_24h, null, 2);
         document.querySelectorAll('.sample-tab').forEach((b) => b.classList.toggle('active', b.dataset.sample === name));
       }
-      document.querySelectorAll('.sample-tab').forEach((b) => {
-        b.addEventListener('click', () => renderSample(b.dataset.sample));
-      });
+      document.querySelectorAll('.sample-tab').forEach((b) => b.addEventListener('click', () => renderSample(b.dataset.sample)));
       $('copySampleJsonBtn').addEventListener('click', () => copyText($('sampleJsonBox').textContent, 'Đã copy JSON mẫu!'));
       renderSample('valid_24h');
 
-      // Production-ready snippets across 7 languages
       const PHP_OPEN = '<' + '?php';
       const SNIPPETS = {
-        curl: `# 1. Xác thực Key + gắn HWID (trả thời gian & decrypt_key)
+        curl: `# 1. Xác thực Key (tự lưu cố định 1 thiết bị ở lần đầu)
 curl -X POST "${BASE}/verify.php" \\
   -H "Content-Type: application/json" \\
-  -d '{"key":"FREE-XXXX-XXXX","hwid":"DEVICE_ID_01"}'
+  -d '{"key":"FREE-XXXX-XXXX","device_id":"IOS-UUID-01"}'
 
-# 2. Chỉ đọc trạng thái + thời gian còn lại + kiểm tra HWID có hợp lệ không
-curl "${BASE}/api.php?action=check&key=FREE-XXXX-XXXX&hwid=DEVICE_ID_01"
+# 2. Chỉ đọc trạng thái + ngày giờ còn lại
+curl "${BASE}/api.php?action=check&key=FREE-XXXX-XXXX&device_id=IOS-UUID-01"
 
-# 3. Đồng bộ giờ Server & kiểm tra trạng thái online
+# 3. Kiểm tra trạng thái & giờ Server
 curl "${BASE}/api.php?action=health"`,
 
-        python: `import time
-import requests
+        python: `import time, requests
 
 BASE_URL = "${BASE}"
-
-def verify_key(key: str, hwid: str) -> dict:
-    r = requests.post(
-        f"{BASE_URL}/verify.php",
-        json={"key": key.strip(), "hwid": hwid.strip()},
-        timeout=10,
-    )
-    return r.json()
-
-def format_left(sec: int) -> str:
-    if sec < 0:
-        return "Vĩnh viễn"
-    if sec <= 0:
-        return "Đã hết hạn"
-    d, rem = divmod(sec, 86400)
-    h, rem = divmod(rem, 3600)
-    m, s = divmod(rem, 60)
-    return f"{d}n {h:02d}:{m:02d}:{s:02d}" if d else f"{h:02d}:{m:02d}:{s:02d}"
-
-hwid = "DEVICE_ID_01"
-data = verify_key("FREE-XXXX-XXXX", hwid)
+data = requests.post(
+    f"{BASE_URL}/verify.php",
+    json={"key": "FREE-XXXX-XXXX", "device_id": "DEVICE_01"},
+    timeout=10,
+).json()
 
 if data.get("ok") and data.get("status") == "valid":
     is_life = bool(data.get("is_lifetime"))
-    # Chống chỉnh giờ máy: dùng monotonic clock + remaining_seconds từ Server
+    # Chống chỉnh giờ máy: dùng monotonic + remaining_seconds từ Server
     deadline = None if is_life else time.monotonic() + int(data.get("remaining_seconds", 0))
-    print("OK! Loai:", data.get("key_type"), "| Han VN:", data.get("expires_vn"))
-    print("Con lai (server):", data.get("remaining_human"))
-    if deadline is not None:
-        left = max(0, int(deadline - time.monotonic()))
-        print("Dong ho anti-spoof:", format_left(left))
+    print("OK | Hien tai VN:", data.get("server_time_vn"))
+    print("Het han VN:", data.get("expires_vn"), "| Con lai:", data.get("remaining_human"))
+    print("Thiet bi:", data.get("device_status"))
 else:
-    st = data.get("status")
-    print(f"KHONG HOP LE [{st}]:", data.get("msg"))
-    if st in ("invalid", "expired"):
-        print(f"Lay Key Free 24h tai: {BASE_URL}/?hwid={hwid}")`,
+    print(f"LOI [{data.get('status')}]:", data.get("msg"))
+    if data.get("status") in ("invalid", "expired"):
+        print("Lay Key Free 24h:", BASE_URL + "/")`,
 
         javascript: `const BASE_URL = "${BASE}";
-
-async function verifyKey(key, hwid) {
-  const res = await fetch(BASE_URL + "/verify.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key: key.trim(), hwid: hwid.trim() }),
-  });
-  return res.json();
-}
-
-function formatLeft(sec) {
-  if (sec < 0) return "Vĩnh viễn";
-  if (sec <= 0) return "Đã hết hạn";
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = Math.floor(sec % 60);
-  const p = (n) => String(n).padStart(2, "0");
-  return d > 0 ? \`\${d} ngày \${p(h)}:\${p(m)}:\${p(s)}\` : \`\${p(h)}:\${p(m)}:\${p(s)}\`;
-}
-
-// Dùng performance.now() để chống chỉnh đồng hồ hệ thống
-const hwid = "DEVICE_ID_01";
-const data = await verifyKey("FREE-XXXX-XXXX", hwid);
+const data = await fetch(BASE_URL + "/verify.php", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ key: "FREE-XXXX-XXXX", device_id: "DEVICE_01" }),
+}).then((r) => r.json());
 
 if (data.ok && data.status === "valid") {
-  console.log("Hợp lệ!", data.key_type, "Hết hạn VN:", data.expires_vn);
   const startPerf = performance.now();
-  const baseLeft = Number(data.remaining_seconds);
-  if (data.is_lifetime || baseLeft < 0) {
-    console.log("Thời gian: Vĩnh viễn");
-  } else {
-    const timer = setInterval(() => {
-      const elapsed = Math.floor((performance.now() - startPerf) / 1000);
-      const left = Math.max(0, baseLeft - elapsed);
-      console.log("Còn lại:", formatLeft(left));
-      if (left === 0) clearInterval(timer);
-    }, 1000);
-  }
-  // Nên gọi lại check/verify mỗi 5-10 phút để bắt locked / expired / hwid_mismatch
+  const baseRem = Number(data.remaining_seconds);
+  console.log("Hợp lệ!", data.server_time_vn, "-> Hết hạn:", data.expires_vn);
+  console.log("Còn lại:", data.is_lifetime ? "Vĩnh viễn" : data.remaining_human);
+  // Mọi thời điểm: left = Math.max(0, baseRem - Math.floor((performance.now() - startPerf) / 1000))
 } else {
   console.warn("Lỗi:", data.status, data.msg);
-  if (data.status === "invalid" || data.status === "expired") {
-    console.log(\`Lấy Key Free 24h: \${BASE_URL}/?hwid=\${encodeURIComponent(hwid)}\`);
-  }
 }`,
 
         php: `${PHP_OPEN}
 $baseUrl = '${BASE}';
-$key = 'FREE-XXXX-XXXX';
-$hwid = 'DEVICE_ID_01';
-
 $ch = curl_init($baseUrl . '/verify.php');
 curl_setopt_array($ch, [
     CURLOPT_POST           => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT        => 10,
     CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-    CURLOPT_POSTFIELDS     => json_encode(['key' => $key, 'hwid' => $hwid]),
+    CURLOPT_POSTFIELDS     => json_encode(['key' => 'FREE-XXXX-XXXX', 'device_id' => 'DEVICE_01']),
 ]);
-$raw = curl_exec($ch);
+$data = json_decode((string)curl_exec($ch), true) ?: [];
 curl_close($ch);
 
-$data = json_decode((string)$raw, true) ?: [];
 if (!empty($data['ok']) && ($data['status'] ?? '') === 'valid') {
     $offset = (int)($data['server_time'] ?? time()) - time();
-    $serverNow = time() + $offset;
-    $isLife = !empty($data['is_lifetime']);
-    $left = $isLife ? -1 : max(0, (int)($data['expires_at'] ?? 0) - $serverNow);
-    echo "HOP LE | Con lai: " . ($data['remaining_human'] ?? '') . " ({$left}s)\\n";
-    echo "Het han VN: " . ($data['expires_vn'] ?? '') . "\\n";
+    $left = !empty($data['is_lifetime']) ? -1 : max(0, (int)($data['expires_at'] ?? 0) - (time() + $offset));
+    echo "HOP LE | Het han: " . ($data['expires_vn'] ?? '') . " | Con lai: " . ($data['remaining_human'] ?? '') . " ({$left}s)\\n";
 } else {
-    $st = $data['status'] ?? 'invalid';
-    echo "LOI [{$st}]: " . ($data['msg'] ?? 'Khong xac dinh') . "\\n";
-    if (in_array($st, ['invalid', 'expired'], true)) {
-        echo "Lay Key Free 24h: {$baseUrl}/?hwid=" . rawurlencode($hwid) . "\\n";
-    }
+    echo "LOI [" . ($data['status'] ?? 'invalid') . "]: " . ($data['msg'] ?? '') . "\\n";
 }`,
 
         csharp: `using System;
@@ -912,96 +995,56 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-
-var baseUrl = "${BASE}";
-var hwid = "DEVICE_ID_01";
-var key = "FREE-XXXX-XXXX";
 
 using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-var payload = JsonSerializer.Serialize(new { key, hwid });
-var resp = await client.PostAsync($"{baseUrl}/verify.php",
-    new StringContent(payload, Encoding.UTF8, "application/json"));
+var payload = JsonSerializer.Serialize(new { key = "FREE-XXXX-XXXX", device_id = "DEVICE_01" });
+var resp = await client.PostAsync("${BASE}/verify.php", new StringContent(payload, Encoding.UTF8, "application/json"));
 var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync()).RootElement;
 
-var ok = json.GetProperty("ok").GetBoolean();
-var status = json.GetProperty("status").GetString();
-if (ok && status == "valid") {
-    var isLifetime = json.GetProperty("is_lifetime").GetBoolean();
-    var remainingSec = json.GetProperty("remaining_seconds").GetInt64();
-    var sw = Stopwatch.StartNew(); // Chống chỉnh đồng hồ máy Windows
-    Console.WriteLine($"OK | Hết hạn VN: {json.GetProperty("expires_vn").GetString()}");
-    Console.WriteLine($"Còn lại: {(isLifetime ? "Vĩnh viễn" : json.GetProperty("remaining_human").GetString())}");
-    // Bất kỳ lúc nào: long left = Math.Max(0, remainingSec - (long)sw.Elapsed.TotalSeconds);
+if (json.GetProperty("ok").GetBoolean() && json.GetProperty("status").GetString() == "valid") {
+    var sw = Stopwatch.StartNew(); // Chống chỉnh giờ hệ thống
+    var rem = json.GetProperty("remaining_seconds").GetInt64();
+    Console.WriteLine($"OK | Hết hạn VN: {json.GetProperty("expires_vn").GetString()} | Còn lại: {json.GetProperty("remaining_human").GetString()}");
 } else {
-    Console.WriteLine($"LỖI [{status}]: {json.GetProperty("msg").GetString()}");
-    if (status is "invalid" or "expired")
-        Console.WriteLine($"Lấy Key Free 24h: {baseUrl}/?hwid={Uri.EscapeDataString(hwid)}");
+    Console.WriteLine($"LỖI [{json.GetProperty("status").GetString()}]: {json.GetProperty("msg").GetString()}");
 }`,
 
-        cpp: `// Objective-C++ (iOS / macOS) — chống chỉnh giờ máy bằng CACurrentMediaTime()
-NSString *baseUrl = @"${BASE}";
-NSString *key = @"FREE-XXXX-XXXX";
-NSString *hwid = @"DEVICE_UUID_KEYCHAIN";
-
-NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"%@/verify.php", baseUrl]];
+        cpp: `// Objective-C++ (iOS / macOS) — có sẵn file NexusKeyAuth.dylib ở mục 7 bên dưới!
+NSURL *url = [NSURL URLWithString:@"${BASE}/verify.php"];
 NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
 req.HTTPMethod = @"POST";
-req.timeoutInterval = 10;
 [req setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-NSDictionary *body = @{@"key": key, @"hwid": hwid};
+NSDictionary *body = @{@"key": @"FREE-XXXX-XXXX", @"device_id": @"IOS-KEYCHAIN-UUID"};
 req.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
 
 [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
     if (e || !d) return;
     NSDictionary *json = [NSJSONSerialization JSONObjectWithData:d options:0 error:nil];
-    BOOL ok = [json[@"ok"] boolValue];
-    NSString *status = json[@"status"] ?: @"invalid";
-    if (ok && [status isEqualToString:@"valid"]) {
-        BOOL isLife = [json[@"is_lifetime"] boolValue];
-        NSInteger remSec = [json[@"remaining_seconds"] integerValue];
-        NSString *remHuman = json[@"remaining_human"] ?: @"";
-        NSString *expiresVn = json[@"expires_vn"] ?: @"";
-        NSString *decryptKey = json[@"decrypt_key"] ?: @"";
-        // Chống tua giờ: lưu deadline = CACurrentMediaTime() + remSec (nếu !isLife)
-        NSLog(@"OK! %@ | Han VN: %@ | decrypt len=%lu", isLife ? @"Vĩnh viễn" : remHuman, expiresVn, (unsigned long)decryptKey.length);
+    if ([json[@"ok"] boolValue] && [json[@"status"] isEqualToString:@"valid"]) {
+        // Dùng CACurrentMediaTime() + [json[@"remaining_seconds"] doubleValue] chống chỉnh giờ máy
+        NSLog(@"OK | Het han VN: %@ | Con lai: %@", json[@"expires_vn"], json[@"remaining_human"]);
     } else {
-        NSLog(@"LOI [%@]: %@", status, json[@"msg"]);
-        // Nếu invalid/expired -> mở Safari: baseUrl + "/?hwid=" + hwid
+        NSLog(@"LOI [%@]: %@", json[@"status"], json[@"msg"]);
     }
 }] resume];`,
 
-        lua: `-- Lua (cần socket.http + ltn12 + cjson/dkjson; với GameGuardian dùng gg.makeRequest)
-local http = require("socket.http")
+        lua: `local http = require("socket.http")
 local ltn12 = require("ltn12")
-local json = require("cjson") -- hoặc dkjson
-
-local BASE_URL = "${BASE}"
-local key, hwid = "FREE-XXXX-XXXX", "DEVICE_ID_01"
-local payload = json.encode({ key = key, hwid = hwid })
+local json = require("cjson")
+local payload = json.encode({ key = "FREE-XXXX-XXXX", device_id = "DEVICE_01" })
 local out = {}
-
 http.request{
-  url = BASE_URL .. "/verify.php",
+  url = "${BASE}/verify.php",
   method = "POST",
-  headers = {
-    ["Content-Type"] = "application/json",
-    ["Content-Length"] = #payload
-  },
+  headers = { ["Content-Type"] = "application/json", ["Content-Length"] = #payload },
   source = ltn12.source.string(payload),
   sink = ltn12.sink.table(out)
 }
-
 local res = json.decode(table.concat(out))
 if res and res.ok and res.status == "valid" then
-  local rem = res.is_lifetime and "Vĩnh viễn" or tostring(res.remaining_human)
-  print("HOP LE | Con lai: " .. rem .. " | Han VN: " .. tostring(res.expires_vn))
-  -- Bù lệch giờ server: local offset = (res.server_time or os.time()) - os.time()
-  -- Re-check mỗi 5-10 phút để phát hiện locked / expired / hwid_mismatch
+  print("OK | Het han VN: " .. tostring(res.expires_vn) .. " | Con lai: " .. tostring(res.remaining_human))
 else
-  local st = res and res.status or "invalid"
-  print("LOI [" .. st .. "]: " .. (res and res.msg or "Loi mang"))
-  print("Lay Key Free 24h: " .. BASE_URL .. "/?hwid=" .. hwid)
+  print("LOI [" .. tostring(res and res.status) .. "]: " .. tostring(res and res.msg))
 end`
       };
 
@@ -1011,47 +1054,38 @@ end`
         $('snippetBox').textContent = SNIPPETS[lang] || SNIPPETS.curl;
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
       }
-      document.querySelectorAll('.tab-btn').forEach((b) => {
-        b.addEventListener('click', () => renderSnippet(b.dataset.lang));
-      });
+      document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => renderSnippet(b.dataset.lang)));
       $('copySnippetBtn').addEventListener('click', () => copyText(SNIPPETS[curLang], `Đã copy code mẫu ${curLang}!`));
       renderSnippet('curl');
 
-      // Auto-updating live cURL command preview
       function updateCurlPreview() {
         const act = $('testAction').value;
         const key = $('testKey').value.trim() || 'FREE-XXXX-XXXX';
-        const hwid = $('testHwid').value.trim();
+        const dev = $('testDeviceId').value.trim();
         let cmd = '';
         if (act === 'verify') {
-          cmd = `curl -X POST "${BASE}/verify.php" -H "Content-Type: application/json" -d '${JSON.stringify({ key, hwid: hwid || 'DEVICE_ID_01' })}'`;
+          const obj = dev ? { key, device_id: dev } : { key };
+          cmd = `curl -X POST "${BASE}/verify.php" -H "Content-Type: application/json" -d '${JSON.stringify(obj)}'`;
         } else if (act === 'check') {
-          cmd = `curl "${BASE}/api.php?action=check&key=${encodeURIComponent(key)}${hwid ? '&hwid=' + encodeURIComponent(hwid) : ''}"`;
+          cmd = `curl "${BASE}/api.php?action=check&key=${encodeURIComponent(key)}${dev ? '&device_id=' + encodeURIComponent(dev) : ''}"`;
         } else {
           cmd = `curl "${BASE}/api.php?action=health"`;
         }
         $('liveCurlPreview').textContent = cmd;
       }
-      ['testAction', 'testKey', 'testHwid'].forEach((id) => {
+      ['testAction', 'testKey', 'testDeviceId'].forEach((id) => {
         $(id).addEventListener('input', updateCurlPreview);
         $(id).addEventListener('change', updateCurlPreview);
       });
       $('copyCurlPreviewBtn').addEventListener('click', () => copyText($('liveCurlPreview').textContent, 'Đã copy lệnh cURL!'));
-      $('copyTestJsonBtn').addEventListener('click', () => {
-        copyText(lastTestRaw || $('apiTestOutput').textContent, 'Đã copy JSON kết quả!');
-      });
+      $('copyTestJsonBtn').addEventListener('click', () => copyText(lastTestRaw || $('apiTestOutput').textContent, 'Đã copy JSON kết quả!'));
       updateCurlPreview();
 
-      // Render human-readable summary & live ticking countdown inside Tester
       function renderTestSummary(act, data) {
         const box = $('apiTestSummary');
         clearInterval(countdownTimer);
         countdownTimer = null;
-
-        if (!data || typeof data !== 'object') {
-          box.classList.add('hidden');
-          return;
-        }
+        if (!data || typeof data !== 'object') { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
 
         if (act === 'health') {
@@ -1069,9 +1103,7 @@ end`
         const isLife = Boolean(data.is_lifetime);
         const startPerf = performance.now();
         const baseRem = typeof data.remaining_seconds === 'number' ? data.remaining_seconds : (isLife ? -1 : 0);
-        const devText = (data.max_devices !== undefined)
-          ? `${data.bound_devices ?? 0} / ${data.max_devices}` + (typeof data.hwid_allowed === 'boolean' ? (data.hwid_allowed ? ' (HWID OK)' : ' (HWID đầy)') : '')
-          : '—';
+        const devText = data.device_status || (data.device_bound ? 'Đã khoá 1/1 thiết bị' : '—');
         const localNowSec = Math.floor(Date.now() / 1000);
         const deltaSec = typeof data.server_time === 'number' ? (data.server_time - localNowSec) : 0;
         const deltaText = data.server_time_vn ? `${data.server_time_vn} (lệch ${deltaSec >= 0 ? '+' : ''}${deltaSec}s)` : '—';
@@ -1087,34 +1119,33 @@ end`
           countdownTimer = setInterval(() => {
             const el = $('liveCountdownVal');
             if (!el) { clearInterval(countdownTimer); return; }
-            const elapsed = Math.floor((performance.now() - startPerf) / 1000);
-            const left = Math.max(0, baseRem - elapsed);
+            const left = Math.max(0, baseRem - Math.floor((performance.now() - startPerf) / 1000));
             el.textContent = formatRemaining(left);
             if (left === 0) clearInterval(countdownTimer);
           }, 1000);
         }
       }
 
-      // Live API Tester submit
       $('apiTestForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const act = $('testAction').value;
         const key = $('testKey').value.trim();
-        const hwid = $('testHwid').value.trim();
+        const dev = $('testDeviceId').value.trim();
         const btn = $('apiTestSubmitBtn');
         btn.disabled = true;
         const t0 = performance.now();
         try {
           let res;
           if (act === 'verify') {
+            const payload = dev ? { key, device_id: dev } : { key };
             res = await fetch('verify.php', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ key, hwid })
+              body: JSON.stringify(payload)
             });
           } else if (act === 'check') {
             let url = 'api.php?action=check&key=' + encodeURIComponent(key);
-            if (hwid) url += '&hwid=' + encodeURIComponent(hwid);
+            if (dev) url += '&device_id=' + encodeURIComponent(dev);
             res = await fetch(url);
           } else {
             res = await fetch('api.php?action=health');
@@ -1135,64 +1166,28 @@ end`
         }
       });
 
-      // Full Markdown documentation export (1-click Copy)
       function buildFullMarkdownDocs() {
         return [
-          `# Nexus Key Server — Tài Liệu Tích Hợp API Đầy Đủ`,
+          `# Nexus Key Server — Tài Liệu Tích Hợp API (1 Key = 1 Thiết Bị)`,
           ``,
           `- **Base URL:** \`${BASE}\``,
-          `- **CORS:** \`*\` (mọi domain / app đều gọi được)`,
-          `- **Định dạng gửi:** JSON body, \`application/x-www-form-urlencoded\`, hoặc \`GET\` query`,
-          `- **Tham số thay thế:** \`key\` / \`key_code\` / \`license\` · \`hwid\` / \`device_id\` / \`uuid\``,
-          `- **Múi giờ hiển thị:** UTC+7 (Việt Nam, \`dd/mm/yyyy HH:MM:SS\`)`,
+          `- **Tải Dylib iOS (arm64):** \`${BASE}/download.php?file=dylib\``,
+          `- **Tải Mã Nguồn Dylib (.zip):** \`${BASE}/download.php?file=source\``,
+          `- **Trang GetKey Free 24h:** \`${BASE}/\``,
           ``,
-          `## 1. Quy Trình Tích Hợp 4 Bước`,
-          `1. **Tạo & lưu HWID cố định** trên thiết bị (iOS Keychain / Android ID / Windows MachineGuid / UUID). Nếu chưa có Key, mở trình duyệt: \`${BASE}/?hwid={HWID}\` để khách vượt Link4m nhận Key Free 24h.`,
-          `2. **Xác thực Key:** gọi \`POST ${BASE}/verify.php\` với JSON \`{"key":"FREE-XXXX-XXXX","hwid":"DEVICE_ID_01"}\`. Chỉ mở app khi \`ok === true && status === "valid"\`.`,
-          `3. **Kiểm tra thời gian & đếm ngược chống chỉnh giờ máy:**`,
-          `   - Nếu \`is_lifetime === true\`: hiển thị \`"Vĩnh viễn"\`.`,
-          `   - Cách A (khuyên dùng): \`deadline = monotonic_now + remaining_seconds\`.`,
-          `   - Cách B (bù lệch giờ): \`offset = server_time - local_now\`; \`left = expires_at - (local_now + offset)\`.`,
-          `4. **Kiểm tra lại định kỳ (mỗi 5–10 phút hoặc khi mở lại app):** dùng \`GET ${BASE}/api.php?action=check&key={KEY}&hwid={HWID}\` hoặc \`POST /verify.php\` để bắt ngay \`locked\`, \`expired\`, \`hwid_mismatch\`, \`invalid\`.`,
+          `## Quy Trình 4 Bước`,
+          `1. Mở \`${BASE}/\` để người dùng vượt Link4m nhận Key Free 24h.`,
+          `2. Gọi \`POST ${BASE}/verify.php\` với JSON \`{"key":"FREE-XXXX-XXXX","device_id":"IOS-UUID"}\`. Key tự động lưu cố định 1 thiết bị ở lần kích hoạt đầu.`,
+          `3. Chống chỉnh giờ máy: dùng \`remaining_seconds\` + monotonic clock (hoặc \`offset = server_time - local_now\`). Hiển thị \`server_time_vn\`, \`expires_vn\`, \`remaining_human\`.`,
+          `4. Kiểm tra lại định kỳ (5–10 phút) để phát hiện \`locked\`, \`expired\`, \`device_mismatch\`, \`invalid\`.`,
           ``,
-          `## 2. Danh Sách Endpoints`,
-          `- \`POST / GET ${BASE}/verify.php\` — Xác thực Key, gắn HWID, trả \`decrypt_key\` & toàn bộ trường thời gian.`,
-          `- \`POST / GET ${BASE}/api.php?action=verify\` — Endpoint đầy đủ tương đương \`/verify.php\`.`,
-          `- \`GET ${BASE}/api.php?action=check&key={KEY}&hwid={HWID}\` — Chỉ đọc trạng thái & thời gian (không gắn HWID, không kích hoạt Key dùng lần đầu, không lộ \`decrypt_key\`, trả \`hwid_allowed\` nếu có \`hwid\`).`,
-          `- \`GET ${BASE}/api.php?action=health\` — Kiểm tra server online & lấy \`server_time\` / \`server_time_vn\`.`,
-          `- \`GET ${BASE}/?hwid={HWID}\` — Trang GetKey Free 24h qua Link4m.`,
-          ``,
-          `## 3. Các Trường Thời Gian & Trạng Thái Quan Trọng`,
-          `- \`ok\` (bool), \`status\` (\`valid\` | \`invalid\` | \`locked\` | \`expired\` | \`hwid_mismatch\`), \`is_valid\` (bool), \`is_expired\` (bool), \`is_lifetime\` (bool)`,
-          `- \`server_time\` (int Unix), \`server_time_iso\` (UTC), \`server_time_vn\` (UTC+7) — **luôn có ở mọi phản hồi**`,
-          `- \`expires_at\` (int Unix, \`0\` nếu Vĩnh viễn/chưa kích hoạt), \`expires_iso\`, \`expires_vn\`, \`expire\``,
-          `- \`remaining_seconds\` (int, \`-1\`=Vĩnh viễn, \`0\`=Hết hạn), \`remaining_human\` (vd: \`"23 giờ 59 phút 45 giây"\`), \`remaining.{days,hours,minutes,seconds}\``,
-          `- \`bound_devices\`, \`max_devices\`, \`bound_hwids\`, \`hwid_allowed\` (chỉ ở \`check\`), \`lock_reason\`, \`decrypt_key\` (chỉ ở \`verify\` khi \`valid\`), \`msg\``,
-          ``,
-          `## 4. Phản Hồi JSON Mẫu`,
-          `### Valid (24h)`,
+          `## Mẫu JSON Hợp Lệ (24h)`,
           '```json',
           JSON.stringify(SAMPLES.valid_24h, null, 2),
           '```',
-          `### Valid (Vĩnh viễn)`,
+          `## Mẫu JSON Sai Thiết Bị (1 Key = 1 Thiết Bị)`,
           '```json',
-          JSON.stringify(SAMPLES.valid_lifetime, null, 2),
-          '```',
-          `### Locked`,
-          '```json',
-          JSON.stringify(SAMPLES.locked, null, 2),
-          '```',
-          `### Expired`,
-          '```json',
-          JSON.stringify(SAMPLES.expired, null, 2),
-          '```',
-          `### HWID Mismatch`,
-          '```json',
-          JSON.stringify(SAMPLES.hwid_mismatch, null, 2),
-          '```',
-          `### Invalid`,
-          '```json',
-          JSON.stringify(SAMPLES.invalid, null, 2),
+          JSON.stringify(SAMPLES.device_mismatch, null, 2),
           '```',
         ].join('\n');
       }

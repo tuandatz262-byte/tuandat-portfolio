@@ -12,139 +12,206 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <title>Admin Console — <?= $e($siteName) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #020617;
-      --surface: #0e1223;
-      --surface-2: #1a1e2f;
-      --border: #334155;
-      --fg: #f8fafc;
-      --fg-muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-hover: #16a34a;
-      --accent-fg: #0f172a;
-      --sky: #38bdf8;
-      --amber: #f59e0b;
-      --danger: #ef4444;
-      --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --bg: #f3f6fc;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-subtle: rgba(255, 255, 255, 0.58);
+      --border: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --fg: #191c22;
+      --fg-muted: #525c6e;
+      --accent: #0067c0;
+      --accent-hover: #005a9e;
+      --accent-soft: rgba(0, 103, 192, 0.09);
+      --success: #0f7b0f;
+      --success-bg: #dff6dd;
+      --info: #005fb8;
+      --info-bg: #ebf5ff;
+      --warn: #8a5000;
+      --warn-bg: #fff4ce;
+      --danger: #c42b1c;
+      --danger-bg: #fde7e9;
+      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 30px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255,255,255,0.96);
+      --font-sans: 'Segoe UI Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --radius: 14px;
+      --radius: 15px;
+      --ease-win: cubic-bezier(0.16, 1, 0.3, 1);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0;
-      background: var(--bg); color: var(--fg);
-      font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; min-height: 100vh;
+      margin: 0; padding: 0; min-height: 100vh;
+      font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; color: var(--fg);
+      background:
+        radial-gradient(640px 420px at 8% 6%, rgba(191, 219, 254, 0.65), transparent 70%),
+        radial-gradient(580px 400px at 94% 10%, rgba(221, 214, 254, 0.52), transparent 68%),
+        var(--bg);
+      background-attachment: fixed;
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
-    :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
-    a { color: var(--sky); text-decoration: none; }
+    @keyframes winEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
     .hidden { display: none !important; }
 
     .topbar {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(2, 6, 23, 0.92); backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(248, 250, 255, 0.80);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
       border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 1220px; margin: 0 auto; padding: 11px 18px;
+      max-width: 1240px; margin: 0 auto; padding: 11px 18px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
     .brand-icon {
-      width: 36px; height: 36px; border-radius: 9px;
-      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
-      color: var(--amber); display: grid; place-items: center;
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(145deg, #0078d4, #005a9e);
+      color: #ffffff; display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(0, 103, 192, 0.25), inset 0 1px 0 rgba(255,255,255,0.3);
     }
 
     button, .btn {
       font: inherit; font-weight: 600; font-size: 0.85rem;
       min-height: 40px; padding: 0 14px; border-radius: 9px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
+      border: 1px solid var(--border-strong); border-bottom-color: rgba(15, 23, 42, 0.22);
+      background: rgba(255, 255, 255, 0.85); color: var(--fg);
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: background 180ms ease, border-color 180ms ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255,255,255,0.9);
+      transition: background 170ms var(--ease-win), box-shadow 170ms var(--ease-win), transform 130ms var(--ease-win);
       text-decoration: none;
     }
-    button:hover, .btn:hover { background: #262d47; border-color: #475569; text-decoration: none; }
+    button:hover, .btn:hover { background: #ffffff; border-color: rgba(0, 103, 192, 0.3); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07); text-decoration: none; }
+    button:active, .btn:active { transform: scale(0.985); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-sky { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
-    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .btn-amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-    .btn-xs { min-height: 30px; padding: 0 9px; font-size: 0.76rem; border-radius: 7px; }
-
-    .login-wrap { max-width: 420px; margin: 72px auto; padding: 0 18px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    .btn-primary {
+      background: linear-gradient(180deg, #0b73d1 0%, var(--accent) 100%);
+      color: #ffffff; border-color: #005a9e;
+      box-shadow: 0 2px 8px rgba(0, 103, 192, 0.24), inset 0 1px 0 rgba(255,255,255,0.28);
     }
-    .container { max-width: 1220px; margin: 0 auto; padding: 20px 18px 60px; }
+    .btn-primary:hover { background: linear-gradient(180deg, #0067c0 0%, var(--accent-hover) 100%); }
+    .btn-subtle { background: var(--accent-soft); border-color: rgba(0, 103, 192, 0.22); color: var(--accent); box-shadow: none; }
+    .btn-danger { background: var(--danger-bg); border-color: rgba(196, 43, 28, 0.24); color: var(--danger); box-shadow: none; }
+    .btn-amber { background: var(--warn-bg); border-color: rgba(138, 80, 0, 0.24); color: var(--warn); box-shadow: none; }
+    .btn-success { background: var(--success-bg); border-color: rgba(15, 123, 15, 0.24); color: var(--success); box-shadow: none; }
+    .btn-xs { min-height: 31px; padding: 0 10px; font-size: 0.76rem; border-radius: 7px; }
+
+    .login-wrap { max-width: 430px; margin: 78px auto; padding: 0 18px; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 22px 18px 60px; }
+
+    .card {
+      position: relative; overflow: hidden;
+      background: var(--surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+      animation: winEnter 440ms var(--ease-win) both;
+    }
+    .card::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, -20%), rgba(0, 103, 192, 0.055), transparent 65%);
+      opacity: 0; transition: opacity 220ms ease;
+    }
+    .card:hover::before { opacity: 1; }
+    .card > * { position: relative; z-index: 1; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
     @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; }
-    .kpi-l { font-size: 0.73rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-v { font-size: 1.35rem; font-weight: 700; font-family: var(--font-mono); margin-top: 3px; }
+    .kpi {
+      background: var(--surface); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 13px; padding: 14px;
+      box-shadow: var(--shadow-card);
+      transition: transform 180ms var(--ease-win);
+    }
+    .kpi:hover { transform: translateY(-2px); }
+    .kpi-l { font-size: 0.72rem; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-v { font-size: 1.4rem; font-weight: 800; font-family: var(--font-mono); margin-top: 3px; }
 
-    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .nav-tab { min-height: 40px; padding: 0 16px; }
-    .nav-tab.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; background: rgba(255,255,255,0.58); padding: 5px; border-radius: 12px; border: 1px solid var(--border); width: fit-content; }
+    .nav-tab { min-height: 38px; padding: 0 15px; border: none; background: transparent; box-shadow: none; color: var(--fg-muted); border-radius: 8px; }
+    .nav-tab:hover { background: rgba(255,255,255,0.7); color: var(--fg); box-shadow: none; }
+    .nav-tab.active { background: #ffffff; color: var(--accent); font-weight: 700; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
 
-    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
     .col-2 { grid-column: span 2; }
     @media (max-width: 540px) { .col-2 { grid-column: span 1; } }
 
-    label { display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
     input, select, textarea {
-      width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 9px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+      width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border-strong); border-bottom: 1.5px solid rgba(15, 23, 42, 0.3);
+      background: rgba(255,255,255,0.9); color: var(--fg);
       font-family: inherit; font-size: 0.88rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; background: #ffffff;
+      border-color: rgba(0, 103, 192, 0.32); border-bottom: 2px solid var(--accent);
+      box-shadow: 0 3px 10px rgba(0, 103, 192, 0.11);
     }
     input.mono, textarea.mono { font-family: var(--font-mono); font-size: 0.82rem; }
     textarea { min-height: 92px; resize: vertical; }
 
+    .infobar {
+      display: flex; align-items: center; gap: 9px;
+      padding: 10px 13px; border-radius: 10px;
+      background: var(--info-bg); border: 1px solid rgba(0, 103, 192, 0.18);
+      color: #003e7c; font-size: 0.82rem; margin-bottom: 14px;
+    }
+
     .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .fpill { min-height: 32px; padding: 0 11px; font-size: 0.78rem; border-radius: 999px; }
-    .fpill.active { background: var(--sky); color: #0f172a; border-color: var(--sky); font-weight: 700; }
+    .fpill { min-height: 32px; padding: 0 12px; font-size: 0.78rem; border-radius: 999px; }
+    .fpill.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 700; }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.7); vertical-align: middle; }
-    th { font-size: 0.72rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.72rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; background: rgba(243, 246, 252, 0.65); }
+    tbody tr:hover { background: rgba(0, 103, 192, 0.03); }
     .mono { font-family: var(--font-mono); }
 
     .tag {
-      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
       font-size: 0.72rem; font-weight: 700; font-family: var(--font-mono); white-space: nowrap;
     }
-    .tag-active, .tag-valid { background: rgba(34, 197, 94, 0.16); color: #86efac; }
-    .tag-pending { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
-    .tag-locked { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .tag-expired, .tag-invalid, .tag-hwid_mismatch { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
-    .tag-vip { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
-    .tag-free { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .tag-active, .tag-valid { background: var(--success-bg); color: var(--success); }
+    .tag-pending { background: var(--info-bg); color: var(--info); }
+    .tag-locked { background: var(--danger-bg); color: var(--danger); }
+    .tag-expired, .tag-invalid, .tag-device_mismatch, .tag-hwid_mismatch { background: var(--warn-bg); color: var(--warn); }
+    .tag-vip { background: var(--warn-bg); color: #8a5000; }
+    .tag-free { background: var(--info-bg); color: var(--info); }
 
     .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
     .created-box {
-      margin-top: 12px; padding: 12px; border-radius: 10px;
-      background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.4);
+      margin-top: 12px; padding: 13px; border-radius: 11px;
+      background: var(--success-bg); border: 1px solid rgba(15, 123, 15, 0.24);
     }
 
     #toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 90;
-      padding: 11px 16px; border-radius: 10px; background: #0f172a;
-      border: 1px solid var(--accent); color: #bbf7d0; font-size: 0.85rem; font-weight: 600;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      position: fixed; bottom: 22px; right: 22px; z-index: 90;
+      padding: 12px 18px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);
+      border: 1px solid rgba(15, 123, 15, 0.28); color: var(--success);
+      font-size: 0.85rem; font-weight: 700;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
     }
-    #toast.err { border-color: var(--danger); color: #fca5a5; }
+    #toast.err { border-color: rgba(196, 43, 28, 0.35); color: var(--danger); }
   </style>
 </head>
 <body>
@@ -157,14 +224,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </svg>
         </div>
         <div>
-          <div style="font-size:0.98rem;">ADMIN CONSOLE · <?= $e($siteName) ?></div>
-          <div style="font-size:0.74rem; color:var(--fg-muted);">Quản trị License Key &amp; Link4m</div>
+          <div style="font-size:0.96rem;">ADMIN CONSOLE · <?= $e($siteName) ?></div>
+          <div style="font-size:0.74rem; color:var(--fg-muted); font-weight:500;">Quản trị License Key (1 Key = 1 Thiết bị) &amp; Link4m</div>
         </div>
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <a href="index.php" class="btn btn-xs">Trang GetKey</a>
-        <a href="api-server.php" class="btn btn-sky btn-xs">API Key Server</a>
+        <a href="api-server.php" class="btn btn-subtle btn-xs">API Key Server</a>
         <button type="button" id="logoutBtn" class="btn-danger btn-xs hidden">Đăng xuất</button>
       </div>
     </div>
@@ -173,13 +240,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <!-- Separate Admin Login Panel -->
   <section id="loginPanel" class="login-wrap">
     <form class="card" id="loginForm">
-      <h1 style="margin:0 0 6px; font-size:1.3rem;">Đăng Nhập Quản Trị</h1>
-      <p style="margin:0 0 16px; color:var(--fg-muted); font-size:0.86rem;">Khu vực riêng dành cho Admin tạo, khoá, gia hạn Key và cấu hình API Token Link4m.</p>
+      <h1 style="margin:0 0 6px; font-size:1.35rem; font-weight:800;">Đăng Nhập Quản Trị</h1>
+      <p style="margin:0 0 18px; color:var(--fg-muted); font-size:0.87rem;">Khu vực riêng dành cho Admin tạo, khoá, gia hạn Key (1 Key = 1 thiết bị) và cấu hình API Token Link4m.</p>
       <div style="margin-bottom:14px;">
         <label for="adminPwInput">Mật khẩu Admin</label>
         <input type="password" id="adminPwInput" placeholder="Nhập mật khẩu quản trị..." autocomplete="current-password" required>
       </div>
-      <button type="submit" class="btn-primary" id="loginBtn" style="width:100%;">Mở Bảng Quản Trị</button>
+      <button type="submit" class="btn-primary" id="loginBtn" style="width:100%; min-height:44px;">Mở Bảng Quản Trị</button>
     </form>
   </section>
 
@@ -187,10 +254,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <main id="adminApp" class="container hidden">
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-l">Tổng Key</div><div class="kpi-v" id="kpiTotal">0</div></div>
-      <div class="kpi"><div class="kpi-l">Hoạt động</div><div class="kpi-v" style="color:#4ade80;" id="kpiActive">0</div></div>
-      <div class="kpi"><div class="kpi-l">Key Free</div><div class="kpi-v" style="color:#38bdf8;" id="kpiFree">0</div></div>
-      <div class="kpi"><div class="kpi-l">Key VIP</div><div class="kpi-v" style="color:#fbbf24;" id="kpiVip">0</div></div>
-      <div class="kpi"><div class="kpi-l">Đang khoá</div><div class="kpi-v" style="color:#f87171;" id="kpiLocked">0</div></div>
+      <div class="kpi"><div class="kpi-l">Hoạt động</div><div class="kpi-v" style="color:var(--success);" id="kpiActive">0</div></div>
+      <div class="kpi"><div class="kpi-l">Key Free</div><div class="kpi-v" style="color:var(--info);" id="kpiFree">0</div></div>
+      <div class="kpi"><div class="kpi-l">Key VIP</div><div class="kpi-v" style="color:var(--warn);" id="kpiVip">0</div></div>
+      <div class="kpi"><div class="kpi-l">Đang khoá</div><div class="kpi-v" style="color:var(--danger);" id="kpiLocked">0</div></div>
       <div class="kpi"><div class="kpi-l">Lượt Verify</div><div class="kpi-v" id="kpiVerifies">0</div></div>
     </div>
 
@@ -203,7 +270,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     <!-- Tab 1: Keys Management -->
     <section id="tabKeys">
       <form class="card" id="createKeyForm">
-        <div style="font-weight:700; font-size:1rem; margin-bottom:12px;">Tạo Key Mới (Đơn hoặc Hàng Loạt)</div>
+        <div style="font-weight:700; font-size:1.02rem; margin-bottom:10px;">Tạo Key Mới (Đơn hoặc Hàng Loạt)</div>
+        <div class="infobar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Mặc định <strong>1 Key = 1 Thiết bị</strong> — hệ thống tự động lưu cố định thiết bị khi kích hoạt lần đầu.</span>
+        </div>
+
         <div class="form-grid">
           <div>
             <label for="newKeyType">Loại Key</label>
@@ -238,14 +312,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <input type="number" id="newKeyCustomHours" min="1" value="48">
           </div>
           <div>
-            <label for="newKeyMaxDev">Số thiết bị tối đa</label>
-            <input type="number" id="newKeyMaxDev" min="1" max="50" value="1">
-          </div>
-          <div>
-            <label for="newKeyHwid">Gắn sẵn HWID (tuỳ chọn)</label>
-            <input type="text" id="newKeyHwid" class="mono" placeholder="Để trống nếu tự gắn">
-          </div>
-          <div>
             <label for="newKeyCustom">Mã Key tuỳ chỉnh (1 key)</label>
             <input type="text" id="newKeyCustom" class="mono" placeholder="VD: VIP-QUANGDAT">
           </div>
@@ -266,7 +332,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
         <div id="createdOutputBox" class="created-box hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-            <strong style="color:#86efac;" id="createdOutputTitle">Đã tạo Key mới</strong>
+            <strong style="color:var(--success);" id="createdOutputTitle">Đã tạo Key mới</strong>
             <button type="button" class="btn-xs btn-primary" id="copyCreatedBtn">Copy Tất Cả</button>
           </div>
           <textarea id="createdOutputText" class="mono" readonly></textarea>
@@ -276,7 +342,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <div class="card">
         <div class="toolbar">
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
-            <input type="text" id="searchKeyInput" class="mono" placeholder="Tìm mã Key, HWID, ghi chú..." style="max-width:280px; min-height:36px;">
+            <input type="text" id="searchKeyInput" class="mono" placeholder="Tìm mã Key, ghi chú..." style="max-width:280px; min-height:36px;">
             <div class="filter-pills">
               <button type="button" class="fpill active" data-filter="all">Tất cả</button>
               <button type="button" class="fpill" data-filter="active">Hoạt động</button>
@@ -300,7 +366,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
                 <th>Loại</th>
                 <th>Trạng thái</th>
                 <th>Thời hạn / Còn lại</th>
-                <th>Thiết bị (HWID)</th>
+                <th>Thiết bị (1/1)</th>
                 <th>Ghi chú / Verify</th>
                 <th>Thao tác</th>
               </tr>
@@ -316,7 +382,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     <!-- Tab 2: Link4m & System Settings -->
     <section id="tabSettings" class="hidden">
       <form class="card" id="settingsForm">
-        <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">Cấu Hình Link4m &amp; Hệ Thống</div>
+        <div style="font-weight:700; font-size:1.02rem; margin-bottom:4px;">Cấu Hình Link4m &amp; Hệ Thống</div>
         <p style="color:var(--fg-muted); font-size:0.84rem; margin:0 0 14px;">Dán API Token từ tài khoản <strong>Link4m</strong> của bạn vào bên dưới, bấm <strong>Lưu Cấu Hình</strong> và <strong>Test Link4m Ngay</strong> để kiểm tra.</p>
 
         <div class="form-grid">
@@ -359,7 +425,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <label for="decryptKeyInput">Khóa giải mã trả về khi Verify (decrypt_key)</label>
             <div style="display:flex; gap:8px;">
               <input type="text" id="decryptKeyInput" class="mono">
-              <button type="button" id="randDecryptBtn" class="btn-sky">Đổi ngẫu nhiên</button>
+              <button type="button" id="randDecryptBtn" class="btn-subtle">Đổi ngẫu nhiên</button>
             </div>
           </div>
           <div class="col-2">
@@ -373,7 +439,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         </div>
 
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap;">
-          <button type="button" class="btn-sky" id="testLink4mBtn">Test Link4m Ngay</button>
+          <button type="button" class="btn-subtle" id="testLink4mBtn">Test Link4m Ngay</button>
           <button type="submit" class="btn-primary" id="saveSettingsBtn">Lưu Cấu Hình</button>
         </div>
         <div id="link4mTestOut" class="hidden created-box mono" style="font-size:0.8rem; word-break:break-all;"></div>
@@ -396,7 +462,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <tr>
                 <th>Thời gian</th>
                 <th>Key</th>
-                <th>HWID</th>
+                <th>Thiết bị</th>
                 <th>IP</th>
                 <th>Kết quả</th>
                 <th>Chi tiết</th>
@@ -421,6 +487,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       let activeFilter = 'all';
       let toastTimer = null;
       const $ = (id) => document.getElementById(id);
+
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.card').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+            card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+          });
+        });
+      }
 
       function esc(s) {
         return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -477,10 +553,17 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         if (k.is_lifetime) return 'Vĩnh viễn';
         if (k.state === 'pending') return `Chưa kích hoạt (${k.duration_label})`;
         if (k.state === 'expired') return 'Hết hạn';
+        if (k.remaining_human) return k.remaining_human;
         const sec = Number(k.remaining_seconds || 0);
         if (sec >= 86400) return `${Math.floor(sec / 86400)}n ${Math.floor((sec % 86400) / 3600)}g`;
         if (sec >= 3600) return `${Math.floor(sec / 3600)}g ${Math.floor((sec % 3600) / 60)}p`;
         return Math.max(1, Math.floor(sec / 60)) + 'p';
+      }
+
+      function shortDev(d) {
+        const s = String(d || '');
+        if (!s) return '';
+        return s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s;
       }
 
       function renderKeys() {
@@ -492,7 +575,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           if (activeFilter === 'locked' && !k.is_locked) return false;
           if (activeFilter === 'expired' && k.state !== 'expired') return false;
           if (q) {
-            const hay = `${k.key_code} ${k.hwid} ${(k.bound_hwids || []).join(' ')} ${k.note}`.toLowerCase();
+            const hay = `${k.key_code} ${k.device_id || ''} ${k.note}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -506,19 +589,20 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         tbody.innerHTML = filtered.map((k) => {
           const stLabel = { active: 'Hoạt động', pending: 'Chờ kích hoạt', locked: 'Đã khoá', expired: 'Hết hạn' }[k.state] || k.state;
           const lockText = k.is_locked ? 'Mở khoá' : 'Khoá';
-          const lockCls = k.is_locked ? 'btn-primary' : 'btn-amber';
+          const lockCls = k.is_locked ? 'btn-success' : 'btn-amber';
+          const bound = Boolean(k.device_bound || Number(k.bound_devices) > 0);
           return `<tr>
             <td class="mono" style="font-weight:700; white-space:nowrap;">${esc(k.key_code)}</td>
             <td><span class="tag tag-${k.key_type === 'vip' ? 'vip' : 'free'}">${esc(k.key_type.toUpperCase())}</span></td>
-            <td><span class="tag tag-${esc(k.state)}">${esc(stLabel)}</span>${k.lock_reason ? `<div style="font-size:0.72rem; color:#fca5a5;">${esc(k.lock_reason)}</div>` : ''}</td>
-            <td class="mono" style="white-space:nowrap;">${esc(fmtLeft(k))}</td>
-            <td class="mono" style="font-size:0.75rem;">${Number(k.bound_devices)}/${Number(k.max_devices)}${k.hwid ? `<div style="color:var(--fg-muted); max-width:150px; overflow:hidden; text-overflow:ellipsis;">${esc(k.hwid)}</div>` : ''}</td>
+            <td><span class="tag tag-${esc(k.state)}">${esc(stLabel)}</span>${k.lock_reason ? `<div style="font-size:0.72rem; color:var(--danger);">${esc(k.lock_reason)}</div>` : ''}</td>
+            <td class="mono" style="white-space:nowrap; font-size:0.79rem;">${esc(fmtLeft(k))}${k.expires_vn && !k.is_lifetime ? `<div style="color:var(--fg-muted); font-size:0.72rem;">${esc(k.expires_vn)}</div>` : ''}</td>
+            <td style="font-size:0.77rem;">${bound ? `<span class="tag tag-active" title="${esc(k.device_id || k.hwid || '')}">Đã gắn 1/1</span><div class="mono" style="color:var(--fg-muted); font-size:0.7rem;">${esc(shortDev(k.device_id || k.hwid))}</div>` : `<span class="tag tag-pending">Chưa gắn máy</span>`}</td>
             <td style="font-size:0.78rem; color:var(--fg-muted);">${esc(k.note || '-')}<div class="mono" style="font-size:0.72rem;">Verify: ${Number(k.verify_count)}</div></td>
             <td>
               <div class="act-group">
                 <button type="button" class="btn-xs" data-act="copy" data-key="${esc(k.key_code)}">Copy</button>
                 <button type="button" class="btn-xs ${lockCls}" data-act="lock" data-id="${k.id}" data-locked="${k.is_locked ? 1 : 0}">${lockText}</button>
-                <button type="button" class="btn-xs btn-sky" data-act="reset" data-id="${k.id}">Reset HWID</button>
+                <button type="button" class="btn-xs btn-subtle" data-act="reset" data-id="${k.id}">Gỡ máy</button>
                 <button type="button" class="btn-xs" data-act="ext24" data-id="${k.id}">+24h</button>
                 <button type="button" class="btn-xs" data-act="ext7d" data-id="${k.id}">+7d</button>
                 <button type="button" class="btn-xs" data-act="life" data-id="${k.id}">Vĩnh viễn</button>
@@ -537,8 +621,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         }
         tbody.innerHTML = logs.map((l) => `<tr>
           <td class="mono" style="white-space:nowrap; font-size:0.75rem;">${new Date(Number(l.created_at) * 1000).toLocaleString('vi-VN')}</td>
-          <td class="mono" style="font-weight:600;">${esc(l.key_code)}</td>
-          <td class="mono" style="font-size:0.75rem;">${esc(l.hwid || '-')}</td>
+          <td class="mono" style="font-weight:700;">${esc(l.key_code)}</td>
+          <td class="mono" style="font-size:0.74rem;" title="${esc(l.hwid || '')}">${esc(shortDev(l.hwid) || '-')}</td>
           <td class="mono" style="font-size:0.75rem;">${esc(l.ip)}</td>
           <td><span class="tag tag-${esc(l.result)}">${esc(l.result)}</span></td>
           <td style="font-size:0.78rem; color:var(--fg-muted);">${esc(l.message)}</td>
@@ -577,7 +661,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('publicApiNoteInput').value = cfg.public_api_note || '';
       }
 
-      // Tabs
       document.querySelectorAll('.nav-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
           document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
@@ -589,7 +672,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         });
       });
 
-      // Login & Logout
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         $('loginBtn').disabled = true;
@@ -614,7 +696,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         showLogin();
       });
 
-      // Create key form helpers
       $('newKeyType').addEventListener('change', () => {
         $('newKeyPrefix').value = $('newKeyType').value === 'free' ? ($('freePrefixInput').value || 'FREE') : ($('vipPrefixInput').value || 'VIP');
       });
@@ -633,14 +714,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             prefix: $('newKeyPrefix').value.trim(),
             quantity: Number($('newKeyQty').value || 1),
             duration_hours: hours,
-            max_devices: Number($('newKeyMaxDev').value || 1),
-            hwid: $('newKeyHwid').value.trim(),
             custom_key: $('newKeyCustom').value.trim(),
             note: $('newKeyNote').value.trim(),
             activate_on_first_use: $('newKeyFirstUse').checked
           });
           const lines = (res.keys || []).map((k) => k.key_code).join('\n');
-          $('createdOutputTitle').textContent = `Đã tạo thành công ${res.created} Key!`;
+          $('createdOutputTitle').textContent = `Đã tạo thành công ${res.created} Key (1 Key / 1 Thiết bị)!`;
           $('createdOutputText').value = lines;
           $('createdOutputBox').classList.remove('hidden');
           $('newKeyCustom').value = '';
@@ -654,8 +733,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       });
 
       $('copyCreatedBtn').addEventListener('click', () => copyText($('createdOutputText').value));
-
-      // Filters & search
       $('searchKeyInput').addEventListener('input', renderKeys);
       document.querySelectorAll('.fpill').forEach((p) => {
         p.addEventListener('click', () => {
@@ -666,7 +743,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         });
       });
 
-      // Row actions delegation
       $('keysTableBody').addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
@@ -685,8 +761,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             await api('admin_lock_key', { id, locked: !isLocked, reason });
             toast(!isLocked ? 'Đã khoá Key!' : 'Đã mở khoá Key!');
           } else if (act === 'reset') {
-            await api('admin_reset_hwid', { id });
-            toast('Đã reset HWID thiết bị!');
+            await api('admin_reset_device', { id });
+            toast('Đã gỡ thiết bị đã lưu! Key có thể kích hoạt trên máy mới.');
           } else if (act === 'ext24') {
             await api('admin_extend_key', { id, add_hours: 24 });
             toast('Đã cộng thêm +24 giờ!');
@@ -721,7 +797,6 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         toast('Đã xoá nhật ký Verify!');
       });
 
-      // Settings
       $('randDecryptBtn').addEventListener('click', () => {
         const arr = new Uint8Array(16);
         crypto.getRandomValues(arr);
@@ -764,9 +839,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             link4m_api_token: $('link4mTokenInput').value.trim(),
             link4m_api_url: $('link4mUrlInput').value.trim()
           });
-          out.innerHTML = `<strong style="color:#4ade80;">OK!</strong> Link rút gọn test: <a href="${esc(r.short_url)}" target="_blank" rel="noopener">${esc(r.short_url)}</a>`;
+          out.innerHTML = `<strong style="color:var(--success);">OK!</strong> Link rút gọn test: <a href="${esc(r.short_url)}" target="_blank" rel="noopener">${esc(r.short_url)}</a>`;
         } catch (err) {
-          out.innerHTML = `<strong style="color:#fca5a5;">Lỗi Link4m:</strong> ${esc(err.message)}`;
+          out.innerHTML = `<strong style="color:var(--danger);">Lỗi Link4m:</strong> ${esc(err.message)}`;
         }
       });
 
