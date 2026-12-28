@@ -23,6 +23,8 @@ required_files = [
     "download.php",
     "media.php",
     "sepay_webhook.php",
+    "cron_sepay.php",
+    "cron1s.php",
 ]
 contents = {}
 for fn in required_files:
@@ -71,6 +73,7 @@ secret_patterns = (
     (r"\bsk-[A-Za-z0-9_-]{20,}\b", "AI API Key"),
     (r"L4M_TEST_TOKEN_2026", "Test Link4m Token"),
     (r"SEPAY_TEST_SECRET_2026", "Test SePay API Key"),
+    (r"SEPAY_CRON_TOKEN_2026", "Test SePay Cron Token"),
 )
 for fn, txt in {**contents, "ios_dylib/NexusKeyAuth.mm": mm}.items():
     for pat, label in secret_patterns:
@@ -143,6 +146,12 @@ for marker in (
     'id="bulkExtendAllBtn"',
     "admin_bulk_extend_keys",
     'id="supportTelegramInput"',
+    'id="cronUrlText"',
+    'id="copyCronUrlBtn"',
+    'id="runSepayCronBtn"',
+    'id="sepayApiToken"',
+    'id="sepayCronInterval"',
+    "admin_run_sepay_cron",
     'id="createKeyForm"',
     'id="keysTableBody"',
     'id="link4mTokenInput"',

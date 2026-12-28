@@ -217,6 +217,14 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'sepay_account_number' => (string)($env['SEPAY_ACCOUNT_NUMBER'] ?? ''),
         'sepay_account_name'   => (string)($env['SEPAY_ACCOUNT_NAME'] ?? ''),
         'sepay_api_key'        => (string)($env['SEPAY_API_KEY'] ?? ''),
+        'sepay_api_token'      => (string)($env['SEPAY_API_TOKEN'] ?? ''),
+        'sepay_api_url'        => 'https://my.sepay.vn/userapi/transactions/list',
+        'sepay_cron_enabled'   => '1',
+        'sepay_cron_key'       => bin2hex(random_bytes(12)),
+        'sepay_cron_interval'  => '1',
+        'sepay_cron_last_run_at' => '0',
+        'sepay_cron_last_status' => '',
+        'sepay_cron_run_count' => '0',
         'sepay_memo_prefix'    => 'NEXUS',
         'sepay_min_amount'     => '10000',
         'support_gmail'        => 'support@nexusaivn.site',
@@ -236,6 +244,7 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'SEPAY_ACCOUNT_NUMBER' => 'sepay_account_number',
         'SEPAY_ACCOUNT_NAME'   => 'sepay_account_name',
         'SEPAY_API_KEY'        => 'sepay_api_key',
+        'SEPAY_API_TOKEN'      => 'sepay_api_token',
     ] as $envKey => $setKey) {
         if (!empty($env[$envKey]) && ks_get_setting($pdo, $setKey) === '') {
             ks_set_setting($pdo, $setKey, (string)$env[$envKey]);
@@ -1204,28 +1213,19 @@ function ks_extract_sepay_apikey(): string {
     return $alt;
 }
 
-function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiKey): array {
-    $configured = trim(ks_get_setting($pdo, 'sepay_api_key'));
-    if ($configured === '') {
-        return ['http' => 503, 'body' => ['success' => false, 'error' => 'SePay API Key chưa được cấu hình trong Admin.']];
-    }
-    if ($providedApiKey === '' || !hash_equals($configured, $providedApiKey)) {
-        return ['http' => 401, 'body' => ['success' => false, 'error' => 'Apikey không hợp lệ.']];
-    }
-
-    $txId = trim((string)($payload['id'] ?? $payload['referenceCode'] ?? ''));
-    $amount = (int)round((float)($payload['transferAmount'] ?? 0));
+function ks_ingest_sepay_tx(PDO $pdo, array $tx): array {
+    $txId = trim((string)($tx['id'] ?? ''));
+    $amount = (int)($tx['amount'] ?? 0);
     if ($txId === '' || $amount <= 0) {
-        return ['http' => 400, 'body' => ['success' => false, 'error' => 'Thiếu id hoặc transferAmount hợp lệ.']];
+        return ['ok' => false, 'credited' => false, 'duplicate' => false, 'ignored' => true, 'order_code' => '', 'amount' => 0];
     }
-
-    $transferType = strtolower(trim((string)($payload['transferType'] ?? 'in')));
-    $gateway = mb_substr(trim((string)($payload['gateway'] ?? '')), 0, 60);
-    $accNo = mb_substr(trim((string)($payload['accountNumber'] ?? '')), 0, 60);
-    $content = mb_substr(trim((string)($payload['content'] ?? '')), 0, 400);
-    $codeField = mb_substr(trim((string)($payload['code'] ?? '')), 0, 100);
-    $refCode = mb_substr(trim((string)($payload['referenceCode'] ?? '')), 0, 100);
-    $rawPayload = mb_substr((string)json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 2000);
+    $transferType = strtolower(trim((string)($tx['transfer_type'] ?? 'in')));
+    $gateway = mb_substr(trim((string)($tx['gateway'] ?? '')), 0, 60);
+    $accNo = mb_substr(trim((string)($tx['account_number'] ?? '')), 0, 60);
+    $content = mb_substr(trim((string)($tx['content'] ?? '')), 0, 400);
+    $codeField = mb_substr(trim((string)($tx['code'] ?? '')), 0, 100);
+    $refCode = mb_substr(trim((string)($tx['reference_code'] ?? '')), 0, 100);
+    $rawPayload = mb_substr((string)($tx['raw_payload'] ?? ''), 0, 2000);
     $now = time();
 
     if ($transferType !== 'in') {
@@ -1237,7 +1237,7 @@ function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiK
             ':tx' => $txId, ':gw' => $gateway, ':ac' => $accNo, ':am' => $amount,
             ':tp' => $transferType, ':ct' => $content, ':rf' => $refCode, ':rw' => $rawPayload, ':t' => $now,
         ]);
-        return ['http' => 200, 'body' => ['success' => true, 'ignored' => true]];
+        return ['ok' => true, 'credited' => false, 'duplicate' => false, 'ignored' => true, 'order_code' => '', 'amount' => $amount];
     }
 
     $searchText = strtoupper($codeField . ' ' . $content);
@@ -1249,7 +1249,7 @@ function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiK
         $dupChk->execute([':tx' => $txId]);
         if ($dupChk->fetchColumn() !== false) {
             $pdo->exec('COMMIT');
-            return ['http' => 200, 'body' => ['success' => true, 'duplicate' => true, 'credited' => false]];
+            return ['ok' => true, 'credited' => false, 'duplicate' => true, 'ignored' => false, 'order_code' => '', 'amount' => $amount];
         }
 
         $matchedOrder = null;
@@ -1300,18 +1300,220 @@ function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiK
 
         $pdo->exec('COMMIT');
         return [
-            'http' => 200,
-            'body' => [
-                'success'    => true,
-                'credited'   => $credited,
-                'duplicate'  => false,
-                'order_code' => $matchedCode,
-                'amount'     => $amount,
-            ],
+            'ok'         => true,
+            'credited'   => $credited,
+            'duplicate'  => false,
+            'ignored'    => false,
+            'order_code' => $matchedCode,
+            'amount'     => $amount,
         ];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->exec('ROLLBACK');
-        return ['http' => 500, 'body' => ['success' => false, 'error' => 'Lỗi xử lý webhook: ' . $e->getMessage()]];
+        return ['ok' => false, 'error' => $e->getMessage(), 'credited' => false, 'duplicate' => false, 'ignored' => false, 'order_code' => '', 'amount' => 0];
+    }
+}
+
+function ks_process_sepay_webhook(PDO $pdo, array $payload, string $providedApiKey): array {
+    $configured = trim(ks_get_setting($pdo, 'sepay_api_key'));
+    if ($configured === '') {
+        return ['http' => 503, 'body' => ['success' => false, 'error' => 'SePay API Key chưa được cấu hình trong Admin.']];
+    }
+    if ($providedApiKey === '' || !hash_equals($configured, $providedApiKey)) {
+        return ['http' => 401, 'body' => ['success' => false, 'error' => 'Apikey không hợp lệ.']];
+    }
+
+    $txId = trim((string)($payload['id'] ?? $payload['referenceCode'] ?? ''));
+    $amount = (int)round((float)($payload['transferAmount'] ?? 0));
+    if ($txId === '' || $amount <= 0) {
+        return ['http' => 400, 'body' => ['success' => false, 'error' => 'Thiếu id hoặc transferAmount hợp lệ.']];
+    }
+
+    $res = ks_ingest_sepay_tx($pdo, [
+        'id'             => $txId,
+        'gateway'        => (string)($payload['gateway'] ?? ''),
+        'account_number' => (string)($payload['accountNumber'] ?? ''),
+        'amount'         => $amount,
+        'transfer_type'  => strtolower(trim((string)($payload['transferType'] ?? 'in'))),
+        'content'        => (string)($payload['content'] ?? ''),
+        'code'           => (string)($payload['code'] ?? ''),
+        'reference_code' => (string)($payload['referenceCode'] ?? ''),
+        'raw_payload'    => (string)json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
+    if (!$res['ok']) {
+        return ['http' => 500, 'body' => ['success' => false, 'error' => 'Lỗi xử lý webhook: ' . ($res['error'] ?? '')]];
+    }
+    if (!empty($res['ignored'])) {
+        return ['http' => 200, 'body' => ['success' => true, 'ignored' => true]];
+    }
+    return [
+        'http' => 200,
+        'body' => [
+            'success'    => true,
+            'credited'   => $res['credited'],
+            'duplicate'  => $res['duplicate'],
+            'order_code' => $res['order_code'],
+            'amount'     => $res['amount'],
+        ],
+    ];
+}
+
+function ks_sync_sepay_transactions(PDO $pdo, bool $force = false): array {
+    $tStart = microtime(true);
+    if (!$force && ks_get_setting($pdo, 'sepay_cron_enabled', '1') !== '1') {
+        return ['ok' => true, 'http' => 200, 'skipped' => true, 'reason' => 'disabled'];
+    }
+    $token = trim(ks_get_setting($pdo, 'sepay_api_token'));
+    if ($token === '') {
+        $token = trim(ks_get_setting($pdo, 'sepay_api_key'));
+    }
+    if ($token === '') {
+        return ['ok' => false, 'http' => 503, 'error' => 'Chưa cấu hình SePay API Token (Bearer) trong Admin.'];
+    }
+
+    $dataDir = $GLOBALS['ksDataDir'] ?? (__DIR__ . '/data');
+    $lockPath = rtrim($dataDir, '/\\') . '/sepay_cron.lock';
+    $fp = @fopen($lockPath, 'c+');
+    if ($fp === false) {
+        return ['ok' => false, 'http' => 500, 'error' => 'Không tạo được file khoá cron.'];
+    }
+    if (!@flock($fp, LOCK_EX | LOCK_NB)) {
+        fclose($fp);
+        return ['ok' => true, 'http' => 200, 'skipped' => true, 'reason' => 'busy'];
+    }
+
+    try {
+        $interval = max(1, min(60, (int)ks_get_setting($pdo, 'sepay_cron_interval', '1')));
+        rewind($fp);
+        $lastStr = trim((string)stream_get_contents($fp));
+        $lastTs = is_numeric($lastStr) ? (float)$lastStr : 0.0;
+        $nowFloat = microtime(true);
+        if (!$force && $lastTs > 0 && ($nowFloat - $lastTs) < ($interval - 0.05)) {
+            return ['ok' => true, 'http' => 200, 'skipped' => true, 'reason' => 'throttled'];
+        }
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, sprintf('%.4f', $nowFloat));
+        fflush($fp);
+
+        $baseApi = trim(ks_get_setting($pdo, 'sepay_api_url', 'https://my.sepay.vn/userapi/transactions/list'));
+        if ($baseApi === '') {
+            $baseApi = 'https://my.sepay.vn/userapi/transactions/list';
+        }
+        $sep = str_contains($baseApi, '?') ? '&' : '?';
+        $url = $baseApi . $sep . 'limit=20';
+        $accNo = trim(ks_get_setting($pdo, 'sepay_account_number', ''));
+        if ($accNo !== '') {
+            $url .= '&account_number=' . rawurlencode($accNo);
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_HTTPHEADER     => [
+                'Authorization: Bearer ' . $token,
+                'Accept: application/json',
+                'User-Agent: NexusKeyServer-Cron1s/1.0',
+            ],
+        ]);
+        $raw = curl_exec($ch);
+        $err = curl_error($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $now = time();
+        $runCount = (int)ks_get_setting($pdo, 'sepay_cron_run_count', '0') + 1;
+        ks_set_setting($pdo, 'sepay_cron_last_run_at', (string)$now);
+        ks_set_setting($pdo, 'sepay_cron_run_count', (string)$runCount);
+
+        if ($httpCode === 0 || !is_string($raw)) {
+            $msg = 'Lỗi kết nối SePay API: ' . ($err ?: 'Timeout');
+            ks_set_setting($pdo, 'sepay_cron_last_status', $msg);
+            return ['ok' => false, 'http' => 502, 'error' => $msg];
+        }
+        if ($httpCode < 200 || $httpCode >= 300) {
+            $msg = 'SePay API trả HTTP ' . $httpCode;
+            ks_set_setting($pdo, 'sepay_cron_last_status', $msg);
+            return ['ok' => false, 'http' => 502, 'error' => $msg];
+        }
+
+        $json = json_decode($raw, true);
+        if (!is_array($json)) {
+            $msg = 'Phản hồi SePay API không phải JSON hợp lệ.';
+            ks_set_setting($pdo, 'sepay_cron_last_status', $msg);
+            return ['ok' => false, 'http' => 502, 'error' => $msg];
+        }
+
+        $items = [];
+        if (isset($json['transactions']) && is_array($json['transactions'])) {
+            $items = $json['transactions'];
+        } elseif (isset($json['data']) && is_array($json['data'])) {
+            $items = $json['data'];
+        }
+
+        $fetched = count($items);
+        $credited = 0;
+        $duplicates = 0;
+        $unmatched = 0;
+        $ignored = 0;
+
+        foreach ($items as $it) {
+            if (!is_array($it)) continue;
+            $txId = trim((string)($it['id'] ?? $it['reference_number'] ?? $it['referenceCode'] ?? ''));
+            $amountIn = (int)round((float)($it['amount_in'] ?? 0));
+            $amountTransfer = (int)round((float)($it['transferAmount'] ?? 0));
+            $amount = $amountIn > 0 ? $amountIn : $amountTransfer;
+            $tType = strtolower(trim((string)($it['transferType'] ?? ($amountIn > 0 ? 'in' : 'out'))));
+
+            if ($txId === '' || $amount <= 0 || $tType !== 'in') {
+                $ignored++;
+                continue;
+            }
+
+            $ing = ks_ingest_sepay_tx($pdo, [
+                'id'             => $txId,
+                'gateway'        => (string)($it['bank_brand_name'] ?? $it['gateway'] ?? ''),
+                'account_number' => (string)($it['account_number'] ?? $it['accountNumber'] ?? ''),
+                'amount'         => $amount,
+                'transfer_type'  => 'in',
+                'content'        => (string)($it['transaction_content'] ?? $it['content'] ?? ''),
+                'code'           => (string)($it['code'] ?? ''),
+                'reference_code' => (string)($it['reference_number'] ?? $it['referenceCode'] ?? ''),
+                'raw_payload'    => (string)json_encode($it, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]);
+
+            if (!empty($ing['credited'])) {
+                $credited++;
+            } elseif (!empty($ing['duplicate'])) {
+                $duplicates++;
+            } elseif (!empty($ing['ignored'])) {
+                $ignored++;
+            } else {
+                $unmatched++;
+            }
+        }
+
+        $elapsedMs = (int)round((microtime(true) - $tStart) * 1000);
+        $summary = "OK · +{$credited} đơn ({$fetched} GD, {$elapsedMs}ms)";
+        ks_set_setting($pdo, 'sepay_cron_last_status', $summary);
+
+        return [
+            'ok'         => true,
+            'http'       => 200,
+            'skipped'    => false,
+            'fetched'    => $fetched,
+            'credited'   => $credited,
+            'duplicates' => $duplicates,
+            'unmatched'  => $unmatched,
+            'ignored'    => $ignored,
+            'elapsed_ms' => $elapsedMs,
+            'status'     => $summary,
+        ];
+    } finally {
+        @flock($fp, LOCK_UN);
+        fclose($fp);
     }
 }
 

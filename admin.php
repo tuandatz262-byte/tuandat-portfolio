@@ -654,7 +654,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <section id="tabSettings" class="tab-pane hidden">
         <form id="settingsForm">
           <div class="card">
-            <h2 class="card-title">Cấu hình Nạp tiền tự động SePay (Webhook)</h2>
+            <h2 class="card-title">Cấu hình Nạp tiền tự động SePay (Webhook &amp; Cron1s)</h2>
             <div class="webhook-box">
               <div>
                 <div style="font-size:0.72rem;font-weight:800;color:var(--accent);text-transform:uppercase;">Webhook URL dán vào SePay Dashboard</div>
@@ -663,16 +663,33 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               </div>
               <button type="button" class="btn btn-primary btn-xs" id="copyWebhookBtn">Copy URL</button>
             </div>
+            <div class="webhook-box" id="cronBox" style="background:#eefaf0;border-color:rgba(15,123,15,0.28);">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:0.72rem;font-weight:800;color:var(--success);text-transform:uppercase;">Cron1s SePay Tự Động (1 giây)</div>
+                <div class="mono" style="font-size:0.82rem;font-weight:700;word-break:break-all;" id="cronUrlText">—</div>
+                <div style="font-size:0.76rem;color:var(--fg-muted);" id="cronStatusText">Chưa chạy lần nào · Cấu hình trên cron1s / cron-job.org (GET mỗi 1 giây)</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-success btn-xs" id="copyCronUrlBtn">Copy Cron1s URL</button>
+                <button type="button" class="btn btn-primary btn-xs" id="runSepayCronBtn">Chạy Cron ngay</button>
+                <button type="button" class="btn btn-warn btn-xs" id="regenCronKeyBtn">Đổi Key Cron</button>
+              </div>
+            </div>
             <div class="form-grid">
               <div class="field"><label for="sepayBankCode">Mã ngân hàng (VD: MBBank, Vietcombank, ACB, TPBank)</label><input id="sepayBankCode" type="text" placeholder="MBBank"></div>
               <div class="field"><label for="sepayAccNo">Số tài khoản nhận tiền</label><input id="sepayAccNo" type="text" placeholder="0123456789"></div>
               <div class="field"><label for="sepayAccName">Tên chủ tài khoản (VIẾT HOA)</label><input id="sepayAccName" type="text" placeholder="NGUYEN VAN A"></div>
               <div class="field"><label for="sepayApiKey">SePay API Key (Webhook Auth)</label><input id="sepayApiKey" type="text" placeholder="Nhập để cập nhật"></div>
+              <div class="field"><label for="sepayApiToken">SePay API Token (Bearer — cho Cron1s)</label><input id="sepayApiToken" type="text" placeholder="Token từ my.sepay.vn → API Access"></div>
+              <div class="field"><label for="sepayCronInterval">Chu kỳ Cron tối thiểu (giây)</label><input id="sepayCronInterval" type="number" min="1" max="60" value="1"></div>
               <div class="field"><label for="sepayMemoPrefix">Tiền tố nội dung CK</label><input id="sepayMemoPrefix" type="text" value="NEXUS" maxlength="8"></div>
               <div class="field"><label for="sepayMinAmount">Số tiền nạp tối thiểu (VNĐ)</label><input id="sepayMinAmount" type="number" min="1000" value="10000"></div>
               <div class="field"><label for="supportGmailInput">Email hỗ trợ khách hàng</label><input id="supportGmailInput" type="email" placeholder="support@nexusaivn.site"></div>
               <div class="field"><label for="supportTelegramInput">Link hỗ trợ Telegram</label><input id="supportTelegramInput" type="text" placeholder="https://t.me/tuandatz168"></div>
             </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:0.84rem;margin-top:12px;cursor:pointer;">
+              <input id="sepayCronEnabled" type="checkbox" checked> Bật SePay Cron1s &amp; tự đồng bộ khi khách mở QR
+            </label>
           </div>
 
           <div class="card">
@@ -878,11 +895,18 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('sepayAccNo').value = cfg.sepay_account_number || '';
         $('sepayAccName').value = cfg.sepay_account_name || '';
         $('sepayApiKey').value = cfg.sepay_api_key_mask || '';
+        $('sepayApiToken').value = cfg.sepay_api_token_mask || '';
+        $('sepayCronInterval').value = cfg.sepay_cron_interval || 1;
+        $('sepayCronEnabled').checked = cfg.sepay_cron_enabled !== false;
         $('sepayMemoPrefix').value = cfg.sepay_memo_prefix || 'NEXUS';
         $('sepayMinAmount').value = cfg.sepay_min_amount || 10000;
         $('supportGmailInput').value = cfg.support_gmail || 'support@nexusaivn.site';
         $('supportTelegramInput').value = cfg.support_telegram || 'https://t.me/tuandatz168';
         if (cfg.sepay_webhook_url) $('webhookUrlText').textContent = cfg.sepay_webhook_url;
+        if (cfg.sepay_cron_url) $('cronUrlText').textContent = cfg.sepay_cron_url;
+        const cLast = cfg.sepay_cron_last_run_vn ? `Chạy gần nhất: ${cfg.sepay_cron_last_run_vn}` : 'Chưa chạy lần nào';
+        const cStat = cfg.sepay_cron_last_status ? ` · ${cfg.sepay_cron_last_status}` : '';
+        $('cronStatusText').textContent = `${cLast} · Tổng lượt: ${cfg.sepay_cron_run_count || 0}${cStat}`;
       }
 
       // Render Keys
@@ -1183,10 +1207,32 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       $('adminDownloadDylibBtn').addEventListener('click', () => downloadProtected('dylib', 'NexusKeyAuth.dylib'));
       $('adminDownloadSourceBtn').addEventListener('click', () => downloadProtected('source', 'NexusKeyAuth_Source.zip'));
 
-      // Settings (SePay + Link4m)
+      // Settings (SePay + Cron1s + Link4m)
       $('copyWebhookBtn').addEventListener('click', () => {
         navigator.clipboard.writeText($('webhookUrlText').textContent.trim());
         toast('Đã copy SePay Webhook URL!');
+      });
+      $('copyCronUrlBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText($('cronUrlText').textContent.trim());
+        toast('Đã copy Link Cron1s SePay!');
+      });
+      $('runSepayCronBtn').addEventListener('click', async () => {
+        const btn = $('runSepayCronBtn');
+        btn.disabled = true;
+        try {
+          const { data } = await api('admin_run_sepay_cron', { method: 'POST', body: {} });
+          if (!data.ok) { toast(data.error || 'Lỗi chạy Cron1s.', true); return; }
+          toast(`Cron1s OK: +${data.credited || 0} đơn (${data.fetched || 0} GD, ${data.elapsed_ms || 0}ms)`);
+          loadDashboard();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      $('regenCronKeyBtn').addEventListener('click', async () => {
+        if (!confirm('Đổi Key Cron mới? Link Cron1s cũ sẽ hết hiệu lực ngay.')) return;
+        const { data } = await api('admin_save_settings', { method: 'POST', body: { regenerate_cron_key: true } });
+        if (!data.ok) { toast(data.error || 'Lỗi đổi Key Cron.', true); return; }
+        toast('Đã tạo Key Cron1s mới!'); loadDashboard();
       });
 
       $('settingsForm').addEventListener('submit', async (e) => {
@@ -1208,6 +1254,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             sepay_account_number: $('sepayAccNo').value.trim(),
             sepay_account_name: $('sepayAccName').value.trim(),
             sepay_api_key: $('sepayApiKey').value.trim(),
+            sepay_api_token: $('sepayApiToken').value.trim(),
+            sepay_cron_interval: Number($('sepayCronInterval').value || 1),
+            sepay_cron_enabled: $('sepayCronEnabled').checked,
             sepay_memo_prefix: $('sepayMemoPrefix').value.trim(),
             sepay_min_amount: Number($('sepayMinAmount').value || 10000),
             support_gmail: $('supportGmailInput').value.trim(),

@@ -45,6 +45,20 @@ if ($path === '/api-shorten/v2') {
     exit;
 }
 
+if ($path === '/sepay-mock/transactions/list') {
+    $auth = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+    if ($auth !== 'Bearer SEPAY_CRON_TOKEN_2026') {
+        http_response_code(401);
+        echo json_encode(['status' => 401, 'error' => 'Unauthorized']);
+        exit;
+    }
+    $txFile = dirname($logFile) . '/sepay_txs.json';
+    $txs = is_file($txFile) ? json_decode((string)file_get_contents($txFile), true) : [];
+    if (!is_array($txs)) $txs = [];
+    echo json_encode(['status' => 200, 'transactions' => $txs]);
+    exit;
+}
+
 http_response_code(404);
 echo json_encode(['status' => 'error', 'message' => 'Not found']);
 PHP);
@@ -846,4 +860,116 @@ assert_true(
     'Suite 8d: all_active adds +2d to active VIP + active Free while skipping expired Free & locked/lifetime (' . $bAll['raw'] . ')'
 );
 
-echo "ALL 8 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+echo "ALL 8 OK — running Suite 9 (SePay Cron1s)...\n";
+
+// =========================================================================
+// SUITE 9: SePay Cron1s Sync, 1s Throttle, Idempotency & check_topup Auto-Sync
+// =========================================================================
+$txFile = $tmpDir . '/sepay_txs.json';
+$saveCron = req("$api?action=admin_save_settings", 'POST', [
+    'sepay_api_token'     => 'SEPAY_CRON_TOKEN_2026',
+    'sepay_api_url'       => "http://127.0.0.1:$mockPort/sepay-mock/transactions/list",
+    'sepay_cron_enabled'  => true,
+    'sepay_cron_interval' => 1,
+], $authHdr);
+assert_true($saveCron['code'] === 200, 'Suite 9a: admin saves SePay Cron1s settings');
+
+$dashCron = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+$cronKey = (string)($dashCron['json']['settings']['sepay_cron_key'] ?? '');
+assert_true(
+    strlen($cronKey) >= 16
+    && str_contains((string)($dashCron['json']['settings']['sepay_cron_url'] ?? ''), 'cron1s.php?key='),
+    'Suite 9b: admin_dashboard exposes sepay_cron_key & cron1s.php URL'
+);
+
+$pubPkgs2 = req("$api?action=packages");
+assert_true(
+    !str_contains($pubPkgs2['raw'], 'SEPAY_CRON_TOKEN_2026')
+    && !str_contains($pubPkgs2['raw'], $cronKey),
+    'Suite 9c: public packages endpoint never leaks SePay Bearer token or cron key'
+);
+
+$cronBad = req("$baseRoot/cron1s.php?key=WRONG_KEY");
+assert_true($cronBad['code'] === 401, 'Suite 9d: cron1s.php rejects invalid cron key with 401');
+
+// Pending order #3 (30,000đ) matched by Cron1s
+$uMeBefore = req("$api?action=user_me", 'GET', null, $userHdr);
+$balBefore9 = (int)($uMeBefore['json']['user']['balance'] ?? 0);
+
+$tpCron1 = req("$api?action=create_topup", 'POST', ['amount' => 30000], $userHdr);
+$codeCron1 = (string)$tpCron1['json']['order']['order_code'];
+file_put_contents($txFile, json_encode([
+    [
+        'id'                  => 'SP_CRON_101',
+        'bank_brand_name'     => 'MBBank',
+        'account_number'      => '0987654321',
+        'amount_in'           => '30000.00',
+        'amount_out'          => '0.00',
+        'transaction_content' => 'MB ' . $codeCron1 . ' CK',
+        'reference_number'    => 'FTCRON101',
+    ],
+]));
+
+$cronOk = req("$baseRoot/cron1s.php?key=" . rawurlencode($cronKey));
+assert_true(
+    $cronOk['code'] === 200
+    && ($cronOk['json']['ok'] ?? false) === true
+    && ($cronOk['json']['credited'] ?? 0) === 1
+    && ($cronOk['json']['fetched'] ?? 0) >= 1,
+    'Suite 9e: cron1s.php syncs SePay v1 tx and credits matching order (' . $cronOk['raw'] . ')'
+);
+
+$uMeAfter1 = req("$api?action=user_me", 'GET', null, $userHdr);
+assert_true(
+    (int)($uMeAfter1['json']['user']['balance'] ?? 0) === $balBefore9 + 30000,
+    'Suite 9f: balance credited exactly +30000 after Cron1s'
+);
+
+// Immediate hit (<1s) must be throttled safely
+$cronThrot = req("$baseRoot/cron1s.php?key=" . rawurlencode($cronKey));
+assert_true(
+    $cronThrot['code'] === 200
+    && ($cronThrot['json']['skipped'] ?? false) === true
+    && ($cronThrot['json']['reason'] ?? '') === 'throttled',
+    'Suite 9g: immediate second cron1s hit is throttled (' . $cronThrot['raw'] . ')'
+);
+
+// Forced manual run from Admin must NOT double-credit
+$cronForce = req("$api?action=admin_run_sepay_cron", 'POST', [], $authHdr);
+assert_true(
+    $cronForce['code'] === 200
+    && ($cronForce['json']['credited'] ?? -1) === 0
+    && ($cronForce['json']['duplicates'] ?? 0) >= 1,
+    'Suite 9h: admin_run_sepay_cron is idempotent with 0 double-credit (' . $cronForce['raw'] . ')'
+);
+
+$uMeAfterDup = req("$api?action=user_me", 'GET', null, $userHdr);
+assert_true(
+    (int)($uMeAfterDup['json']['user']['balance'] ?? 0) === $balBefore9 + 30000,
+    'Suite 9i: balance unchanged after duplicate Cron1s replay'
+);
+
+// Auto-sync via check_topup on pending order #4 (25,000đ)
+$tpCron2 = req("$api?action=create_topup", 'POST', ['amount' => 25000], $userHdr);
+$codeCron2 = (string)$tpCron2['json']['order']['order_code'];
+file_put_contents($txFile, json_encode([
+    [
+        'id'                  => 'SP_CRON_102',
+        'bank_brand_name'     => 'MBBank',
+        'account_number'      => '0987654321',
+        'amount_in'           => '25000.00',
+        'amount_out'          => '0.00',
+        'transaction_content' => 'QR ' . $codeCron2,
+        'reference_number'    => 'FTCRON102',
+    ],
+]));
+usleep(1150000);
+$chkAuto = req("$api?action=check_topup&order_code=" . rawurlencode($codeCron2), 'GET', null, $userHdr);
+assert_true(
+    $chkAuto['code'] === 200
+    && ($chkAuto['json']['order']['status'] ?? '') === 'paid'
+    && (int)($chkAuto['json']['balance'] ?? 0) === $balBefore9 + 55000,
+    'Suite 9j: check_topup auto-syncs pending order and credits +25000 (' . $chkAuto['raw'] . ')'
+);
+
+echo "ALL 9 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

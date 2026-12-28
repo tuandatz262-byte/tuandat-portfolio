@@ -85,10 +85,11 @@ switch ($action) {
         $bankCode = trim(ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'));
         $accNo = trim(ks_get_setting($ksPdo, 'sepay_account_number', ''));
         $sepayKey = trim(ks_get_setting($ksPdo, 'sepay_api_key', ''));
+        $sepayToken = trim(ks_get_setting($ksPdo, 'sepay_api_token', ''));
         ks_json_out([
             'ok'               => true,
             'packages'         => ks_list_packages($ksPdo, true),
-            'sepay_ready'      => ($bankCode !== '' && $accNo !== '' && $sepayKey !== ''),
+            'sepay_ready'      => ($bankCode !== '' && $accNo !== '' && ($sepayKey !== '' || $sepayToken !== '')),
             'sepay_bank_set'   => ($bankCode !== '' && $accNo !== ''),
             'sepay_min_amount' => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
             'support_gmail'    => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
@@ -290,6 +291,16 @@ switch ($action) {
         if ($ord === false) {
             ks_json_out(['ok' => false, 'error' => 'Không tìm thấy đơn nạp tiền.'], 404);
         }
+        // Opportunistic throttled Cron1s sync if order is still pending
+        if (($ord['status'] ?? '') === 'pending' && ks_get_setting($ksPdo, 'sepay_cron_enabled', '1') === '1') {
+            $hasTok = trim(ks_get_setting($ksPdo, 'sepay_api_token', '')) !== '' || trim(ks_get_setting($ksPdo, 'sepay_api_key', '')) !== '';
+            if ($hasTok) {
+                ks_sync_sepay_transactions($ksPdo, false);
+                $st->execute([':c' => $orderCode, ':uid' => (int)$u['id']]);
+                $freshOrd = $st->fetch();
+                if ($freshOrd !== false) $ord = $freshOrd;
+            }
+        }
         $uFresh = $ksPdo->prepare('SELECT balance FROM users WHERE id = :id LIMIT 1');
         $uFresh->execute([':id' => (int)$u['id']]);
         $bal = (int)$uFresh->fetchColumn();
@@ -475,6 +486,13 @@ switch ($action) {
 
         $l4mTok = ks_get_setting($ksPdo, 'link4m_api_token');
         $spKey = ks_get_setting($ksPdo, 'sepay_api_key');
+        $spTok = ks_get_setting($ksPdo, 'sepay_api_token');
+        $cronKey = ks_get_setting($ksPdo, 'sepay_cron_key');
+        if ($cronKey === '') {
+            $cronKey = bin2hex(random_bytes(12));
+            ks_set_setting($ksPdo, 'sepay_cron_key', $cronKey);
+        }
+        $cronLastAt = (int)ks_get_setting($ksPdo, 'sepay_cron_last_run_at', '0');
 
         ks_json_out([
             'ok'                 => true,
@@ -505,6 +523,17 @@ switch ($action) {
                 'sepay_account_name'    => ks_get_setting($ksPdo, 'sepay_account_name', ''),
                 'sepay_api_key_set'     => $spKey !== '',
                 'sepay_api_key_mask'    => ks_mask_secret($spKey),
+                'sepay_api_token_set'   => $spTok !== '',
+                'sepay_api_token_mask'  => ks_mask_secret($spTok),
+                'sepay_api_url'         => ks_get_setting($ksPdo, 'sepay_api_url', 'https://my.sepay.vn/userapi/transactions/list'),
+                'sepay_cron_enabled'    => ks_get_setting($ksPdo, 'sepay_cron_enabled', '1') === '1',
+                'sepay_cron_interval'   => max(1, min(60, (int)ks_get_setting($ksPdo, 'sepay_cron_interval', '1'))),
+                'sepay_cron_key'        => $cronKey,
+                'sepay_cron_url'        => ks_base_url() . '/cron1s.php?key=' . rawurlencode($cronKey),
+                'sepay_cron_last_run_at'=> $cronLastAt,
+                'sepay_cron_last_run_vn'=> ks_format_vn_time($cronLastAt),
+                'sepay_cron_last_status'=> ks_get_setting($ksPdo, 'sepay_cron_last_status', ''),
+                'sepay_cron_run_count'  => (int)ks_get_setting($ksPdo, 'sepay_cron_run_count', '0'),
                 'sepay_memo_prefix'     => ks_get_setting($ksPdo, 'sepay_memo_prefix', 'NEXUS'),
                 'sepay_min_amount'      => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
                 'support_gmail'         => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
@@ -686,6 +715,24 @@ switch ($action) {
             if ($sk !== '' && !str_contains($sk, '••')) {
                 ks_set_setting($ksPdo, 'sepay_api_key', mb_substr($sk, 0, 160));
             }
+        }
+        if (isset($in['sepay_api_token'])) {
+            $st = trim((string)$in['sepay_api_token']);
+            if ($st !== '' && !str_contains($st, '••')) {
+                ks_set_setting($ksPdo, 'sepay_api_token', mb_substr($st, 0, 260));
+            }
+        }
+        if (isset($in['sepay_api_url']) && trim((string)$in['sepay_api_url']) !== '') {
+            ks_set_setting($ksPdo, 'sepay_api_url', mb_substr(trim((string)$in['sepay_api_url']), 0, 240));
+        }
+        if (isset($in['sepay_cron_enabled'])) {
+            ks_set_setting($ksPdo, 'sepay_cron_enabled', !empty($in['sepay_cron_enabled']) ? '1' : '0');
+        }
+        if (isset($in['sepay_cron_interval'])) {
+            ks_set_setting($ksPdo, 'sepay_cron_interval', (string)max(1, min(60, (int)$in['sepay_cron_interval'])));
+        }
+        if (!empty($in['regenerate_cron_key'])) {
+            ks_set_setting($ksPdo, 'sepay_cron_key', bin2hex(random_bytes(12)));
         }
         if (isset($in['sepay_memo_prefix'])) {
             ks_set_setting($ksPdo, 'sepay_memo_prefix', substr(ks_clean_prefix((string)$in['sepay_memo_prefix'], 'NEXUS'), 0, 8));
@@ -1074,6 +1121,13 @@ switch ($action) {
             'updated_free'  => $updatedFree,
             'updated_total' => $updatedVip + $updatedFree,
         ]);
+
+    case 'admin_run_sepay_cron':
+        ks_require_admin($ksPdo);
+        $res = ks_sync_sepay_transactions($ksPdo, true);
+        $http = (int)($res['http'] ?? 200);
+        unset($res['http']);
+        ks_json_out($res, $http);
 
     default:
         ks_json_out(['ok' => false, 'error' => 'Unknown API action'], 404);
