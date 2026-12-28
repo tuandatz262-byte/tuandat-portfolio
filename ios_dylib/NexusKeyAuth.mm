@@ -190,9 +190,11 @@ static UIColor *NXDangerRed(void) {
 @interface NXKeyRootViewController : UIViewController <UITextFieldDelegate>
 @property (nonatomic, weak) NXKeyPassthroughWindow *hostWindow;
 
-// Shared glass card
-@property (nonatomic, strong) UIView *dimBackdrop;
+// Shared two-layer frosted glass card
+@property (nonatomic, strong) UIVisualEffectView *backdropBlurView;
+@property (nonatomic, strong) UIView *cardShadowContainer;
 @property (nonatomic, strong) UIVisualEffectView *cardBlurView;
+@property (nonatomic, strong) UIStackView *containerStack;
 @property (nonatomic, strong) NSLayoutConstraint *cardCenterYConstraint;
 
 // State A: Key Entry
@@ -292,31 +294,63 @@ static UIColor *NXDangerRed(void) {
 #pragma mark - UI Construction
 
 - (void)setupBackdropAndCard {
-    self.dimBackdrop = [[UIView alloc] initWithFrame:self.view.bounds];
-    self.dimBackdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    self.dimBackdrop.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.14];
-    [self.view addSubview:self.dimBackdrop];
+    // Layer 1: Full-screen soft frosted glass backdrop (live blur)
+    UIBlurEffect *backdropBlur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialLight];
+    self.backdropBlurView = [[UIVisualEffectView alloc] initWithEffect:backdropBlur];
+    self.backdropBlurView.frame = self.view.bounds;
+    self.backdropBlurView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.backdropBlurView.backgroundColor = [UIColor clearColor];
+    self.backdropBlurView.contentView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.12];
+    [self.view addSubview:self.backdropBlurView];
 
-    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialLight];
-    self.cardBlurView = [[UIVisualEffectView alloc] initWithEffect:blur];
+    // Floating shadow wrapper so the blur card keeps rounded clipping + soft drop shadow
+    self.cardShadowContainer = [[UIView alloc] init];
+    self.cardShadowContainer.translatesAutoresizingMaskIntoConstraints = NO;
+    self.cardShadowContainer.backgroundColor = [UIColor clearColor];
+    self.cardShadowContainer.layer.shadowColor = [UIColor blackColor].CGColor;
+    self.cardShadowContainer.layer.shadowOpacity = 0.20;
+    self.cardShadowContainer.layer.shadowRadius = 26.0;
+    self.cardShadowContainer.layer.shadowOffset = CGSizeMake(0, 12);
+    [self.view addSubview:self.cardShadowContainer];
+
+    // Layer 2: Center denser frosted glass card
+    UIBlurEffect *cardBlur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterialLight];
+    self.cardBlurView = [[UIVisualEffectView alloc] initWithEffect:cardBlur];
     self.cardBlurView.translatesAutoresizingMaskIntoConstraints = NO;
-    self.cardBlurView.backgroundColor = [UIColor colorWithRed:1.0 green:1.0 blue:1.0 alpha:0.34];
+    self.cardBlurView.backgroundColor = [UIColor clearColor];
+    self.cardBlurView.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.20];
     self.cardBlurView.layer.cornerRadius = 24.0;
     self.cardBlurView.layer.masksToBounds = YES;
-    self.cardBlurView.layer.borderWidth = 1.0;
-    self.cardBlurView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.68].CGColor;
-    [self.view addSubview:self.cardBlurView];
+    self.cardBlurView.layer.borderWidth = 1.2;
+    self.cardBlurView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.82].CGColor;
+    [self.cardShadowContainer addSubview:self.cardBlurView];
 
-    self.cardCenterYConstraint = [self.cardBlurView.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:0];
-    NSLayoutConstraint *maxWidth = [self.cardBlurView.widthAnchor constraintLessThanOrEqualToConstant:352.0];
-    NSLayoutConstraint *prefWidth = [self.cardBlurView.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-32.0];
+    // Outer vertical stack automatically collapses hidden entryStack / infoStack (no extra blank space!)
+    self.containerStack = [[UIStackView alloc] init];
+    self.containerStack.translatesAutoresizingMaskIntoConstraints = NO;
+    self.containerStack.axis = UILayoutConstraintAxisVertical;
+    [self.cardBlurView.contentView addSubview:self.containerStack];
+
+    self.cardCenterYConstraint = [self.cardShadowContainer.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:0];
+    NSLayoutConstraint *maxWidth = [self.cardShadowContainer.widthAnchor constraintLessThanOrEqualToConstant:344.0];
+    NSLayoutConstraint *prefWidth = [self.cardShadowContainer.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-36.0];
     prefWidth.priority = UILayoutPriorityDefaultHigh;
 
     [NSLayoutConstraint activateConstraints:@[
-        [self.cardBlurView.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.cardShadowContainer.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         self.cardCenterYConstraint,
         maxWidth,
-        prefWidth
+        prefWidth,
+
+        [self.cardBlurView.topAnchor constraintEqualToAnchor:self.cardShadowContainer.topAnchor],
+        [self.cardBlurView.leadingAnchor constraintEqualToAnchor:self.cardShadowContainer.leadingAnchor],
+        [self.cardBlurView.trailingAnchor constraintEqualToAnchor:self.cardShadowContainer.trailingAnchor],
+        [self.cardBlurView.bottomAnchor constraintEqualToAnchor:self.cardShadowContainer.bottomAnchor],
+
+        [self.containerStack.topAnchor constraintEqualToAnchor:self.cardBlurView.contentView.topAnchor constant:22],
+        [self.containerStack.leadingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.leadingAnchor constant:20],
+        [self.containerStack.trailingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.trailingAnchor constant:-20],
+        [self.containerStack.bottomAnchor constraintEqualToAnchor:self.cardBlurView.contentView.bottomAnchor constant:-20]
     ]];
 }
 
@@ -379,14 +413,7 @@ static UIColor *NXDangerRed(void) {
     self.entryStack.translatesAutoresizingMaskIntoConstraints = NO;
     self.entryStack.axis = UILayoutConstraintAxisVertical;
     self.entryStack.spacing = 11.0;
-    [self.cardBlurView.contentView addSubview:self.entryStack];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [self.entryStack.topAnchor constraintEqualToAnchor:self.cardBlurView.contentView.topAnchor constant:22],
-        [self.entryStack.leadingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.leadingAnchor constant:20],
-        [self.entryStack.trailingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.trailingAnchor constant:-20],
-        [self.entryStack.bottomAnchor constraintEqualToAnchor:self.cardBlurView.contentView.bottomAnchor constant:-20]
-    ]];
+    [self.containerStack addArrangedSubview:self.entryStack];
 
     UILabel *titleLbl = [[UILabel alloc] init];
     titleLbl.text = @"NEXUS KEY";
@@ -403,15 +430,24 @@ static UIColor *NXDangerRed(void) {
     self.keyTextField = [[UITextField alloc] init];
     self.keyTextField.translatesAutoresizingMaskIntoConstraints = NO;
     self.keyTextField.delegate = self;
-    self.keyTextField.placeholder = @"Nhập mã Key tại đây...";
+    self.keyTextField.attributedPlaceholder = [[NSAttributedString alloc]
+        initWithString:@"Nhập mã Key tại đây..."
+            attributes:@{
+                NSForegroundColorAttributeName: [UIColor colorWithRed:0.35 green:0.39 blue:0.47 alpha:0.88],
+                NSFontAttributeName: [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium]
+            }];
     self.keyTextField.textAlignment = NSTextAlignmentCenter;
     self.keyTextField.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;
     self.keyTextField.autocorrectionType = UITextAutocorrectionTypeNo;
     self.keyTextField.returnKeyType = UIReturnKeyDone;
     self.keyTextField.clearButtonMode = UITextFieldViewModeWhileEditing;
+    self.keyTextField.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 12, 1)];
+    self.keyTextField.leftViewMode = UITextFieldViewModeAlways;
+    self.keyTextField.rightView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 12, 1)];
+    self.keyTextField.rightViewMode = UITextFieldViewModeUnlessEditing;
     self.keyTextField.font = [UIFont monospacedSystemFontOfSize:15.0 weight:UIFontWeightSemibold];
     self.keyTextField.textColor = [UIColor colorWithRed:0.09 green:0.11 blue:0.14 alpha:1.0];
-    self.keyTextField.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.68];
+    self.keyTextField.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.78];
     self.keyTextField.layer.cornerRadius = 14.0;
     self.keyTextField.layer.borderWidth = 1.0;
     self.keyTextField.layer.borderColor = [UIColor colorWithRed:0.0 green:0.40 blue:0.75 alpha:0.32].CGColor;
@@ -472,14 +508,7 @@ static UIColor *NXDangerRed(void) {
     self.infoStack.axis = UILayoutConstraintAxisVertical;
     self.infoStack.spacing = 9.0;
     self.infoStack.hidden = YES;
-    [self.cardBlurView.contentView addSubview:self.infoStack];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [self.infoStack.topAnchor constraintEqualToAnchor:self.cardBlurView.contentView.topAnchor constant:20],
-        [self.infoStack.leadingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.leadingAnchor constant:18],
-        [self.infoStack.trailingAnchor constraintEqualToAnchor:self.cardBlurView.contentView.trailingAnchor constant:-18],
-        [self.infoStack.bottomAnchor constraintEqualToAnchor:self.cardBlurView.contentView.bottomAnchor constant:-18]
-    ]];
+    [self.containerStack addArrangedSubview:self.infoStack];
 
     UILabel *okTitle = [[UILabel alloc] init];
     okTitle.text = @"Kích hoạt thành công";
@@ -550,14 +579,15 @@ static UIColor *NXDangerRed(void) {
 }
 
 - (void)setupFloatingPill {
-    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialLight];
+    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialLight];
     self.floatingPill = [[UIVisualEffectView alloc] initWithEffect:blur];
     self.floatingPill.frame = CGRectMake(20, 44, 148, 34);
-    self.floatingPill.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.38];
+    self.floatingPill.backgroundColor = [UIColor clearColor];
+    self.floatingPill.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.18];
     self.floatingPill.layer.cornerRadius = 17.0;
     self.floatingPill.layer.masksToBounds = YES;
     self.floatingPill.layer.borderWidth = 1.0;
-    self.floatingPill.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.72].CGColor;
+    self.floatingPill.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.76].CGColor;
     self.floatingPill.hidden = YES;
 
     UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(12, 13, 8, 8)];
@@ -585,18 +615,20 @@ static UIColor *NXDangerRed(void) {
 
 - (void)showCardWithEntryState:(BOOL)isEntry {
     self.hostWindow.allowPassthrough = NO;
-    self.dimBackdrop.hidden = NO;
-    self.cardBlurView.hidden = NO;
+    self.backdropBlurView.hidden = NO;
+    self.cardShadowContainer.hidden = NO;
     self.floatingPill.hidden = YES;
     self.entryStack.hidden = !isEntry;
     self.infoStack.hidden = isEntry;
+    [self.view layoutIfNeeded];
 
-    self.cardBlurView.alpha = 0.0;
-    self.cardBlurView.transform = CGAffineTransformMakeScale(0.95, 0.95);
+    self.backdropBlurView.alpha = 0.0;
+    self.cardShadowContainer.alpha = 0.0;
+    self.cardShadowContainer.transform = CGAffineTransformMakeScale(0.95, 0.95);
     [UIView animateWithDuration:0.24 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        self.dimBackdrop.alpha = 1.0;
-        self.cardBlurView.alpha = 1.0;
-        self.cardBlurView.transform = CGAffineTransformIdentity;
+        self.backdropBlurView.alpha = 1.0;
+        self.cardShadowContainer.alpha = 1.0;
+        self.cardShadowContainer.transform = CGAffineTransformIdentity;
     } completion:nil];
 }
 
@@ -604,12 +636,12 @@ static UIColor *NXDangerRed(void) {
     [self.view endEditing:YES];
     self.hostWindow.allowPassthrough = YES;
     [UIView animateWithDuration:0.20 animations:^{
-        self.dimBackdrop.alpha = 0.0;
-        self.cardBlurView.alpha = 0.0;
-        self.cardBlurView.transform = CGAffineTransformMakeScale(0.96, 0.96);
+        self.backdropBlurView.alpha = 0.0;
+        self.cardShadowContainer.alpha = 0.0;
+        self.cardShadowContainer.transform = CGAffineTransformMakeScale(0.96, 0.96);
     } completion:^(BOOL finished) {
-        self.dimBackdrop.hidden = YES;
-        self.cardBlurView.hidden = YES;
+        self.backdropBlurView.hidden = YES;
+        self.cardShadowContainer.hidden = YES;
         self.floatingPill.hidden = !showPill;
     }];
 }
@@ -619,7 +651,7 @@ static UIColor *NXDangerRed(void) {
     anim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
     anim.duration = 0.42;
     anim.values = @[@(-10), @(10), @(-7), @(7), @(-3), @(3), @(0)];
-    [self.cardBlurView.layer addAnimation:anim forKey:@"nxShake"];
+    [self.cardShadowContainer.layer addAnimation:anim forKey:@"nxShake"];
 }
 
 - (void)setStatusMessage:(NSString *)msg color:(UIColor *)color {
@@ -849,7 +881,7 @@ static UIColor *NXDangerRed(void) {
 
                 if (silent) {
                     // On silent auto-launch/re-check, keep floating pill visible without blocking user
-                    if (strongSelf.cardBlurView.hidden) {
+                    if (strongSelf.cardShadowContainer.hidden) {
                         strongSelf.floatingPill.hidden = NO;
                     } else {
                         [strongSelf collapseToFloatingPill:YES];

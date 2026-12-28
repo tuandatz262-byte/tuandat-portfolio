@@ -46,6 +46,8 @@ for df in dylib_files:
 mm = dylib_contents["ios_dylib/NexusKeyAuth.mm"]
 for marker in (
     "UIBlurEffectStyleSystemUltraThinMaterialLight",
+    "UIBlurEffectStyleSystemThickMaterialLight",
+    "backdropBlurView",
     "SecItemCopyMatching",
     "SecItemAdd",
     "https://nexusaivn.site/verify.php",
