@@ -95,7 +95,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
     /* Enterprise Sidebar Shell */
     .shell { display: grid; grid-template-columns: 262px minmax(0, 1fr); min-height: 100vh; }
-    @media (max-width: 960px) { .shell { grid-template-columns: 1fr; } }
+    .mobile-admin-bar { display: none; }
+    .sidebar-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.36); backdrop-filter: blur(4px); }
 
     .sidebar {
       position: sticky; top: 0; height: 100vh; overflow-y: auto;
@@ -106,8 +107,33 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       border-right: 1px solid var(--border);
     }
     @media (max-width: 960px) {
-      .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .shell { grid-template-columns: 1fr; }
+      .mobile-admin-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        position: sticky; top: 0; z-index: 40; padding: 10px 14px;
+        background: rgba(255,255,255,0.88); backdrop-filter: blur(24px);
+        border-bottom: 1px solid var(--border);
+      }
+      .sidebar {
+        position: fixed; inset: 0 auto 0 0; width: 272px; height: 100vh; z-index: 60;
+        transform: translateX(-105%); transition: transform 240ms var(--ease-win);
+        box-shadow: 0 20px 50px rgba(15,23,42,0.18);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .workspace { padding: 14px 12px 48px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .kpi { padding: 12px; }
+      .kpi-val { font-size: 1.2rem; }
     }
+    .bulk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    @media (max-width: 680px) { .bulk-grid { grid-template-columns: 1fr; } }
+    .bulk-box {
+      padding: 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(248, 250, 252, 0.9);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .bulk-box.vip { border-color: rgba(0, 103, 192, 0.25); background: rgba(235, 245, 255, 0.65); }
+    .bulk-box.all { border-color: rgba(15, 123, 15, 0.25); background: rgba(223, 246, 221, 0.55); }
     .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px; }
     .brand-icon {
       width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
@@ -123,13 +149,11 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted);
     }
     .side-nav { display: flex; flex-direction: column; gap: 3px; }
-    @media (max-width: 960px) { .side-nav { flex-direction: row; flex-wrap: wrap; } }
     .side-item {
       position: relative; width: 100%; justify-content: flex-start; min-height: 40px; padding: 0 12px;
       background: transparent; border: 1px solid transparent; box-shadow: none;
       color: #334155; font-size: 0.85rem; font-weight: 600; border-radius: 10px;
     }
-    @media (max-width: 960px) { .side-item { width: auto; } }
     .side-item:hover { background: rgba(15,23,42,0.05); border-color: transparent; box-shadow: none; color: var(--fg); }
     .side-item.active {
       background: var(--accent-soft); color: var(--accent); font-weight: 700;
@@ -257,7 +281,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
   <!-- ADMIN APP SHELL -->
   <div id="adminApp" class="shell hidden">
-    <aside class="sidebar">
+    <div class="mobile-admin-bar">
+      <button type="button" id="adminMenuToggle" class="btn btn-xs" aria-label="Mở menu quản trị">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        Menu
+      </button>
+      <strong style="font-size:0.9rem;"><?= $e($siteName) ?></strong>
+      <button type="button" id="mobileRefreshBtn" class="btn btn-xs">Làm mới</button>
+    </div>
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+    <aside class="sidebar" id="adminSidebar">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -336,7 +369,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <section class="kpi-grid">
         <div class="kpi"><div class="kpi-label">Key đang hoạt động</div><div class="kpi-val ok" id="kpiActiveKeys">0</div></div>
         <div class="kpi"><div class="kpi-label">Tổng Key đã tạo</div><div class="kpi-val accent" id="kpiTotalKeys">0</div></div>
-        <div class="kpi"><div class="kpi-label">Thành viên Gmail</div><div class="kpi-val" id="kpiTotalUsers">0</div></div>
+        <div class="kpi"><div class="kpi-label">Thành viên</div><div class="kpi-val" id="kpiTotalUsers">0</div></div>
         <div class="kpi"><div class="kpi-label">Doanh thu SePay</div><div class="kpi-val ok" id="kpiRevenue">0đ</div></div>
         <div class="kpi"><div class="kpi-label">Đơn chờ CK</div><div class="kpi-val warn" id="kpiPendingTopups">0</div></div>
         <div class="kpi"><div class="kpi-label">Key VIP đã bán</div><div class="kpi-val accent" id="kpiPurchases">0</div></div>
@@ -344,6 +377,32 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       <!-- TAB 1: KEYS -->
       <section id="tabKeys" class="tab-pane">
+        <div class="card" id="bulkExtendCard">
+          <h2 class="card-title">
+            <span>Cộng ngày hàng loạt cho Key</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input id="bulkExtendDays" type="number" min="1" max="3650" value="1" style="width:74px;min-height:33px;padding:0 9px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-weight:700;text-align:center;">
+              <span style="font-size:0.8rem;color:var(--fg-muted);">ngày</span>
+              <button type="button" class="btn btn-xs bulk-preset" data-days="1">+1</button>
+              <button type="button" class="btn btn-xs bulk-preset" data-days="3">+3</button>
+              <button type="button" class="btn btn-xs bulk-preset" data-days="7">+7</button>
+              <button type="button" class="btn btn-xs bulk-preset" data-days="30">+30</button>
+            </div>
+          </h2>
+          <div class="bulk-grid">
+            <div class="bulk-box vip">
+              <strong style="color:var(--accent);">Mục 1: Chỉ Key VIP / Key mua</strong>
+              <span style="font-size:0.79rem;color:var(--fg-muted);">Cộng thêm ngày cho tất cả Key VIP &amp; Key mua còn hạn (hoặc chờ kích hoạt). Không ảnh hưởng Key Free, Key đã khoá hoặc Vĩnh viễn.</span>
+              <button type="button" id="bulkExtendVipBtn" class="btn btn-primary" style="margin-top:auto;">+ Cộng ngày cho Key VIP / Key mua</button>
+            </div>
+            <div class="bulk-box all">
+              <strong style="color:var(--success);">Mục 2: All Key (VIP + Free còn hạn)</strong>
+              <span style="font-size:0.79rem;color:var(--fg-muted);">Cộng ngày cho cả Key VIP / Key mua <strong>và Key Free đang còn hạn</strong>. Key Free đã hết hạn sẽ tự động bỏ qua.</span>
+              <button type="button" id="bulkExtendAllBtn" class="btn btn-success" style="margin-top:auto;">+ Cộng ngày cho All Key còn hạn</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <h2 class="card-title">Tạo nhanh License Key (1 Key = 1 Thiết bị)</h2>
           <form id="createKeyForm">
@@ -557,7 +616,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="sepayApiKey">SePay API Key (Webhook Auth)</label><input id="sepayApiKey" type="text" placeholder="Nhập để cập nhật"></div>
               <div class="field"><label for="sepayMemoPrefix">Tiền tố nội dung CK</label><input id="sepayMemoPrefix" type="text" value="NEXUS" maxlength="8"></div>
               <div class="field"><label for="sepayMinAmount">Số tiền nạp tối thiểu (VNĐ)</label><input id="sepayMinAmount" type="number" min="1000" value="10000"></div>
-              <div class="field"><label for="supportGmailInput">Gmail hỗ trợ khách hàng</label><input id="supportGmailInput" type="email" placeholder="support@nexusaivn.site"></div>
+              <div class="field"><label for="supportGmailInput">Email hỗ trợ khách hàng</label><input id="supportGmailInput" type="email" placeholder="support@nexusaivn.site"></div>
+              <div class="field"><label for="supportTelegramInput">Link hỗ trợ Telegram</label><input id="supportTelegramInput" type="text" placeholder="https://t.me/tuandatz168"></div>
             </div>
           </div>
 
@@ -615,7 +675,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       const TAB_TITLES = {
         tabKeys: 'Tổng quan & Quản lý License Key',
         tabPackages: 'Quản lý Gói Key & Giá bán',
-        tabFinance: 'Thành viên Gmail, Đơn nạp & Webhook SePay',
+        tabFinance: 'Thành viên, Đơn nạp & Webhook SePay',
         tabApps: 'Quản lý Kho Ứng Dụng (Dùng chung Key)',
         tabDylib: 'Dylib Key iOS (Chỉ dành cho Admin)',
         tabSettings: 'Cấu hình SePay, Link4m & Hệ thống',
@@ -660,7 +720,18 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('adminApp').classList.remove('hidden');
       }
 
-      // Sidebar Navigation
+      // Sidebar Navigation & Mobile Drawer
+      function closeDrawer() {
+        $('adminSidebar')?.classList.remove('open');
+        $('sidebarBackdrop')?.classList.add('hidden');
+      }
+      $('adminMenuToggle')?.addEventListener('click', () => {
+        const open = $('adminSidebar')?.classList.toggle('open');
+        $('sidebarBackdrop')?.classList.toggle('hidden', !open);
+      });
+      $('sidebarBackdrop')?.addEventListener('click', closeDrawer);
+      $('mobileRefreshBtn')?.addEventListener('click', () => { loadDashboard(); toast('Đã làm mới!'); });
+
       document.querySelectorAll('.side-item[data-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const target = btn.getAttribute('data-tab');
@@ -669,8 +740,28 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
           $(target)?.classList.remove('hidden');
           $('wsTitle').textContent = TAB_TITLES[target] || 'Admin Console';
+          closeDrawer();
         });
       });
+
+      // Bulk Extend Keys (2 scopes: vip_only vs all_active)
+      document.querySelectorAll('.bulk-preset').forEach((b) => {
+        b.addEventListener('click', () => { $('bulkExtendDays').value = b.getAttribute('data-days'); });
+      });
+      async function runBulkExtend(scope) {
+        const days = parseInt($('bulkExtendDays').value, 10) || 0;
+        if (days < 1 || days > 3650) { toast('Số ngày cộng phải từ 1 đến 3650.', true); return; }
+        const label = scope === 'vip_only'
+          ? `tất cả Key VIP / Key mua còn hạn (không ảnh hưởng Key Free)?`
+          : `ALL Key (gồm Key VIP + Key Free đang còn hạn, bỏ qua Key hết hạn)?`;
+        if (!confirm(`Xác nhận cộng +${days} ngày cho ${label}`)) return;
+        const { data } = await api('admin_bulk_extend_keys', { method: 'POST', body: { scope, add_days: days } });
+        if (!data.ok) { toast(data.error || 'Lỗi cộng ngày hàng loạt.', true); return; }
+        toast(`Đã cộng +${days} ngày cho ${data.updated_total} Key (${data.updated_vip} VIP, ${data.updated_free} Free còn hạn)!`);
+        loadDashboard();
+      }
+      $('bulkExtendVipBtn')?.addEventListener('click', () => runBulkExtend('vip_only'));
+      $('bulkExtendAllBtn')?.addEventListener('click', () => runBulkExtend('all_active'));
 
       // Login / Logout
       $('loginForm').addEventListener('submit', async (e) => {
@@ -733,6 +824,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('sepayMemoPrefix').value = cfg.sepay_memo_prefix || 'NEXUS';
         $('sepayMinAmount').value = cfg.sepay_min_amount || 10000;
         $('supportGmailInput').value = cfg.support_gmail || 'support@nexusaivn.site';
+        $('supportTelegramInput').value = cfg.support_telegram || 'https://t.me/tuandatz168';
         if (cfg.sepay_webhook_url) $('webhookUrlText').textContent = cfg.sepay_webhook_url;
       }
 
@@ -1062,6 +1154,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             sepay_memo_prefix: $('sepayMemoPrefix').value.trim(),
             sepay_min_amount: Number($('sepayMinAmount').value || 10000),
             support_gmail: $('supportGmailInput').value.trim(),
+            support_telegram: $('supportTelegramInput').value.trim(),
           },
         });
         if (!data.ok) { toast(data.error || 'Lỗi lưu cấu hình.', true); return; }

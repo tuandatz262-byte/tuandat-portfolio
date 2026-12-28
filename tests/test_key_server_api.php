@@ -785,4 +785,65 @@ assert_true($pendingOrd !== null, 'Suite 7r: admin_dashboard exposes pending SeP
 $appRes = req("$api?action=admin_approve_topup", 'POST', ['id' => (int)$pendingOrd['id'], 'amount' => 20000], $authHdr);
 assert_true($appRes['code'] === 200 && (int)($appRes['json']['amount_paid'] ?? 0) === 20000, 'Suite 7s: admin_approve_topup approves pending order');
 
-echo "ALL 7 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+// =========================================================================
+// SUITE 8: Bulk Extend Keys (2 Scopes: vip_only vs all_active, skip expired)
+// =========================================================================
+$unauthBulk = req("$api?action=admin_bulk_extend_keys", 'POST', ['scope' => 'vip_only', 'add_days' => 1]);
+assert_true($unauthBulk['code'] === 401, 'Suite 8a: unauthenticated admin_bulk_extend_keys returns 401');
+
+$badScope = req("$api?action=admin_bulk_extend_keys", 'POST', ['scope' => 'bad', 'add_days' => 1], $authHdr);
+assert_true($badScope['code'] === 400, 'Suite 8b: invalid scope returns 400');
+
+$nowTs = time();
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES('BULK-VIP-ACT', 'vip', 1, '[]', 0, 86400, 0, :exp, :crt)")
+    ->execute([':exp' => $nowTs + 86400, ':crt' => $nowTs]);
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES('BULK-VIP-LIFE', 'vip', 1, '[]', 0, 0, 0, 0, :crt)")
+    ->execute([':crt' => $nowTs]);
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES('BULK-VIP-LOCK', 'vip', 1, '[]', 1, 86400, 0, :exp, :crt)")
+    ->execute([':exp' => $nowTs + 86400, ':crt' => $nowTs]);
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES('BULK-FREE-ACT', 'free', 1, '[]', 0, 86400, 0, :exp, :crt)")
+    ->execute([':exp' => $nowTs + 3600, ':crt' => $nowTs]);
+$pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES('BULK-FREE-EXP', 'free', 1, '[]', 0, 86400, 0, :exp, :crt)")
+    ->execute([':exp' => $nowTs - 7200, ':crt' => $nowTs - 90000]);
+
+$getExp = function(string $code) use ($pdoTest): int {
+    $st = $pdoTest->prepare('SELECT expires_at FROM license_keys WHERE key_code = :c LIMIT 1');
+    $st->execute([':c' => $code]);
+    return (int)$st->fetchColumn();
+};
+
+$vipExp0 = $getExp('BULK-VIP-ACT');
+$vipLockExp0 = $getExp('BULK-VIP-LOCK');
+$freeActExp0 = $getExp('BULK-FREE-ACT');
+$freeExpExp0 = $getExp('BULK-FREE-EXP');
+
+// Scope 1: vip_only +3 days
+$bVip = req("$api?action=admin_bulk_extend_keys", 'POST', ['scope' => 'vip_only', 'add_days' => 3], $authHdr);
+assert_true(
+    $bVip['code'] === 200
+    && (int)($bVip['json']['updated_vip'] ?? 0) >= 1
+    && (int)($bVip['json']['updated_free'] ?? -1) === 0
+    && $getExp('BULK-VIP-ACT') === $vipExp0 + 3 * 86400
+    && $getExp('BULK-VIP-LIFE') === 0
+    && $getExp('BULK-VIP-LOCK') === $vipLockExp0
+    && $getExp('BULK-FREE-ACT') === $freeActExp0
+    && $getExp('BULK-FREE-EXP') === $freeExpExp0,
+    'Suite 8c: vip_only adds +3d ONLY to unlocked active VIP keys (' . $bVip['raw'] . ')'
+);
+
+// Scope 2: all_active +2 days (active VIP + active Free; skip expired Free!)
+$vipExp1 = $getExp('BULK-VIP-ACT');
+$bAll = req("$api?action=admin_bulk_extend_keys", 'POST', ['scope' => 'all_active', 'add_days' => 2], $authHdr);
+assert_true(
+    $bAll['code'] === 200
+    && (int)($bAll['json']['updated_vip'] ?? 0) >= 1
+    && (int)($bAll['json']['updated_free'] ?? 0) >= 1
+    && $getExp('BULK-VIP-ACT') === $vipExp1 + 2 * 86400
+    && $getExp('BULK-FREE-ACT') === $freeActExp0 + 2 * 86400
+    && $getExp('BULK-FREE-EXP') === $freeExpExp0
+    && $getExp('BULK-VIP-LIFE') === 0
+    && $getExp('BULK-VIP-LOCK') === $vipLockExp0,
+    'Suite 8d: all_active adds +2d to active VIP + active Free while skipping expired Free & locked/lifetime (' . $bAll['raw'] . ')'
+);
+
+echo "ALL 8 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

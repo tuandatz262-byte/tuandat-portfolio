@@ -8,6 +8,7 @@ $freeEnabled = ks_get_setting($ksPdo, 'free_key_enabled', '1') === '1';
 $link4mReady = ks_get_setting($ksPdo, 'link4m_api_token') !== '';
 $minWait = max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15'));
 $supportGmail = ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site');
+$supportTelegram = ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168');
 $sepayMinAmount = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
 $sepayBankSet = (trim(ks_get_setting($ksPdo, 'sepay_bank_code', '')) !== '' && trim(ks_get_setting($ksPdo, 'sepay_account_number', '')) !== '');
 $fp = ks_get_or_set_fingerprint();
@@ -141,51 +142,57 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     #confettiCanvas { z-index: 95; }
 
-    /* Clean Win11 Mica Topbar */
+    /* Clean Win11 Mica Topbar — PC 3-Column Grid + Mobile Compact */
     .topbar {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(248, 250, 255, 0.80);
+      background: rgba(248, 250, 255, 0.84);
       backdrop-filter: blur(28px) saturate(190%);
       -webkit-backdrop-filter: blur(28px) saturate(190%);
       border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 1120px; margin: 0 auto; padding: 11px 18px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      max-width: 1160px; margin: 0 auto; padding: 10px 20px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 11px; color: var(--fg); text-decoration: none; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; min-width: 0; }
     .brand:hover { text-decoration: none; }
     .brand-icon {
-      position: relative; width: 40px; height: 40px; border-radius: 12px;
+      position: relative; width: 38px; height: 38px; border-radius: 11px;
       background: linear-gradient(145deg, #0078d4, #005a9e);
       color: #fff; display: grid; place-items: center; flex-shrink: 0;
       box-shadow: 0 4px 14px rgba(0, 103, 192, 0.28), inset 0 1px 0 rgba(255,255,255,0.34);
     }
     .santa-hat {
-      position: absolute; top: -11px; left: -7px; width: 28px; height: 22px;
+      position: absolute; top: -11px; left: -7px; width: 27px; height: 21px;
       transform: rotate(-18deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2)); pointer-events: none;
     }
-    .brand-name { font-weight: 800; font-size: 0.96rem; letter-spacing: 0.02em; line-height: 1.15; }
-    .brand-sub { font-size: 0.72rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .brand-name { font-weight: 800; font-size: 0.94rem; letter-spacing: 0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 0.71rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap; }
     .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+      width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex-shrink: 0;
       animation: pulseDot 2.1s infinite;
     }
 
-    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .nav-link {
-      padding: 7px 12px; border-radius: 9px; font-size: 0.85rem; font-weight: 600;
-      color: var(--fg-muted); transition: background 150ms var(--ease-win), color 150ms var(--ease-win);
+    .nav-links {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: 12px; background: rgba(15, 23, 42, 0.045); border: 1px solid rgba(15, 23, 42, 0.06);
+      justify-self: center;
     }
-    .nav-link:hover { background: rgba(15, 23, 42, 0.055); color: var(--fg); text-decoration: none; }
+    .nav-link {
+      padding: 6px 14px; border-radius: 9px; font-size: 0.84rem; font-weight: 700;
+      color: var(--fg-muted); white-space: nowrap;
+      transition: background 150ms var(--ease-win), color 150ms var(--ease-win), box-shadow 150ms var(--ease-win);
+    }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.92); color: var(--accent); text-decoration: none; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
 
-    .nav-auth { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-auth { display: flex; align-items: center; gap: 7px; justify-self: end; flex-wrap: nowrap; }
     .bal-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 0 12px; min-height: 36px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 0 11px; min-height: 36px; border-radius: 999px;
       background: rgba(15, 123, 15, 0.10); border: 1px solid rgba(15, 123, 15, 0.24);
-      color: var(--noel-pine); font-weight: 800; font-size: 0.82rem; font-family: var(--font-mono);
-      cursor: pointer; transition: transform 140ms var(--ease-win), background 160ms var(--ease-win);
+      color: var(--noel-pine); font-weight: 800; font-size: 0.8rem; font-family: var(--font-mono);
+      cursor: pointer; white-space: nowrap;
+      transition: transform 140ms var(--ease-win), background 160ms var(--ease-win);
     }
     .bal-pill:hover { background: rgba(15, 123, 15, 0.16); transform: translateY(-1px); }
 
@@ -490,14 +497,99 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .pill-bad { background: var(--danger-bg); color: var(--danger); }
 
     #toast {
-      position: fixed; bottom: 22px; right: 22px; z-index: 98;
+      position: fixed; bottom: 82px; right: 22px; z-index: 98;
       padding: 12px 18px; border-radius: 12px;
       background: rgba(255,255,255,0.96); backdrop-filter: blur(20px);
       border: 1px solid rgba(15, 123, 15, 0.28); color: var(--success);
       font-size: 0.85rem; font-weight: 700;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      max-width: min(92vw, 380px);
     }
     #toast.err { border-color: rgba(196, 43, 28, 0.30); color: var(--danger); }
+
+    /* Floating Telegram Support Button */
+    @keyframes pulseTele {
+      0%, 100% { box-shadow: 0 6px 20px rgba(0, 136, 204, 0.36), 0 0 0 0 rgba(34, 158, 217, 0.45); }
+      50%      { box-shadow: 0 8px 24px rgba(0, 136, 204, 0.44), 0 0 0 9px rgba(34, 158, 217, 0); }
+    }
+    .tele-fab {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 46px; padding: 0 18px 0 14px; border-radius: 999px;
+      background: linear-gradient(135deg, #28a8e8 0%, #0088cc 100%);
+      color: #fff; font-weight: 800; font-size: 0.86rem; text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.35);
+      animation: pulseTele 2.6s ease-in-out infinite;
+      transition: transform 180ms var(--ease-win), filter 180ms var(--ease-win);
+    }
+    .tele-fab:hover { transform: translateY(-3px) scale(1.03); filter: brightness(1.05); text-decoration: none; color: #fff; }
+
+    /* Mobile Bottom Navigation Bar (hidden on desktop PC) */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+      background: rgba(250, 252, 255, 0.88);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06);
+    }
+    .mbn-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 48px; padding: 4px 2px; border-radius: 10px;
+      background: transparent; border: none; box-shadow: none;
+      color: var(--fg-muted); font-size: 0.7rem; font-weight: 700; text-decoration: none;
+    }
+    .mbn-item:hover, .mbn-item:active { background: var(--accent-soft); color: var(--accent); text-decoration: none; box-shadow: none; border: none; }
+
+    /* Responsive Mobile & Tablet Layout */
+    @media (max-width: 859px) {
+      .topbar-inner {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: nowrap; gap: 8px; padding: 9px 12px;
+      }
+      .nav-links { display: none; }
+      .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+      .santa-hat { width: 22px; height: 18px; top: -9px; left: -5px; }
+      .brand-name { font-size: 0.86rem; }
+      .nav-auth .btn-sm { min-height: 33px; padding: 0 10px; font-size: 0.78rem; border-radius: 8px; }
+      .bal-pill { min-height: 33px; padding: 0 9px; font-size: 0.74rem; }
+      #navUserName { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .mobile-bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+      .container { padding: 16px 12px 30px; }
+      .footer { padding: 16px 12px calc(92px + env(safe-area-inset-bottom)); }
+      .hero { padding: 18px 6px 14px; margin-bottom: 16px; }
+      .hero h1 { font-size: clamp(1.5rem, 6.5vw, 2.05rem); }
+      .hero p { font-size: 0.9rem; margin-bottom: 14px; }
+      .hero-cta-row { flex-direction: column; }
+      .hero-cta-row .btn { width: 100%; }
+      .card { padding: 17px 14px; border-radius: 15px; margin-bottom: 16px; }
+      .section-title { font-size: 1.12rem; }
+      .tele-fab {
+        width: 50px; height: 50px; padding: 0; justify-content: center;
+        bottom: calc(74px + env(safe-area-inset-bottom)); right: 14px;
+      }
+      .tele-fab .tele-label { display: none; }
+      #toast {
+        top: 68px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%);
+        text-align: center; padding: 10px 15px; font-size: 0.82rem;
+      }
+    }
+    @media (max-width: 560px) {
+      .packages-grid, .apps-grid { grid-template-columns: 1fr; }
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal {
+        border-radius: 20px 20px 0 0; max-width: 100%; max-height: 88vh;
+        padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+      }
+    }
+    @media (max-width: 480px) {
+      .brand-sub { display: none; }
+      #openAccountBtn { padding: 0 8px; }
+      #navUserName { display: none; }
+      .preset-grid { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -667,7 +759,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c42b1c" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             Mua Key VIP Tự Động (Không Cần Vượt Link)
           </h2>
-          <p class="section-sub">Đăng nhập bằng <strong>Gmail</strong>, nạp tiền qua <strong>SePay VietQR</strong> tự động và nhận Key ngay lập tức.</p>
+          <p class="section-sub">Đăng nhập tài khoản, nạp tiền qua <strong>SePay VietQR</strong> tự động và nhận Key ngay lập tức.</p>
         </div>
         <button type="button" class="btn btn-noel btn-sm" id="sectionTopupBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
@@ -763,15 +855,44 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     <div>© 2026 <strong><?= $e($siteName) ?></strong> · Chúc bạn mùa Giáng Sinh an lành!</div>
     <div class="footer-links">
       <button type="button" class="link-btn" id="openTermsFooterBtn">Điều khoản sử dụng hợp pháp</button>
-      <span>Hỗ trợ Gmail: <a href="mailto:<?= $e($supportGmail) ?>"><?= $e($supportGmail) ?></a></span>
+      <span>Telegram: <a href="<?= $e($supportTelegram) ?>" target="_blank" rel="noopener noreferrer">@tuandatz168</a></span>
+      <span>Hỗ trợ: <a href="mailto:<?= $e($supportGmail) ?>"><?= $e($supportGmail) ?></a></span>
     </div>
   </footer>
 
-  <!-- Auth Modal (Gmail Login / Register + Legal Terms) -->
+  <!-- Floating Telegram Support Button -->
+  <a id="telegramSupportFab" class="tele-fab" href="<?= $e($supportTelegram) ?>" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Telegram">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M21.94 4.32c.24-.95-.36-1.32-1.08-1.05L2.76 10.2c-.94.37-.92.9-.16 1.14l4.63 1.44 10.75-6.77c.51-.31.97-.14.59.2L9.86 14.08l-.33 4.86c.48 0 .7-.22.97-.48l2.33-2.26 4.84 3.57c.89.49 1.53.24 1.75-.82l3.18-14.63z"/>
+    </svg>
+    <span class="tele-label">Hỗ trợ Telegram</span>
+  </a>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+    <a class="mbn-item" href="#getkey">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3"/></svg>
+      <span>Key Free</span>
+    </a>
+    <a class="mbn-item" href="#buy-key">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Mua VIP</span>
+    </a>
+    <a class="mbn-item" href="#appsShowcaseSection">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Ứng Dụng</span>
+    </a>
+    <button type="button" class="mbn-item" id="mobileTopupNavBtn">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Nạp tiền</span>
+    </button>
+  </nav>
+
+  <!-- Auth Modal (Login / Register + Legal Terms) -->
   <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal">
       <div class="modal-head">
-        <h3 class="modal-title" id="authModalTitle">Tài khoản thành viên (Gmail)</h3>
+        <h3 class="modal-title" id="authModalTitle">Tài khoản thành viên</h3>
         <button type="button" class="modal-close" data-close-modal="authModal" aria-label="Đóng">✕</button>
       </div>
       <div class="seg-tabs">
@@ -783,7 +904,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       <form id="loginForm">
         <div class="field">
-          <label for="loginEmail">Địa chỉ Gmail (@gmail.com)</label>
+          <label for="loginEmail">Email (Gmail)</label>
           <input id="loginEmail" type="email" required placeholder="ban@gmail.com" autocomplete="email">
         </div>
         <div class="field">
@@ -799,7 +920,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <input id="regName" type="text" placeholder="Ví dụ: Minh Tuấn" maxlength="60">
         </div>
         <div class="field">
-          <label for="regEmail">Địa chỉ Gmail (@gmail.com) *</label>
+          <label for="regEmail">Email (Gmail) *</label>
           <input id="regEmail" type="email" required placeholder="tenban@gmail.com" autocomplete="email">
         </div>
         <div class="field">
@@ -810,7 +931,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <input id="regAcceptTerms" type="checkbox" required>
           <span>Tôi đã đọc và đồng ý với <button type="button" class="link-btn" id="openTermsBtn">Điều khoản sử dụng hợp pháp</button> của hệ thống.</span>
         </label>
-        <button type="submit" class="btn btn-noel" style="width:100%;">Tạo tài khoản Gmail</button>
+        <button type="submit" class="btn btn-noel" style="width:100%;">Tạo tài khoản</button>
       </form>
     </div>
   </div>
@@ -1176,7 +1297,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         renderNavUser();
         closeModal('authModal');
         fireConfetti();
-        toast('Tạo tài khoản Gmail thành công!');
+        toast('Tạo tài khoản thành công!');
       });
 
       $('navLogoutBtn').addEventListener('click', async () => {
@@ -1246,7 +1367,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       }
       function openTopupModal(prefillAmount = 50000) {
         if (!CURRENT_USER) {
-          toast('Vui lòng đăng nhập Gmail trước khi nạp tiền!', true);
+          toast('Vui lòng đăng nhập tài khoản trước khi nạp tiền!', true);
           switchAuthTab('login'); openModal('authModal'); return;
         }
         stopTopupPolling();
@@ -1259,6 +1380,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       $('openTopupTopBtn').addEventListener('click', () => openTopupModal());
       $('heroTopupBtn').addEventListener('click', () => openTopupModal());
       $('sectionTopupBtn').addEventListener('click', () => openTopupModal());
+      $('mobileTopupNavBtn')?.addEventListener('click', () => openTopupModal());
       $('accOpenTopupBtn').addEventListener('click', () => { closeModal('accountModal'); openTopupModal(); });
 
       document.querySelectorAll('.preset-btn').forEach((b) => {
@@ -1329,7 +1451,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           const pkgName = btn.getAttribute('data-pkg-name');
           const pkgPrice = parseInt(btn.getAttribute('data-pkg-price'), 10);
           if (!CURRENT_USER) {
-            toast('Vui lòng đăng nhập Gmail để mua Key VIP!', true);
+            toast('Vui lòng đăng nhập tài khoản để mua Key VIP!', true);
             switchAuthTab('login'); openModal('authModal'); return;
           }
           if (!confirm(`Xác nhận mua "${pkgName}" với giá ${formatVnd(pkgPrice)}?`)) return;

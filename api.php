@@ -92,6 +92,7 @@ switch ($action) {
             'sepay_bank_set'   => ($bankCode !== '' && $accNo !== ''),
             'sepay_min_amount' => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
             'support_gmail'    => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
+            'support_telegram' => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
         ]);
 
     // =========================================================================
@@ -507,6 +508,7 @@ switch ($action) {
                 'sepay_memo_prefix'     => ks_get_setting($ksPdo, 'sepay_memo_prefix', 'NEXUS'),
                 'sepay_min_amount'      => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
                 'support_gmail'         => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
+                'support_telegram'      => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
                 'sepay_webhook_url'     => ks_base_url() . '/sepay_webhook.php',
                 'base_url'              => ks_base_url(),
             ],
@@ -693,6 +695,16 @@ switch ($action) {
         }
         if (isset($in['support_gmail'])) {
             ks_set_setting($ksPdo, 'support_gmail', mb_substr(trim((string)$in['support_gmail']), 0, 120));
+        }
+        if (isset($in['support_telegram'])) {
+            $tg = trim((string)$in['support_telegram']);
+            if ($tg !== '' && preg_match('#^t\.me/#i', $tg)) {
+                $tg = 'https://' . $tg;
+            }
+            $safeTg = ks_validate_safe_url($tg);
+            if ($safeTg !== '') {
+                ks_set_setting($ksPdo, 'support_telegram', $safeTg);
+            }
         }
         if (!empty($in['new_admin_password'])) {
             $npw = (string)$in['new_admin_password'];
@@ -995,6 +1007,73 @@ switch ($action) {
         $row = $st->fetch();
         if ($row === false) ks_json_out(['ok' => false, 'error' => 'Không tìm thấy thành viên.'], 404);
         ks_json_out(['ok' => true, 'user' => ks_format_user_public($row)]);
+
+    case 'admin_bulk_extend_keys':
+        ks_require_admin($ksPdo);
+        $scope = (string)($in['scope'] ?? 'vip_only');
+        if (!in_array($scope, ['vip_only', 'all_active'], true)) {
+            ks_json_out(['ok' => false, 'error' => 'Phạm vi cộng ngày không hợp lệ (chỉ nhận vip_only hoặc all_active).'], 400);
+        }
+        $addDays = (float)($in['add_days'] ?? 0);
+        $addHours = (int)($in['add_hours'] ?? 0);
+        $addSec = $addDays > 0 ? (int)round($addDays * 86400) : ($addHours * 3600);
+        if ($addSec < 3600 || $addSec > 3650 * 86400) {
+            ks_json_out(['ok' => false, 'error' => 'Thời gian cộng thêm phải từ 1 giờ đến 3650 ngày.'], 400);
+        }
+
+        $now = time();
+        $updatedVip = 0;
+        $updatedFree = 0;
+        $ksPdo->exec('BEGIN IMMEDIATE');
+        try {
+            // 1. Active VIP keys (not locked, not expired, not lifetime)
+            $stVipActive = $ksPdo->prepare(
+                "UPDATE license_keys
+                 SET expires_at = expires_at + :add,
+                     duration_seconds = CASE WHEN duration_seconds > 0 THEN duration_seconds + :add ELSE :add END
+                 WHERE key_type = 'vip' AND is_locked = 0 AND expires_at > :now"
+            );
+            $stVipActive->execute([':add' => $addSec, ':now' => $now]);
+            $vipActive = $stVipActive->rowCount();
+
+            // 2. Pending first-use VIP keys (not locked, not lifetime)
+            $stVipPending = $ksPdo->prepare(
+                "UPDATE license_keys
+                 SET duration_seconds = duration_seconds + :add
+                 WHERE key_type = 'vip' AND is_locked = 0 AND activate_on_first_use = 1 AND expires_at = 0 AND duration_seconds > 0"
+            );
+            $stVipPending->execute([':add' => $addSec]);
+            $vipPending = $stVipPending->rowCount();
+
+            $updatedVip = $vipActive + $vipPending;
+
+            // 3. If scope == all_active, also extend ONLY active (non-expired, non-locked) Free keys
+            if ($scope === 'all_active') {
+                $stFreeActive = $ksPdo->prepare(
+                    "UPDATE license_keys
+                     SET expires_at = expires_at + :add,
+                         duration_seconds = duration_seconds + :add
+                     WHERE key_type = 'free' AND is_locked = 0 AND expires_at > :now"
+                );
+                $stFreeActive->execute([':add' => $addSec, ':now' => $now]);
+                $updatedFree = $stFreeActive->rowCount();
+            }
+
+            $ksPdo->exec('COMMIT');
+        } catch (Throwable $e) {
+            if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
+            ks_json_out(['ok' => false, 'error' => 'Lỗi cộng ngày hàng loạt: ' . $e->getMessage()], 500);
+        }
+
+        ks_json_out([
+            'ok'            => true,
+            'scope'         => $scope,
+            'add_days'      => round($addSec / 86400, 2),
+            'add_seconds'   => $addSec,
+            'updated_vip'   => $updatedVip,
+            'updated_free'  => $updatedFree,
+            'updated_total' => $updatedVip + $updatedFree,
+        ]);
 
     default:
         ks_json_out(['ok' => false, 'error' => 'Unknown API action'], 404);

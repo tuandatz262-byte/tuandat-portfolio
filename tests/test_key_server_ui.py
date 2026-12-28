@@ -87,6 +87,7 @@ for forbidden in (
     "download.php?file=dylib",
     "#download-dylib",
     "downloadDylibBtn",
+    "Tạo tài khoản Gmail",
 ):
     if forbidden in idx:
         fail(f"index.php must NOT contain {forbidden}")
@@ -106,10 +107,13 @@ for marker in (
     'id="appDetailModal"',
     'id="snowCanvas"',
     'id="confettiCanvas"',
+    'id="telegramSupportFab"',
+    "t.me/tuandatz168",
+    "mobile-bottom-nav",
+    "Tạo tài khoản",
     "noel-garland",
     "Link4m",
     "SePay",
-    "@gmail.com",
     "Điều khoản sử dụng hợp pháp",
 ):
     if marker not in idx:
@@ -129,6 +133,12 @@ for forbidden in (
 for marker in (
     'id="loginPanel"',
     'id="adminApp"',
+    'id="adminMenuToggle"',
+    'id="bulkExtendCard"',
+    'id="bulkExtendVipBtn"',
+    'id="bulkExtendAllBtn"',
+    "admin_bulk_extend_keys",
+    'id="supportTelegramInput"',
     'id="createKeyForm"',
     'id="keysTableBody"',
     'id="link4mTokenInput"',

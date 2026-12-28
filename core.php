@@ -220,6 +220,7 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'sepay_memo_prefix'    => 'NEXUS',
         'sepay_min_amount'     => '10000',
         'support_gmail'        => 'support@nexusaivn.site',
+        'support_telegram'     => 'https://t.me/tuandatz168',
     ];
 
     $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
