@@ -16,11 +16,11 @@
 #import <UIKit/UIKit.h>
 #import <Security/Security.h>
 #import <QuartzCore/QuartzCore.h>
+#include <math.h>
 
 // =============================================================================
 // Configuration — edit only if your domain changes
 // =============================================================================
-static NSString * const kNXServerBaseURL    = @"https://nexusaivn.site";
 static NSString * const kNXVerifyEndpoint   = @"https://nexusaivn.site/verify.php";
 static NSString * const kNXGetKeyURL        = @"https://nexusaivn.site/";
 static NSString * const kNXKeychainService  = @"site.nexusaivn.keyauth";
@@ -734,7 +734,7 @@ static UIColor *NXDangerRed(void) {
 }
 
 - (void)refreshInfoLabels {
-    CFTimeInterval elapsed = MAX(0, CACurrentMediaTime() - self.anchorMonotonicTime);
+    CFTimeInterval elapsed = MAX(0.0, CACurrentMediaTime() - self.anchorMonotonicTime);
     if (self.baseServerUnix > 0) {
         self.infoServerTimeValue.text = NXFormatVNDateTime(self.baseServerUnix + elapsed);
     } else if (self.fallbackServerTimeVN.length > 0) {
@@ -747,7 +747,7 @@ static UIColor *NXDangerRed(void) {
         self.infoRemainingValue.text = @"Vĩnh viễn";
         self.pillLabel.text = @"Vĩnh viễn";
     } else {
-        NSInteger left = MAX(0, (NSInteger)llround(self.baseRemainingSeconds - elapsed));
+        NSInteger left = MAX((NSInteger)0, (NSInteger)llround(self.baseRemainingSeconds - elapsed));
         self.infoRemainingValue.text = NXFormatLongRemaining(left, NO);
         self.pillLabel.text = NXFormatCompactRemaining(left, NO);
 
@@ -836,7 +836,7 @@ static UIColor *NXDangerRed(void) {
                 strongSelf.activeKeyCode = canonKey;
                 strongSelf.activeKeyType = kType;
                 strongSelf.isLifetime = isLife;
-                strongSelf.baseRemainingSeconds = MAX(0, remSec);
+                strongSelf.baseRemainingSeconds = MAX(0.0, remSec);
                 strongSelf.baseServerUnix = srvUnix;
                 strongSelf.fallbackServerTimeVN = srvVN;
                 strongSelf.activeExpiresVN = expVN;
