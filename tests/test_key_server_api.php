@@ -281,7 +281,8 @@ assert_true(
     $batchVip['code'] === 200
     && count($batchVip['json']['keys'] ?? []) === 3
     && (int)($batchVip['json']['keys'][0]['max_devices'] ?? 0) === 1
-    && ($batchVip['json']['keys'][0]['device_bound'] ?? true) === false,
+    && ($batchVip['json']['keys'][0]['device_bound'] ?? true) === false
+    && ($batchVip['json']['keys_text'] ?? '') === implode("\n", array_column($batchVip['json']['keys'] ?? [], 'key_code')),
     'Suite 4a: admin_create_keys creates 3 VIP keys strictly locked to max_devices=1 and unbound (' . $batchVip['raw'] . ')'
 );
 $vipKey1 = (string)$batchVip['json']['keys'][0]['key_code'];
@@ -1015,6 +1016,23 @@ assert_true(
     (int)($dash10['json']['settings']['auto_purge_expired_days'] ?? -1) === 1
     && (int)($dash10['json']['settings']['auto_purge_total_deleted'] ?? 0) >= 2,
     'Suite 10e: admin_dashboard reports auto_purge_expired_days=1 and deleted count >= 2'
+);
+
+$bulk120 = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'       => 'vip',
+    'prefix'         => 'BULK',
+    'quantity'       => 120,
+    'duration_hours' => 24,
+    'note'           => 'Test SLL 120',
+], $authHdr);
+$bulkLines = array_values(array_filter(explode("\n", (string)($bulk120['json']['keys_text'] ?? '')), fn($l) => $l !== ''));
+assert_true(
+    $bulk120['code'] === 200
+    && (int)($bulk120['json']['created'] ?? 0) === 120
+    && count($bulk120['json']['keys'] ?? []) === 120
+    && count($bulkLines) === 120
+    && count(array_unique($bulkLines)) === 120,
+    'Suite 10f: bulk creation of 120 keys returns 120 unique lines in keys_text'
 );
 
 echo "ALL 10 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

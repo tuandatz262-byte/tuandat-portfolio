@@ -553,7 +553,7 @@ switch ($action) {
             : ks_get_setting($ksPdo, 'vip_key_prefix', 'VIP');
         $prefix = ks_clean_prefix((string)($in['prefix'] ?? $defaultPrefix), $defaultPrefix);
         $customKey = trim((string)($in['custom_key'] ?? ''));
-        $quantity = $customKey !== '' ? 1 : max(1, min(100, (int)($in['quantity'] ?? 1)));
+        $quantity = $customKey !== '' ? 1 : max(1, min(500, (int)($in['quantity'] ?? 1)));
         $durationHours = max(0, (int)($in['duration_hours'] ?? 24));
         $durationSec = $durationHours * 3600;
         // Strictly enforce 1 Key = 1 Device (auto-bound on first activation)
@@ -597,7 +597,12 @@ switch ($action) {
             ks_json_out(['ok' => false, 'error' => $errMsg], 400);
         }
 
-        ks_json_out(['ok' => true, 'created' => count($created), 'keys' => $created]);
+        ks_json_out([
+            'ok'        => true,
+            'created'   => count($created),
+            'keys'      => $created,
+            'keys_text' => implode("\n", array_column($created, 'key_code')),
+        ]);
 
     case 'admin_lock_key':
         ks_require_admin($ksPdo);

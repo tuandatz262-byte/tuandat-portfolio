@@ -229,6 +229,29 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       border: 1px solid rgba(0,103,192,0.22); margin-bottom: 14px;
     }
 
+    .created-keys-box {
+      margin-top: 14px; padding: 14px; border-radius: 12px;
+      background: #f0f7ff; border: 1px solid rgba(0, 103, 192, 0.28);
+      animation: fadeSlide 240ms var(--ease-win) both;
+    }
+    .created-keys-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+      font-size: 0.85rem; color: var(--fg);
+    }
+    .created-keys-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .created-keys-textarea {
+      width: 100%; min-height: 130px; max-height: 360px;
+      padding: 10px 12px; border-radius: 9px;
+      border: 1px solid rgba(0, 103, 192, 0.25);
+      background: rgba(255, 255, 255, 0.96);
+      font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55;
+      color: var(--fg); resize: vertical; white-space: pre; overflow: auto;
+    }
+    .created-keys-textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.14); outline: none;
+    }
+
     #toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 95;
       padding: 11px 16px; border-radius: 11px; max-width: min(92vw, 380px);
@@ -270,11 +293,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       .card { padding: 15px 13px; border-radius: 14px; margin-bottom: 13px; }
       .card-title { font-size: 0.96rem; }
       .field input, .field select, .field textarea, #searchKeyInput { font-size: 16px; min-height: 42px; }
+      .created-keys-textarea { font-size: 15px; }
       #searchKeyInput { width: 100% !important; min-width: 0 !important; }
       #toast { top: 62px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); text-align: center; }
     }
     @media (max-width: 680px) {
       .bulk-grid, .form-grid, .apps-admin-grid { grid-template-columns: 1fr; }
+      .created-keys-actions { width: 100%; }
+      .created-keys-actions .btn { flex: 1; }
       .webhook-box { flex-direction: column; align-items: flex-start; }
       .webhook-box .mono { word-break: break-all; }
       /* Stacked Native Mobile Cards for Admin Tables */
@@ -474,8 +500,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
                 <input id="newKeyHours" type="number" min="0" value="24">
               </div>
               <div class="field">
-                <label for="newKeyQty">Số lượng tạo</label>
-                <input id="newKeyQty" type="number" min="1" max="100" value="1">
+                <label for="newKeyQty">Số lượng tạo (tối đa 500)</label>
+                <input id="newKeyQty" type="number" min="1" max="500" value="1">
               </div>
               <div class="field">
                 <label for="newKeyCustom">Mã tuỳ chỉnh (tuỳ chọn)</label>
@@ -490,15 +516,29 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <label style="display:flex;align-items:center;gap:7px;font-size:0.82rem;cursor:pointer;">
                 <input id="newKeyFirstUse" type="checkbox"> Bắt đầu đếm giờ khi kích hoạt lần đầu
               </label>
-              <button type="submit" class="btn btn-primary">+ Tạo License Key</button>
+              <button type="submit" id="createKeySubmitBtn" class="btn btn-primary">+ Tạo License Key</button>
             </div>
           </form>
+          <div id="createdKeysBox" class="created-keys-box hidden">
+            <div class="created-keys-head">
+              <span>Đã tạo <strong id="createdKeysCount">0</strong> Key (mỗi dòng 1 Key)</span>
+              <div class="created-keys-actions">
+                <button type="button" id="copyAllCreatedKeysBtn" class="btn btn-primary btn-xs">Copy tất cả</button>
+                <button type="button" id="downloadCreatedKeysBtn" class="btn btn-subtle btn-xs">Tải .txt</button>
+                <button type="button" id="closeCreatedKeysBtn" class="btn btn-xs">Ẩn</button>
+              </div>
+            </div>
+            <textarea id="createdKeysOutput" class="created-keys-textarea" readonly spellcheck="false" rows="6" aria-label="Danh sách Key vừa tạo, mỗi dòng 1 Key"></textarea>
+          </div>
         </div>
 
         <div class="card">
           <div class="card-title">
             <span>Danh sách Key</span>
-            <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:220px;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;">
+              <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:220px;">
+              <button type="button" id="copyFilteredKeysBtn" class="btn btn-subtle btn-xs">Copy DS đang lọc</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="mobile-cards">
@@ -764,9 +804,40 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
       }
       function fmtVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+      let lastCreatedBatch = { type: 'vip', count: 0 };
+
       function fmtTime(ts) {
         if (!ts) return '—';
         return new Date(ts * 1000).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+      }
+      async function copyText(text, successMsg, sourceEl = null) {
+        if (!text) { toast('Không có dữ liệu để copy.', true); return false; }
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+        }
+        if (!ok) {
+          try {
+            let ta = sourceEl;
+            let temp = false;
+            if (!ta) {
+              ta = document.createElement('textarea');
+              ta.value = text;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.top = '-9999px';
+              document.body.appendChild(ta);
+              temp = true;
+            }
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            ok = document.execCommand('copy');
+            if (temp) ta.remove();
+          } catch (_) {}
+        }
+        toast(ok ? successMsg : 'Trình duyệt chặn tự copy — hãy bôi đen và copy thủ công.', !ok);
+        return ok;
       }
 
       async function api(action, opts = {}) {
@@ -944,7 +1015,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           b.addEventListener('click', async () => {
             const act = b.getAttribute('data-kact');
             const id = Number(b.getAttribute('data-id'));
-            if (act === 'copy') { navigator.clipboard.writeText(b.getAttribute('data-code')); toast('Đã copy Key!'); return; }
+            if (act === 'copy') { await copyText(b.getAttribute('data-code'), 'Đã copy Key!'); return; }
             if (act === 'reset') { await api('admin_reset_device', { method: 'POST', body: { id } }); toast('Đã gỡ thiết bị!'); loadDashboard(); }
             if (act === 'ext') { await api('admin_extend_key', { method: 'POST', body: { id, add_hours: 24 } }); toast('Đã cộng +24h!'); loadDashboard(); }
             if (act === 'lock') {
@@ -960,25 +1031,81 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         });
       }
       $('searchKeyInput').addEventListener('input', renderKeys);
+      $('copyFilteredKeysBtn')?.addEventListener('click', async () => {
+        const q = ($('searchKeyInput').value || '').trim().toLowerCase();
+        const rows = (state.keys || []).filter((k) => !q || k.key_code.toLowerCase().includes(q) || (k.note || '').toLowerCase().includes(q));
+        if (!rows.length) { toast('Không có Key nào trong danh sách đang lọc.', true); return; }
+        const text = rows.map((k) => k.key_code).join('\n');
+        await copyText(text, `Đã copy ${rows.length} Key đang lọc (mỗi dòng 1 Key)!`);
+      });
 
       $('createKeyForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const { data } = await api('admin_create_keys', {
-          method: 'POST',
-          body: {
-            key_type: $('newKeyType').value,
-            prefix: $('newKeyPrefix').value.trim(),
-            duration_hours: Number($('newKeyHours').value || 0),
-            quantity: Number($('newKeyQty').value || 1),
-            custom_key: $('newKeyCustom').value.trim(),
-            note: $('newKeyNote').value.trim(),
-            activate_on_first_use: $('newKeyFirstUse').checked,
-          },
-        });
-        if (!data.ok) { toast(data.error || 'Lỗi tạo Key.', true); return; }
-        toast(`Đã tạo ${data.created} Key!`);
-        $('newKeyCustom').value = ''; $('newKeyNote').value = '';
-        loadDashboard();
+        const btn = $('createKeySubmitBtn');
+        const keyType = $('newKeyType').value;
+        btn.disabled = true;
+        try {
+          const { data } = await api('admin_create_keys', {
+            method: 'POST',
+            body: {
+              key_type: keyType,
+              prefix: $('newKeyPrefix').value.trim(),
+              duration_hours: Number($('newKeyHours').value || 0),
+              quantity: Number($('newKeyQty').value || 1),
+              custom_key: $('newKeyCustom').value.trim(),
+              note: $('newKeyNote').value.trim(),
+              activate_on_first_use: $('newKeyFirstUse').checked,
+            },
+          });
+          if (!data.ok) { toast(data.error || 'Lỗi tạo Key.', true); return; }
+          const list = Array.isArray(data.keys) ? data.keys : [];
+          const count = Number(data.created || list.length);
+          const lines = typeof data.keys_text === 'string' && data.keys_text
+            ? data.keys_text
+            : list.map((k) => k.key_code).join('\n');
+          if (lines) {
+            const out = $('createdKeysOutput');
+            out.value = lines;
+            out.rows = Math.min(14, Math.max(4, count));
+            $('createdKeysCount').textContent = String(count);
+            lastCreatedBatch = { type: keyType, count };
+            const box = $('createdKeysBox');
+            box.classList.remove('hidden');
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          toast(`Đã tạo ${count} Key!`);
+          $('newKeyCustom').value = ''; $('newKeyNote').value = '';
+          loadDashboard();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('copyAllCreatedKeysBtn')?.addEventListener('click', async () => {
+        const out = $('createdKeysOutput');
+        const count = lastCreatedBatch.count || (out.value ? out.value.split('\n').filter(Boolean).length : 0);
+        await copyText(out.value, `Đã copy toàn bộ ${count} Key (mỗi dòng 1 Key)!`, out);
+        out.focus();
+        out.select();
+      });
+      $('downloadCreatedKeysBtn')?.addEventListener('click', () => {
+        const text = $('createdKeysOutput').value;
+        if (!text) { toast('Không có Key để tải.', true); return; }
+        const type = lastCreatedBatch.type || 'vip';
+        const count = lastCreatedBatch.count || text.split('\n').filter(Boolean).length;
+        const blob = new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nexus_keys_${type}_${count}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast(`Đã tải file nexus_keys_${type}_${count}.txt`);
+      });
+      $('closeCreatedKeysBtn')?.addEventListener('click', () => {
+        $('createdKeysBox').classList.add('hidden');
       });
 
       $('purgeExpiredBtn').addEventListener('click', async () => {
