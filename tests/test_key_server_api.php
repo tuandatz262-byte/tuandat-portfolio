@@ -972,4 +972,49 @@ assert_true(
     'Suite 9j: check_topup auto-syncs pending order and credits +25000 (' . $chkAuto['raw'] . ')'
 );
 
-echo "ALL 9 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+echo "ALL 9 OK — running Suite 10 (Auto-Purge Expired Keys > 1 Day)...\n";
+
+// =========================================================================
+// SUITE 10: Auto-Purge Free & VIP Keys Expired > 1 Day
+// =========================================================================
+$tNow10 = time();
+$ins10 = $pdoTest->prepare("INSERT INTO license_keys(key_code, key_type, max_devices, bound_hwids, is_locked, duration_seconds, activate_on_first_use, expires_at, created_at) VALUES(:kc, :kt, 1, '[]', 0, :dur, :fu, :exp, :crt)");
+$ins10->execute([':kc' => 'AUTO-FREE-2D',  ':kt' => 'free', ':dur' => 86400, ':fu' => 0, ':exp' => $tNow10 - 90000,  ':crt' => $tNow10 - 200000]);
+$ins10->execute([':kc' => 'AUTO-VIP-2D',   ':kt' => 'vip',  ':dur' => 86400, ':fu' => 0, ':exp' => $tNow10 - 172800, ':crt' => $tNow10 - 300000]);
+$ins10->execute([':kc' => 'AUTO-FREE-12H', ':kt' => 'free', ':dur' => 86400, ':fu' => 0, ':exp' => $tNow10 - 43200,  ':crt' => $tNow10 - 130000]);
+$ins10->execute([':kc' => 'AUTO-VIP-LIFE', ':kt' => 'vip',  ':dur' => 0,     ':fu' => 0, ':exp' => 0,                ':crt' => $tNow10 - 300000]);
+$ins10->execute([':kc' => 'AUTO-VIP-PEND', ':kt' => 'vip',  ':dur' => 86400, ':fu' => 1, ':exp' => 0,                ':crt' => $tNow10 - 300000]);
+
+// Any normal request triggers automatic purge via core.php
+req("$api?action=health");
+
+$vFree2d = req("$api?action=verify", 'POST', ['key' => 'AUTO-FREE-2D', 'device_id' => 'DEV_A1']);
+$vVip2d  = req("$api?action=verify", 'POST', ['key' => 'AUTO-VIP-2D',  'device_id' => 'DEV_A2']);
+$vFree12 = req("$api?action=verify", 'POST', ['key' => 'AUTO-FREE-12H','device_id' => 'DEV_A3']);
+$cLife10 = req("$api?action=check&key=AUTO-VIP-LIFE");
+$cPend10 = req("$api?action=check&key=AUTO-VIP-PEND");
+
+assert_true(
+    ($vFree2d['json']['status'] ?? '') === 'invalid' && ($vVip2d['json']['status'] ?? '') === 'invalid',
+    'Suite 10a: Free & VIP keys expired > 1 day are automatically deleted from server'
+);
+assert_true(
+    ($vFree12['json']['status'] ?? '') === 'expired',
+    'Suite 10b: Free key expired < 1 day (12h) is kept as expired'
+);
+assert_true(
+    ($cLife10['json']['status'] ?? '') === 'valid' && ($cLife10['json']['is_lifetime'] ?? false) === true,
+    'Suite 10c: Lifetime VIP key is never auto-purged'
+);
+assert_true(
+    ($cPend10['json']['status'] ?? '') === 'valid' && ($cPend10['json']['state'] ?? '') === 'pending',
+    'Suite 10d: Pending first-use VIP key is never auto-purged'
+);
+$dash10 = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+assert_true(
+    (int)($dash10['json']['settings']['auto_purge_expired_days'] ?? -1) === 1
+    && (int)($dash10['json']['settings']['auto_purge_total_deleted'] ?? 0) >= 2,
+    'Suite 10e: admin_dashboard reports auto_purge_expired_days=1 and deleted count >= 2'
+);
+
+echo "ALL 10 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

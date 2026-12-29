@@ -151,6 +151,7 @@ for marker in (
     'id="runSepayCronBtn"',
     'id="sepayApiToken"',
     'id="sepayCronInterval"',
+    'id="autoPurgeDaysInput"',
     "admin_run_sepay_cron",
     'id="createKeyForm"',
     'id="keysTableBody"',
@@ -244,5 +245,8 @@ for page in ("index.php", "admin.php", "api-server.php"):
 
 if total_svgs < 20:
     fail(f"Expected >= 20 crisp inline SVG icons across pages, found {total_svgs}")
+
+if "ks_auto_purge_expired_keys" not in contents["core.php"]:
+    fail("core.php missing ks_auto_purge_expired_keys")
 
 print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

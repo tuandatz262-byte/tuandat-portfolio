@@ -26,4 +26,5 @@ $force = $isAdmin && !empty($_GET['force']);
 $res = ks_sync_sepay_transactions($ksPdo, $force);
 $http = (int)($res['http'] ?? 200);
 unset($res['http']);
+$res['auto_purged_keys'] = (int)($ksAutoPurgedKeys ?? 0);
 ks_json_out($res, $http);

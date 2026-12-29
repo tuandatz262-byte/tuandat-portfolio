@@ -411,7 +411,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <div class="ws-head">
         <div>
           <h1 class="ws-title" id="wsTitle">Tổng quan &amp; Quản lý License Key</h1>
-          <p class="ws-sub">Chính sách toàn hệ thống: <strong>1 Key = 1 Thiết bị</strong> tự động gắn khi kích hoạt lần đầu.</p>
+          <p class="ws-sub">Chính sách: <strong>1 Key = 1 Thiết bị</strong> · Tự động xoá Key Free &amp; VIP hết hạn quá <strong id="autoPurgeBadge">1</strong> ngày.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="refreshBtn" class="btn">Làm mới dữ liệu</button>
@@ -705,6 +705,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="freePrefixInput">Prefix Key Free</label><input id="freePrefixInput" type="text" value="FREE"></div>
               <div class="field"><label for="vipPrefixInput">Prefix Key VIP</label><input id="vipPrefixInput" type="text" value="VIP"></div>
               <div class="field"><label for="minWaitInput">Chống bypass tối thiểu (giây)</label><input id="minWaitInput" type="number" min="0" value="15"></div>
+              <div class="field"><label for="autoPurgeDaysInput">Tự xoá Key Free &amp; VIP hết hạn quá (ngày, 0 = tắt)</label><input id="autoPurgeDaysInput" type="number" min="0" max="365" value="1"></div>
               <div class="field"><label for="decryptKeyInput">Decrypt Key (nội bộ)</label><input id="decryptKeyInput" type="text" class="mono"></div>
               <div class="field"><label for="newAdminPw">Đổi mật khẩu Admin mới (để trống nếu giữ nguyên)</label><input id="newAdminPw" type="password" placeholder="Tối thiểu 6 ký tự"></div>
             </div>
@@ -890,6 +891,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('freePrefixInput').value = cfg.free_key_prefix || 'FREE';
         $('vipPrefixInput').value = cfg.vip_key_prefix || 'VIP';
         $('minWaitInput').value = cfg.min_bypass_seconds ?? 15;
+        const apDays = cfg.auto_purge_expired_days ?? 1;
+        $('autoPurgeDaysInput').value = apDays;
+        $('autoPurgeBadge').textContent = apDays;
         $('decryptKeyInput').value = cfg.decrypt_key || '';
         $('sepayBankCode').value = cfg.sepay_bank_code || 'MBBank';
         $('sepayAccNo').value = cfg.sepay_account_number || '';
@@ -1248,6 +1252,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             free_key_prefix: $('freePrefixInput').value.trim(),
             vip_key_prefix: $('vipPrefixInput').value.trim(),
             min_bypass_seconds: Number($('minWaitInput').value || 15),
+            auto_purge_expired_days: Number($('autoPurgeDaysInput').value ?? 1),
             decrypt_key: $('decryptKeyInput').value.trim(),
             new_admin_password: $('newAdminPw').value,
             sepay_bank_code: $('sepayBankCode').value.trim(),

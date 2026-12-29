@@ -79,6 +79,7 @@ function ks_open_db(string $dataDir, array $env): PDO {
         CREATE INDEX IF NOT EXISTS idx_keys_code ON license_keys(key_code);
         CREATE INDEX IF NOT EXISTS idx_keys_hwid ON license_keys(hwid);
         CREATE INDEX IF NOT EXISTS idx_keys_fp ON license_keys(owner_fingerprint);
+        CREATE INDEX IF NOT EXISTS idx_keys_expires ON license_keys(expires_at);
 
         CREATE TABLE IF NOT EXISTS getkey_challenges (
             token TEXT PRIMARY KEY,
@@ -227,8 +228,10 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'sepay_cron_run_count' => '0',
         'sepay_memo_prefix'    => 'NEXUS',
         'sepay_min_amount'     => '10000',
-        'support_gmail'        => 'support@nexusaivn.site',
-        'support_telegram'     => 'https://t.me/tuandatz168',
+        'support_gmail'            => 'support@nexusaivn.site',
+        'support_telegram'         => 'https://t.me/tuandatz168',
+        'auto_purge_expired_days'  => '1',
+        'auto_purge_total_deleted' => '0',
     ];
 
     $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
@@ -1517,4 +1520,25 @@ function ks_sync_sepay_transactions(PDO $pdo, bool $force = false): array {
     }
 }
 
+function ks_auto_purge_expired_keys(PDO $pdo): int {
+    $days = (int)ks_get_setting($pdo, 'auto_purge_expired_days', '1');
+    if ($days <= 0) return 0;
+    $cutoff = time() - ($days * 86400);
+    // Fast indexed read-only check so normal requests never take a SQLite write lock
+    $chk = $pdo->prepare('SELECT 1 FROM license_keys WHERE expires_at > 0 AND expires_at <= :cutoff LIMIT 1');
+    $chk->execute([':cutoff' => $cutoff]);
+    if ($chk->fetchColumn() === false) {
+        return 0;
+    }
+    $del = $pdo->prepare('DELETE FROM license_keys WHERE expires_at > 0 AND expires_at <= :cutoff');
+    $del->execute([':cutoff' => $cutoff]);
+    $count = $del->rowCount();
+    if ($count > 0) {
+        $prev = (int)ks_get_setting($pdo, 'auto_purge_total_deleted', '0');
+        ks_set_setting($pdo, 'auto_purge_total_deleted', (string)($prev + $count));
+    }
+    return $count;
+}
+
 $ksPdo = ks_open_db($ksDataDir, $ksEnv);
+$ksAutoPurgedKeys = ks_auto_purge_expired_keys($ksPdo);

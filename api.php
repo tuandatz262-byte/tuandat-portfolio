@@ -190,7 +190,7 @@ switch ($action) {
         }
         $uid = (int)$u['id'];
         $pSt = $ksPdo->prepare(
-            'SELECT p.*, k.expires_at, k.is_locked, k.hwid, k.bound_hwids, k.duration_seconds, k.activate_on_first_use, k.key_type, k.verify_count
+            'SELECT p.*, k.id AS live_key_id, k.expires_at, k.is_locked, k.hwid, k.bound_hwids, k.duration_seconds, k.activate_on_first_use, k.key_type, k.verify_count
              FROM key_purchases p
              LEFT JOIN license_keys k ON k.id = p.key_id
              WHERE p.user_id = :uid
@@ -199,7 +199,7 @@ switch ($action) {
         $pSt->execute([':uid' => $uid]);
         $purchases = [];
         foreach ($pSt->fetchAll() as $pr) {
-            $kInfo = !empty($pr['key_code']) ? ks_format_key_public($pr, false) : null;
+            $kInfo = !empty($pr['live_key_id']) ? ks_format_key_public($pr, false) : null;
             $purchases[] = [
                 'id'             => (int)$pr['id'],
                 'package_name'   => (string)$pr['package_name'],
@@ -209,9 +209,9 @@ switch ($action) {
                 'duration_hours' => (int)$pr['duration_hours'],
                 'created_at'     => (int)$pr['created_at'],
                 'created_vn'     => ks_format_vn_time((int)$pr['created_at']),
-                'expires_vn'     => $kInfo['expires_vn'] ?? '',
+                'expires_vn'     => $kInfo['expires_vn'] ?? 'Đã hết hạn (tự xoá)',
                 'state'          => $kInfo['state'] ?? 'deleted',
-                'remaining_human'=> $kInfo['remaining_human'] ?? '',
+                'remaining_human'=> $kInfo['remaining_human'] ?? 'Đã hết hạn',
             ];
         }
         $tSt = $ksPdo->prepare('SELECT id, order_code, amount_expected, amount_paid, status, bank_gateway, created_at, paid_at FROM topup_orders WHERE user_id = :uid ORDER BY id DESC LIMIT 50');
@@ -515,8 +515,10 @@ switch ($action) {
                 'free_key_hours'        => max(1, (int)ks_get_setting($ksPdo, 'free_key_hours', '24')),
                 'free_key_prefix'       => ks_get_setting($ksPdo, 'free_key_prefix', 'FREE'),
                 'vip_key_prefix'        => ks_get_setting($ksPdo, 'vip_key_prefix', 'VIP'),
-                'min_bypass_seconds'    => max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15')),
-                'decrypt_key'           => ks_get_setting($ksPdo, 'decrypt_key'),
+                'min_bypass_seconds'       => max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15')),
+                'auto_purge_expired_days'  => max(0, (int)ks_get_setting($ksPdo, 'auto_purge_expired_days', '1')),
+                'auto_purge_total_deleted' => (int)ks_get_setting($ksPdo, 'auto_purge_total_deleted', '0'),
+                'decrypt_key'              => ks_get_setting($ksPdo, 'decrypt_key'),
                 'public_api_note'       => ks_get_setting($ksPdo, 'public_api_note'),
                 'sepay_bank_code'       => ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'),
                 'sepay_account_number'  => ks_get_setting($ksPdo, 'sepay_account_number', ''),
@@ -752,6 +754,9 @@ switch ($action) {
             if ($safeTg !== '') {
                 ks_set_setting($ksPdo, 'support_telegram', $safeTg);
             }
+        }
+        if (isset($in['auto_purge_expired_days'])) {
+            ks_set_setting($ksPdo, 'auto_purge_expired_days', (string)max(0, min(365, (int)$in['auto_purge_expired_days'])));
         }
         if (!empty($in['new_admin_password'])) {
             $npw = (string)$in['new_admin_password'];
