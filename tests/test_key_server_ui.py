@@ -319,4 +319,11 @@ for marker in ("contextmenu", "F12", "user-select: none"):
     if marker not in contents["index.php"]:
         fail(f"index.php missing anti-theft marker: {marker}")
 
+for marker in ("maximum-scale=1", "viewport-fit=cover", "visualViewport", "font-size: 16px"):
+    if marker not in contents["index.php"]:
+        fail(f"index.php missing mobile auth anti-zoom/keyboard marker: {marker}")
+
+if ".modal-backdrop { align-items: flex-end;" in contents["index.php"]:
+    fail("index.php must NOT force bottom-sheet .modal-backdrop { align-items: flex-end; } on mobile")
+
 print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

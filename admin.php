@@ -10,7 +10,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Admin Console — <?= $e($siteName) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1141,6 +1141,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       // Login / Logout
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
         $('loginError').classList.add('hidden');
         const { data } = await api('admin_login', { method: 'POST', body: { password: $('adminPassword').value } });
         if (!data.ok) {

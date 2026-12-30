@@ -57,7 +57,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title><?= $e($siteName) ?> — Noel 2026 · Key Free <?= (int)$freeHours ?>h, Mua Key VIP &amp; Kho App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,7 +106,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         radial-gradient(580px 420px at 52% 96%, rgba(187, 247, 208, 0.52), transparent 72%),
         var(--bg);
       background-attachment: fixed;
-      overflow-x: hidden;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    button, a, input, select, textarea { touch-action: manipulation; }
+    body.modal-open {
+      position: fixed; left: 0; right: 0; width: 100%; overflow: hidden;
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -161,7 +166,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       max-width: 1160px; margin: 0 auto; padding: 10px 20px;
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; min-width: 0; overflow: hidden; }
     .brand:hover { text-decoration: none; }
     .brand-icon {
       position: relative; width: 38px; height: 38px; border-radius: 11px;
@@ -192,7 +197,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .nav-link:hover { background: rgba(255, 255, 255, 0.92); color: var(--accent); text-decoration: none; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
 
-    .nav-auth { display: flex; align-items: center; gap: 7px; justify-self: end; flex-wrap: nowrap; }
+    .nav-auth { display: flex; align-items: center; gap: 7px; justify-self: end; flex-wrap: nowrap; flex-shrink: 0; }
     .bal-pill {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 0 11px; min-height: 36px; border-radius: 999px;
@@ -428,20 +433,30 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
     /* Win11 Acrylic Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 70; padding: 16px;
-      display: grid; place-items: center;
+      position: fixed; left: 0; right: 0;
+      top: var(--vvt, 0px);
+      height: var(--vvh, 100dvh);
+      bottom: auto;
+      z-index: 70; padding: 16px;
+      display: flex; align-items: flex-start; justify-content: center;
       background: rgba(15, 23, 42, 0.36);
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
+    #termsModal.modal-backdrop { z-index: 75; }
     .modal {
       width: 100%; max-width: 480px; border-radius: 20px; padding: 24px;
+      margin: auto 0;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(28px) saturate(190%);
       border: 1px solid rgba(255, 255, 255, 0.95);
       box-shadow: 0 28px 64px rgba(15, 23, 42, 0.22), inset 0 1px 0 #fff;
-      animation: winEnter 280ms var(--ease-win) both;
-      max-height: 92vh; overflow-y: auto;
+      animation: winEnter 240ms var(--ease-win) both;
+      max-height: calc(var(--vvh, 100dvh) - 32px); overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
     .modal-wide { max-width: 640px; }
     .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
@@ -805,6 +820,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         bottom: calc(74px + env(safe-area-inset-bottom)); right: 14px;
       }
       .tele-fab .tele-label { display: none; }
+      input, select, textarea, .field input, .field select, .field textarea { font-size: 16px; }
+      .field input, .field select { min-height: 44px; }
       #toast {
         top: 68px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%);
         text-align: center; padding: 10px 15px; font-size: 0.82rem;
@@ -813,14 +830,24 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     @media (max-width: 560px) {
       .packages-grid, .apps-grid { grid-template-columns: 1fr; }
       .acc-tabs { grid-template-columns: repeat(2, 1fr); }
-      .modal-backdrop { align-items: flex-end; padding: 0; }
-      .modal {
-        border-radius: 20px 20px 0 0; max-width: 100%; max-height: 88vh;
-        padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+      .modal-backdrop {
+        align-items: flex-start;
+        padding: max(12px, env(safe-area-inset-top)) 10px 12px;
       }
+      .modal {
+        border-radius: 18px; max-width: 100%;
+        max-height: calc(var(--vvh, 100dvh) - 24px);
+        padding: 16px 15px 18px;
+        margin: 4px 0 auto;
+      }
+      body.kb-open .modal-backdrop { padding-top: 8px; padding-bottom: 8px; }
+      body.kb-open .modal { margin-top: 0; max-height: calc(var(--vvh, 100dvh) - 16px); }
+      #authModal .modal-head { margin-bottom: 10px; }
+      #authModal .seg-tabs { margin-bottom: 12px; }
+      #authModal .field { margin-bottom: 10px; }
       #noelNoticeModal.modal-backdrop { align-items: center; padding: 14px; }
       #noelNoticeModal .modal {
-        border-radius: 20px; max-height: 90dvh; padding: 0;
+        border-radius: 20px; max-height: 90dvh; padding: 0; margin: auto 0;
       }
     }
     @media (max-width: 480px) {
@@ -1536,16 +1563,88 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         return { status: r.status, data };
       }
 
-      function openModal(id) { $(id)?.classList.remove('hidden'); }
+      let modalScrollY = 0;
+      let bodyLocked = false;
+      function syncVisualViewport() {
+        const anyOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
+        if (anyOpen && window.visualViewport) {
+          const vvh = Math.round(window.visualViewport.height);
+          const vvt = Math.max(0, Math.round(window.visualViewport.offsetTop));
+          document.documentElement.style.setProperty('--vvh', vvh + 'px');
+          document.documentElement.style.setProperty('--vvt', vvt + 'px');
+          document.body.classList.toggle('kb-open', (window.innerHeight - window.visualViewport.height) > 100);
+        } else {
+          document.documentElement.style.setProperty('--vvh', '100dvh');
+          document.documentElement.style.setProperty('--vvt', '0px');
+          document.body.classList.remove('kb-open');
+        }
+      }
+      function syncBodyModalLock() {
+        const anyOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
+        if (anyOpen && !bodyLocked) {
+          modalScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+          document.body.style.top = -modalScrollY + 'px';
+          document.body.classList.add('modal-open');
+          bodyLocked = true;
+        } else if (!anyOpen && bodyLocked) {
+          document.body.classList.remove('modal-open');
+          document.body.style.top = '';
+          bodyLocked = false;
+          const prevBeh = document.documentElement.style.scrollBehavior;
+          document.documentElement.style.scrollBehavior = 'auto';
+          window.scrollTo(0, modalScrollY);
+          document.documentElement.style.scrollBehavior = prevBeh;
+        }
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncVisualViewport);
+        window.visualViewport.addEventListener('scroll', syncVisualViewport);
+      }
+      function openModal(id) {
+        const el = $(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        const inner = el.querySelector('.modal');
+        if (inner) inner.scrollTop = 0;
+        syncBodyModalLock();
+        syncVisualViewport();
+      }
       function closeModal(id) {
-        $(id)?.classList.add('hidden');
+        const el = $(id);
+        if (!el) return;
+        const active = document.activeElement;
+        if (active && (el.contains(active) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName))) {
+          if (typeof active.blur === 'function') active.blur();
+        }
+        el.classList.add('hidden');
         if (id === 'topupModal') stopTopupPolling();
+        syncBodyModalLock();
+        syncVisualViewport();
       }
       document.querySelectorAll('[data-close-modal]').forEach((b) => {
         b.addEventListener('click', () => closeModal(b.getAttribute('data-close-modal')));
       });
       document.querySelectorAll('.modal-backdrop').forEach((bd) => {
         bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(bd.id); });
+        bd.addEventListener('focusin', (e) => {
+          if (window.innerWidth > 859) return;
+          const target = e.target;
+          if (!target || !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+          const modal = bd.querySelector('.modal');
+          if (!modal) return;
+          setTimeout(() => {
+            syncVisualViewport();
+            const field = target.closest('.field') || target;
+            const mRect = modal.getBoundingClientRect();
+            const fRect = field.getBoundingClientRect();
+            const pad = 16;
+            if (fRect.bottom > mRect.bottom - pad) {
+              modal.scrollTop += (fRect.bottom - (mRect.bottom - pad));
+            } else if (fRect.top < mRect.top + pad) {
+              modal.scrollTop -= ((mRect.top + pad) - fRect.top);
+            }
+          }, 180);
+        });
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => closeModal(m.id));
@@ -1675,6 +1774,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
         $('authErrorBox').classList.add('hidden');
         const { data } = await apiFetch('user_login', {
           method: 'POST',
@@ -1696,6 +1796,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       $('registerForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
         $('authErrorBox').classList.add('hidden');
         if (!$('regAcceptTerms').checked) {
           $('authErrorBox').textContent = 'Vui lòng tick đồng ý Điều khoản sử dụng hợp pháp.';
