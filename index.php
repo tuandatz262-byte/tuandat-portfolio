@@ -786,8 +786,204 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     body { -webkit-user-select: none; user-select: none; }
     input, textarea, select, .key-code-display, #tpAccNo, #tpMemo, .mono { -webkit-user-select: text; user-select: text; }
 
+    /* === Liquid Glass × Fluent 2 × Noel 2026 Motion Suite === */
+    @keyframes auroraDrift1 {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(48px, 32px, 0) scale(1.12); }
+    }
+    @keyframes auroraDrift2 {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-44px, 38px, 0) scale(1.08); }
+    }
+    @keyframes auroraDrift3 {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(34px, -28px, 0) scale(1.14); }
+    }
+    @keyframes heroGradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50%      { background-position: 100% 50%; }
+    }
+    @keyframes highlightPulse {
+      0%, 100% { box-shadow: 0 8px 26px rgba(196, 43, 28, 0.11), inset 0 1px 0 #fff; }
+      50%      { box-shadow: 0 10px 34px rgba(196, 43, 28, 0.22), 0 0 0 3px rgba(196, 43, 28, 0.08), inset 0 1px 0 #fff; }
+    }
+    @keyframes fxRipple {
+      to { transform: scale(2.8); opacity: 0; }
+    }
+    @keyframes copyFlash {
+      0%   { box-shadow: 0 0 0 0 rgba(15, 123, 15, 0.45); border-color: #0f7b0f; background: #ecfdf5; }
+      55%  { box-shadow: 0 0 0 10px rgba(15, 123, 15, 0); border-color: #0f7b0f; background: #f0fdf4; }
+      100% { box-shadow: 0 0 0 0 rgba(15, 123, 15, 0); }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastBar {
+      from { transform: scaleX(1); }
+      to   { transform: scaleX(0); }
+    }
+
+    #scrollProgressBar {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 65;
+      pointer-events: none; transform-origin: left center; transform: scaleX(0);
+      background: linear-gradient(90deg, #0067c0 0%, #38bdf8 34%, #ef4444 68%, #22c55e 100%);
+      box-shadow: 0 0 10px rgba(0, 103, 192, 0.35);
+      will-change: transform;
+    }
+
+    .aurora-backdrop {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+    }
+    .aurora-orb {
+      position: absolute; border-radius: 50%; filter: blur(72px); opacity: 0.40;
+      will-change: transform;
+    }
+    .aurora-orb.orb-1 {
+      width: 46vw; max-width: 560px; aspect-ratio: 1; top: -120px; left: -100px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.72), rgba(0, 103, 192, 0.16) 70%);
+      animation: auroraDrift1 22s ease-in-out infinite alternate;
+    }
+    .aurora-orb.orb-2 {
+      width: 42vw; max-width: 500px; aspect-ratio: 1; top: 4%; right: -110px;
+      background: radial-gradient(circle, rgba(248, 113, 113, 0.54), rgba(196, 43, 28, 0.10) 70%);
+      animation: auroraDrift2 26s ease-in-out infinite alternate;
+    }
+    .aurora-orb.orb-3 {
+      width: 48vw; max-width: 580px; aspect-ratio: 1; bottom: -180px; left: 26%;
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.46), rgba(15, 123, 15, 0.08) 70%);
+      animation: auroraDrift3 28s ease-in-out infinite alternate;
+    }
+    body.page-hidden .aurora-orb,
+    body.page-hidden .bulb,
+    body.page-hidden .ornament { animation-play-state: paused !important; }
+
+    .topbar { transition: background 220ms var(--ease-win), box-shadow 220ms var(--ease-win); }
+    .topbar.scrolled {
+      background: rgba(248, 250, 255, 0.92);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.085), inset 0 -1px 0 rgba(255,255,255,0.85);
+    }
+    .nav-link.active {
+      background: rgba(255, 255, 255, 0.96); color: var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 103, 192, 0.12);
+    }
+    .mbn-item.active { color: var(--accent); background: var(--accent-soft); }
+
+    .hero h1 {
+      background-size: 200% auto;
+      animation: heroGradientShift 7s ease-in-out infinite;
+    }
+
+    /* Fluent Reveal Spotlight & Liquid Glass Specular Glare */
+    .card, .gk-step { position: relative; overflow: clip; }
+    .card::before, .gk-step::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(360px circle at var(--mx, -999px) var(--my, -999px), rgba(0, 103, 192, 0.075), transparent 65%);
+      opacity: 0; transition: opacity 260ms ease; z-index: 0;
+    }
+    .card:hover::before, .gk-step:hover::before { opacity: 1; }
+    .card > *, .gk-step > * { position: relative; z-index: 1; }
+
+    .gk-step {
+      transition: transform 200ms var(--ease-win), border-color 200ms var(--ease-win), box-shadow 200ms var(--ease-win);
+    }
+    .gk-step:hover {
+      transform: translateX(4px);
+      border-color: rgba(0, 103, 192, 0.28);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .pkg-card, .app-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+      overflow: hidden;
+    }
+    .pkg-card::after, .app-card::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), rgba(255, 255, 255, 0.52), transparent 62%);
+      opacity: 0; transition: opacity 240ms ease; z-index: 2;
+    }
+    .pkg-card:hover::after, .app-card:hover::after { opacity: 1; }
+    .pkg-card > *, .app-card > * { position: relative; z-index: 3; }
+    .pkg-card .pkg-badge { position: absolute; z-index: 4; }
+    .pkg-card.highlight { animation: highlightPulse 3.8s ease-in-out infinite; }
+
+    /* Scroll-Triggered Stagger Reveal (No-JS safe) */
+    html.fx-ready [data-reveal] {
+      opacity: 0; transform: translateY(18px) scale(0.985);
+      transition: opacity 520ms var(--ease-win), transform 520ms var(--ease-win);
+      transition-delay: var(--rev-delay, 0ms);
+    }
+    html.fx-ready [data-reveal].is-visible {
+      opacity: 1; transform: translateY(0) scale(1);
+    }
+
+    /* Tactile Ripple & Key Copy Flash */
+    .btn, button:not(.link-btn):not(.mbn-item):not(.modal-close) { position: relative; overflow: hidden; }
+    .fx-ripple {
+      position: absolute; border-radius: 50%; transform: scale(0);
+      background: currentColor; opacity: 0.22; pointer-events: none;
+      animation: fxRipple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .key-code-display.copied-flash { animation: copyFlash 650ms var(--ease-win); }
+
+    /* Upgraded Toast with Progress Bar */
+    #toast {
+      overflow: hidden; display: flex; align-items: center; gap: 8px;
+    }
+    #toast.toast-anim { animation: toastIn 260ms var(--ease-win) both; }
+    #toast::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      background: currentColor; opacity: 0.35; transform-origin: left center;
+      transform: scaleX(0);
+    }
+    #toast.toast-anim::after { animation: toastBar 3.2s linear forwards; }
+
+    /* App Mode Filter Pills */
+    .app-filter-bar {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      border-radius: 999px; background: rgba(15, 23, 42, 0.055);
+      border: 1px solid var(--border); flex-wrap: nowrap;
+    }
+    .app-filter-pill {
+      min-height: 30px; padding: 0 12px; border-radius: 999px; border: none; box-shadow: none;
+      background: transparent; color: var(--fg-muted); font-size: 0.76rem; font-weight: 700;
+      transition: background 180ms var(--ease-win), color 180ms var(--ease-win), box-shadow 180ms var(--ease-win);
+    }
+    .app-filter-pill:hover { background: rgba(255, 255, 255, 0.7); color: var(--fg); border: none; box-shadow: none; }
+    .app-filter-pill.active {
+      background: #fff; color: var(--accent);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Liquid Glass Floating Back-to-Top */
+    #scrollTopBtn {
+      position: fixed; bottom: 22px; left: 22px; z-index: 54;
+      width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      color: var(--accent);
+      opacity: 0; transform: translateY(14px) scale(0.9); pointer-events: none;
+      transition: opacity 220ms var(--ease-win), transform 220ms var(--ease-win), box-shadow 220ms var(--ease-win);
+    }
+    #scrollTopBtn.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    #scrollTopBtn:hover { background: #fff; box-shadow: 0 14px 32px rgba(0, 103, 192, 0.22); transform: translateY(-2px) scale(1.04); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.fx-ready [data-reveal] { opacity: 1 !important; transform: none !important; }
+      .aurora-orb, .hero h1, .pkg-card.highlight { animation: none !important; }
+      #scrollProgressBar { display: none; }
+    }
+
     /* Responsive Mobile & Tablet Layout */
     @media (max-width: 859px) {
+      #scrollTopBtn { bottom: calc(74px + env(safe-area-inset-bottom)); left: 14px; }
+      .aurora-orb { filter: blur(56px); opacity: 0.30; }
+      .app-filter-bar { width: 100%; justify-content: space-between; }
+      .app-filter-pill { flex: 1; padding: 0 8px; }
       .noel-tele-banner { padding: 22px 16px 20px; border-radius: 18px; }
       .noel-tele-inner { flex-direction: column; align-items: stretch; text-align: center; gap: 16px; }
       .noel-tele-left { flex-direction: column; align-items: center; min-width: 0; }
@@ -859,6 +1055,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   </style>
 </head>
 <body>
+  <div id="scrollProgressBar" aria-hidden="true"></div>
+  <div class="aurora-backdrop" aria-hidden="true">
+    <span class="aurora-orb orb-1"></span>
+    <span class="aurora-orb orb-2"></span>
+    <span class="aurora-orb orb-3"></span>
+  </div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
@@ -956,7 +1158,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </section>
 
     <!-- Special Noel Giant Telegram Share Free Group Banner -->
-    <section id="noelTeleGroupBanner" class="noel-tele-banner" aria-label="Nhóm Telegram Share Đồ Free">
+    <section id="noelTeleGroupBanner" class="noel-tele-banner" data-reveal aria-label="Nhóm Telegram Share Đồ Free">
       <div class="noel-mini-lights" aria-hidden="true">
         <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
         <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
@@ -1009,7 +1211,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </section>
 
     <!-- 1. GetKey Free 24h via Link4m -->
-    <section class="card" id="getkey">
+    <section class="card" id="getkey" data-reveal>
       <div class="section-head">
         <div>
           <h2 class="section-title">
@@ -1043,15 +1245,15 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       <div class="getkey-grid">
         <div class="getkey-steps">
-          <div class="gk-step">
+          <div class="gk-step" data-reveal>
             <div class="gk-num">1</div>
             <div><strong>Bấm nút Lấy Key Free</strong><div style="font-size:0.82rem;color:var(--fg-muted);">Hệ thống tự tạo liên kết rút gọn Link4m bảo mật.</div></div>
           </div>
-          <div class="gk-step">
+          <div class="gk-step" data-reveal>
             <div class="gk-num">2</div>
             <div><strong>Hoàn thành xác nhận Link4m</strong><div style="font-size:0.82rem;color:var(--fg-muted);">Chờ tối thiểu <?= (int)$minWait ?> giây rồi quay lại trang tự động.</div></div>
           </div>
-          <div class="gk-step">
+          <div class="gk-step" data-reveal>
             <div class="gk-num">3</div>
             <div><strong>Nhận mã Key &amp; sử dụng ngay</strong><div style="font-size:0.82rem;color:var(--fg-muted);">Key dùng chung cho toàn bộ ứng dụng ở mục Kho Ứng Dụng bên dưới.</div></div>
           </div>
@@ -1071,7 +1273,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </section>
 
     <!-- 2. Buy Key VIP Store + SePay Top-up -->
-    <section class="card" id="buy-key">
+    <section class="card" id="buy-key" data-reveal>
       <div class="section-head">
         <div>
           <h2 class="section-title">
@@ -1098,7 +1300,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       <div class="packages-grid" id="packagesGrid">
         <?php foreach ($packagesList as $p): ?>
-          <article class="pkg-card <?= $p['highlight'] ? 'highlight' : '' ?>">
+          <article class="pkg-card <?= $p['highlight'] ? 'highlight' : '' ?>" data-reveal>
             <?php if ($p['badge'] !== ''): ?>
               <span class="pkg-badge"><?= $e($p['badge']) ?></span>
             <?php endif; ?>
@@ -1124,7 +1326,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </section>
 
     <!-- 3. App Showcase Grid (Shared Key) -->
-    <section class="card" id="appsShowcaseSection">
+    <section class="card" id="appsShowcaseSection" data-reveal>
       <div class="section-head">
         <div>
           <h2 class="section-title">
@@ -1133,7 +1335,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </h2>
           <p class="section-sub">App dùng chung Key sẽ có nút Tải xuống &amp; Lấy Key. App bán riêng chỉ có 1 nút Mua — mua xong mở khoá tải xuống ngay.</p>
         </div>
-        <span class="pill pill-ok"><?= count($appsList) ?> ứng dụng</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;">
+          <div id="appModeFilter" class="app-filter-bar" role="tablist" aria-label="Lọc loại ứng dụng">
+            <button type="button" class="app-filter-pill active" data-app-filter="all" role="tab" aria-selected="true">Tất cả</button>
+            <button type="button" class="app-filter-pill" data-app-filter="key" role="tab" aria-selected="false">Dùng Key</button>
+            <button type="button" class="app-filter-pill" data-app-filter="buy" role="tab" aria-selected="false">Mua mở khoá</button>
+          </div>
+          <span class="pill pill-ok"><?= count($appsList) ?> ứng dụng</span>
+        </div>
       </div>
 
       <div class="apps-grid" id="appsShowcaseGrid">
@@ -1143,7 +1352,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           $isBuyMode = ($app['app_mode'] ?? 'key') === 'buy';
           $isOwned = !empty($app['is_owned']);
         ?>
-          <article class="app-card" data-app-id="<?= (int)$app['id'] ?>">
+          <article class="app-card" data-app-id="<?= (int)$app['id'] ?>" data-app-mode="<?= $isBuyMode ? 'buy' : 'key' ?>" data-reveal>
             <div class="app-frame" role="button" tabindex="0" data-open-app="<?= (int)$app['id'] ?>">
               <?php if ($app['image_url'] !== ''): ?>
                 <img src="<?= $e($app['image_url']) ?>" alt="<?= $e($app['name']) ?>" loading="lazy">
@@ -1206,6 +1415,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </svg>
     <span class="tele-label">Hỗ trợ Telegram</span>
   </a>
+
+  <!-- Liquid Glass Back-to-Top Button -->
+  <button type="button" id="scrollTopBtn" aria-label="Lên đầu trang" title="Lên đầu trang">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"/>
+    </svg>
+  </button>
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
@@ -1534,7 +1750,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const el = $('toast');
         el.textContent = msg;
         el.classList.toggle('err', isErr);
-        el.classList.remove('hidden');
+        el.classList.remove('hidden', 'toast-anim');
+        void el.offsetWidth;
+        el.classList.add('toast-anim');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
       }
@@ -1696,6 +1914,36 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         }
         if (!confettiRaf) tickConfetti();
       }
+      function spawnSparkles(originEl) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !originEl) return;
+        cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
+        const r = originEl.getBoundingClientRect();
+        const ox = r.left + r.width * 0.5;
+        const oy = r.top + r.height * 0.5;
+        const colors = ['#22c55e', '#0067c0', '#38bdf8', '#facc15', '#ef4444'];
+        for (let i = 0; i < 16; i++) {
+          const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.3;
+          const spd = 2.8 + Math.random() * 4.2;
+          confettiParticles.push({
+            x: ox, y: oy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.2,
+            size: 3.5 + Math.random() * 3.5,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.3,
+            color: colors[i % colors.length],
+            life: 0.9,
+          });
+        }
+        if (!confettiRaf) tickConfetti();
+      }
+      function flashKeyDisplay(elId) {
+        const el = $(elId);
+        if (!el) return;
+        el.classList.remove('copied-flash');
+        void el.offsetWidth;
+        el.classList.add('copied-flash');
+      }
       function tickConfetti() {
         cctx.clearRect(0, 0, cCanvas.width, cCanvas.height);
         confettiParticles = confettiParticles.filter((p) => p.life > 0.02);
@@ -1723,8 +1971,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         if (new URLSearchParams(location.search).get('step') === 'verify') fireConfetti();
       }
 
-      $('copyKeyBtn')?.addEventListener('click', () => copyText($('issuedKeyText').textContent.trim(), 'Đã copy Key Free!'));
-      $('copyBoughtKeyBtn')?.addEventListener('click', () => copyText($('boughtKeyText').textContent.trim(), 'Đã copy Key VIP!'));
+      $('copyKeyBtn')?.addEventListener('click', (e) => {
+        copyText($('issuedKeyText').textContent.trim(), 'Đã copy Key Free!');
+        flashKeyDisplay('issuedKeyText');
+        spawnSparkles(e.currentTarget);
+      });
+      $('copyBoughtKeyBtn')?.addEventListener('click', (e) => {
+        copyText($('boughtKeyText').textContent.trim(), 'Đã copy Key VIP!');
+        flashKeyDisplay('boughtKeyText');
+        spawnSparkles(e.currentTarget);
+      });
 
       // Start GetKey Free via Link4m
       $('getKeyBtn')?.addEventListener('click', async () => {
@@ -2109,14 +2365,32 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         });
       }
 
+      let activeAppFilter = 'all';
+      document.querySelectorAll('#appModeFilter [data-app-filter]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeAppFilter = pill.getAttribute('data-app-filter') || 'all';
+          document.querySelectorAll('#appModeFilter [data-app-filter]').forEach((p) => {
+            const on = p === pill;
+            p.classList.toggle('active', on);
+            p.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          renderAppsGrid();
+        });
+      });
+
       function renderAppsGrid() {
         const grid = $('appsShowcaseGrid');
         if (!grid) return;
-        if (!APPS.length) {
-          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--fg-muted);">Hiện chưa có ứng dụng nào được đăng tải.</div>';
+        const filtered = APPS.filter((app) => {
+          if (activeAppFilter === 'all') return true;
+          const mode = app.app_mode === 'buy' ? 'buy' : 'key';
+          return mode === activeAppFilter;
+        });
+        if (!filtered.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--fg-muted);">${APPS.length ? 'Không có ứng dụng nào thuộc mục lọc này.' : 'Hiện chưa có ứng dụng nào được đăng tải.'}</div>`;
           return;
         }
-        grid.innerHTML = APPS.map((app) => {
+        grid.innerHTML = filtered.map((app, idx) => {
           const isBuy = app.app_mode === 'buy';
           const isOwned = !!app.is_owned;
           const badge = isBuy ? (isOwned ? 'Đã mở khoá' : (app.badge || 'Mua mở khoá')) : (app.badge || 'Dùng chung Key');
@@ -2136,7 +2410,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               : `<button type="button" class="btn btn-sm" data-open-app="${app.id}">Xem chi tiết</button>`)
               + `<a class="btn btn-subtle btn-sm" href="${esc(app.getkey_url || '#getkey')}">Lấy Key</a>`;
           }
-          return `<article class="app-card" data-app-id="${app.id}">
+          return `<article class="app-card is-visible" data-app-id="${app.id}" data-app-mode="${isBuy ? 'buy' : 'key'}" data-reveal style="--rev-delay:${Math.min(idx * 45, 270)}ms">
             <div class="app-frame" role="button" tabindex="0" data-open-app="${app.id}">
               ${app.image_url
                 ? `<img src="${esc(app.image_url)}" alt="${esc(app.name)}" loading="lazy">`
@@ -2153,6 +2427,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </article>`;
         }).join('');
         bindAppCardEvents(grid);
+        if (typeof bindCardEffects === 'function') bindCardEffects(grid);
       }
 
       async function syncAppsOwnership() {
@@ -2257,44 +2532,201 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       });
       bindAppCardEvents(document);
 
-      // Automatic Multi-Layer Snowfall Canvas (No Toggle Clutter on Taskbar)
+      // === Premium Liquid Glass × Fluent 2 Motion Engine ===
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      // 1. Scroll Progress Bar, Topbar Elevation & Back-to-Top Button
+      const progressBar = $('scrollProgressBar');
+      const topbarEl = document.querySelector('.topbar');
+      const scrollTopBtn = $('scrollTopBtn');
+      let scrollRaf = null;
+      function updateScrollUI() {
+        scrollRaf = null;
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (progressBar) progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / maxScroll)).toFixed(4)})`;
+        if (topbarEl) topbarEl.classList.toggle('scrolled', y > 18);
+        if (scrollTopBtn) scrollTopBtn.classList.toggle('show', y > 360);
+      }
+      window.addEventListener('scroll', () => {
+        if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollUI);
+      }, { passive: true });
+      updateScrollUI();
+      scrollTopBtn?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
+
+      // 2. Scroll-Spy Navigation (Desktop Topbar & Mobile Bottom Nav)
+      if ('IntersectionObserver' in window) {
+        const navTargets = ['getkey', 'buy-key', 'appsShowcaseSection']
+          .map((id) => $(id))
+          .filter(Boolean);
+        const spyObserver = new IntersectionObserver((entries) => {
+          const visible = entries
+            .filter((en) => en.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (!visible.length) return;
+          const activeHash = '#' + visible[0].target.id;
+          document.querySelectorAll('.nav-link[href^="#"], .mbn-item[href^="#"]').forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('href') === activeHash);
+          });
+        }, { rootMargin: '-22% 0px -55% 0px', threshold: [0.1, 0.35, 0.65] });
+        navTargets.forEach((sec) => spyObserver.observe(sec));
+      }
+
+      // 3. No-JS Safe Scroll-Triggered Stagger Reveal
+      if (!reduceMotion && 'IntersectionObserver' in window) {
+        document.documentElement.classList.add('fx-ready');
+        const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+        revealEls.forEach((el) => {
+          const parent = el.parentElement;
+          const siblings = parent ? Array.from(parent.children).filter((c) => c.hasAttribute('data-reveal')) : [];
+          const idx = siblings.indexOf(el);
+          if (idx >= 0) el.style.setProperty('--rev-delay', Math.min(idx * 55, 330) + 'ms');
+        });
+        const revObserver = new IntersectionObserver((entries, obs) => {
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            en.target.classList.add('is-visible');
+            obs.unobserve(en.target);
+          });
+        }, { rootMargin: '0px 0px -4% 0px', threshold: 0.04 });
+        revealEls.forEach((el) => revObserver.observe(el));
+        // Safety fallback so nothing ever stays hidden
+        setTimeout(() => {
+          document.querySelectorAll('[data-reveal]:not(.is-visible)').forEach((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.top < window.innerHeight * 1.15) el.classList.add('is-visible');
+          });
+        }, 900);
+      }
+
+      // 4. Desktop Fine-Pointer Fluent Reveal Spotlight + 3D Liquid Glass Tilt + Magnetic CTA
+      function bindCardEffects(scope = document) {
+        if (reduceMotion || !isFinePointer) return;
+        scope.querySelectorAll('.card, .gk-step, .pkg-card, .app-card, .noel-tele-banner').forEach((el) => {
+          if (el.dataset.fxBound === '1') return;
+          el.dataset.fxBound = '1';
+          const isTilt = el.classList.contains('pkg-card') || el.classList.contains('app-card');
+          el.addEventListener('pointermove', (e) => {
+            const r = el.getBoundingClientRect();
+            const px = e.clientX - r.left;
+            const py = e.clientY - r.top;
+            el.style.setProperty('--mx', px.toFixed(1) + 'px');
+            el.style.setProperty('--my', py.toFixed(1) + 'px');
+            if (isTilt) {
+              const nx = (px / Math.max(1, r.width)) - 0.5;
+              const ny = (py / Math.max(1, r.height)) - 0.5;
+              const rx = (-ny * 9).toFixed(2);
+              const ry = (nx * 9).toFixed(2);
+              el.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-5px)`;
+            }
+          }, { passive: true });
+          el.addEventListener('pointerleave', () => {
+            el.style.setProperty('--mx', '-999px');
+            el.style.setProperty('--my', '-999px');
+            if (isTilt) el.style.transform = '';
+          });
+        });
+      }
+      bindCardEffects(document);
+
+      if (!reduceMotion && isFinePointer) {
+        document.querySelectorAll('.hero-cta-row .btn, #noelTeleGroupCta').forEach((btn) => {
+          btn.addEventListener('pointermove', (e) => {
+            const r = btn.getBoundingClientRect();
+            const dx = Math.max(-5, Math.min(5, (e.clientX - (r.left + r.width / 2)) * 0.14));
+            const dy = Math.max(-4, Math.min(4, (e.clientY - (r.top + r.height / 2)) * 0.18));
+            btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+          }, { passive: true });
+          btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
+        });
+      }
+
+      // 5. Tactile Ripple Wave on Buttons
+      if (!reduceMotion) {
+        document.addEventListener('pointerdown', (e) => {
+          const btn = e.target.closest('.btn, button:not(.link-btn):not(.mbn-item):not(.modal-close)');
+          if (!btn || btn.disabled) return;
+          const r = btn.getBoundingClientRect();
+          const size = Math.max(r.width, r.height);
+          const wave = document.createElement('span');
+          wave.className = 'fx-ripple';
+          wave.style.width = wave.style.height = size + 'px';
+          wave.style.left = (e.clientX - r.left - size / 2) + 'px';
+          wave.style.top = (e.clientY - r.top - size / 2) + 'px';
+          btn.appendChild(wave);
+          wave.addEventListener('animationend', () => wave.remove(), { once: true });
+        }, { passive: true });
+      }
+
+      // 6. Upgraded 3-Depth Parallax Snowfall with Subtle Pointer Wind & Battery Pause
       const snowCanvas = $('snowCanvas');
       const sctx = snowCanvas.getContext('2d');
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let flakes = [];
+      let snowRaf = null;
+      let windTarget = 0;
+      let windCurrent = 0;
+      if (isFinePointer && !reduceMotion) {
+        window.addEventListener('pointermove', (e) => {
+          windTarget = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 0.9;
+        }, { passive: true });
+      }
       function resizeSnow() {
         snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight;
-        const count = Math.min(82, Math.max(32, Math.floor(window.innerWidth / 19)));
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * snowCanvas.width,
-          y: Math.random() * snowCanvas.height,
-          r: 1.2 + Math.random() * 2.9,
-          vy: 0.45 + Math.random() * 1.15,
-          vx: (Math.random() - 0.5) * 0.45,
-          w: Math.random() * Math.PI * 2,
-          a: 0.38 + Math.random() * 0.5,
-        }));
+        const count = Math.min(92, Math.max(34, Math.floor(window.innerWidth / 17)));
+        flakes = Array.from({ length: count }, (_, i) => {
+          const depth = i % 3; // 0 = far bokeh, 1 = mid crisp, 2 = near soft glow
+          const r = depth === 0 ? (0.9 + Math.random() * 1.1) : (depth === 1 ? (1.7 + Math.random() * 1.4) : (2.8 + Math.random() * 2.1));
+          return {
+            depth,
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r,
+            vy: depth === 0 ? (0.28 + Math.random() * 0.42) : (depth === 1 ? (0.65 + Math.random() * 0.65) : (1.15 + Math.random() * 0.85)),
+            vx: (Math.random() - 0.5) * (0.2 + depth * 0.14),
+            w: Math.random() * Math.PI * 2,
+            a: depth === 0 ? (0.24 + Math.random() * 0.24) : (depth === 1 ? (0.48 + Math.random() * 0.34) : (0.58 + Math.random() * 0.30)),
+          };
+        });
       }
       function drawSnow() {
+        if (document.hidden) { snowRaf = null; return; }
+        windCurrent += (windTarget - windCurrent) * 0.03;
         sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
         for (const f of flakes) {
-          f.w += 0.015;
-          f.x += f.vx + Math.sin(f.w) * 0.35;
+          f.w += 0.012 + f.depth * 0.005;
+          f.x += f.vx + Math.sin(f.w) * (0.25 + f.depth * 0.15) + windCurrent * (0.4 + f.depth * 0.45);
           f.y += f.vy;
-          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 6) f.x = -6;
-          if (f.x < -6) f.x = snowCanvas.width + 6;
+          if (f.y > snowCanvas.height + 10) { f.y = -10; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = snowCanvas.width + 10;
           sctx.beginPath();
-          sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          sctx.fillStyle = `rgba(255,255,255,${f.a})`;
+          if (f.depth === 2) {
+            const grad = sctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.45);
+            grad.addColorStop(0, `rgba(255,255,255,${f.a})`);
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            sctx.fillStyle = grad;
+            sctx.arc(f.x, f.y, f.r * 1.45, 0, Math.PI * 2);
+          } else {
+            sctx.fillStyle = `rgba(255,255,255,${f.a})`;
+            sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          }
           sctx.fill();
         }
-        requestAnimationFrame(drawSnow);
+        snowRaf = requestAnimationFrame(drawSnow);
       }
+      document.addEventListener('visibilitychange', () => {
+        document.body.classList.toggle('page-hidden', document.hidden);
+        if (!document.hidden && !reduceMotion && !snowRaf) {
+          snowRaf = requestAnimationFrame(drawSnow);
+        }
+      });
       if (!reduceMotion) {
         resizeSnow();
         window.addEventListener('resize', resizeSnow);
-        drawSnow();
+        snowRaf = requestAnimationFrame(drawSnow);
       }
 
       // Noel Floating Announcement Popup (auto-open with 2h mute)

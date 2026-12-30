@@ -288,13 +288,45 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .mini-bar-col { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; min-width: 0; }
     .mini-bar-val { font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); color: var(--fg-muted); white-space: nowrap; }
     .mini-bar-wrap { width: 100%; max-width: 44px; flex: 1; display: flex; align-items: flex-end; }
+    @keyframes barGrow {
+      from { transform: scaleY(0); }
+      to   { transform: scaleY(1); }
+    }
+    @keyframes fxRipple {
+      to { transform: scale(2.8); opacity: 0; }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastBar {
+      from { transform: scaleX(1); }
+      to   { transform: scaleX(0); }
+    }
     .mini-bar {
       width: 100%; min-height: 6px; border-radius: 8px 8px 4px 4px;
       background: linear-gradient(180deg, #0b73d1 0%, #005a9e 100%);
+      transform-origin: bottom center;
       transition: height 320ms var(--ease-win);
+      animation: barGrow 520ms var(--ease-win) both;
     }
     .mini-bar-label { font-size: 0.72rem; font-weight: 700; color: var(--fg-muted); font-family: var(--font-mono); }
     .mini-bar-sub { font-size: 0.66rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+    .kpi, .ov-highlight, .bulk-box, .app-adm-card {
+      transition: transform 200ms var(--ease-win), box-shadow 200ms var(--ease-win), border-color 200ms var(--ease-win);
+    }
+    .kpi:hover, .ov-highlight:hover, .bulk-box:hover, .app-adm-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0, 103, 192, 0.28);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08), inset 0 1px 0 #fff;
+    }
+    .btn, button:not(.side-item) { position: relative; overflow: hidden; }
+    .fx-ripple {
+      position: absolute; border-radius: 50%; transform: scale(0);
+      background: currentColor; opacity: 0.20; pointer-events: none;
+      animation: fxRipple 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
 
     .export-box {
       border: 1px solid rgba(15, 123, 15, 0.25);
@@ -311,8 +343,15 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       background: rgba(255,255,255,0.96); backdrop-filter: blur(20px);
       border: 1px solid rgba(15,123,15,0.28); color: var(--success);
       font-size: 0.84rem; font-weight: 700; box-shadow: 0 12px 28px rgba(15,23,42,0.14);
+      overflow: hidden;
     }
     #toast.err { border-color: rgba(196,43,28,0.3); color: var(--danger); }
+    #toast.toast-anim { animation: toastIn 240ms var(--ease-win) both; }
+    #toast::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      background: currentColor; opacity: 0.35; transform-origin: left center; transform: scaleX(0);
+    }
+    #toast.toast-anim::after { animation: toastBar 3.2s linear forwards; }
 
     /* Mobile & Tablet Responsive Overrides (placed last so cascade always wins) */
     @media (max-width: 960px) {
@@ -1017,9 +1056,51 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 
       function toast(msg, isErr = false) {
         const el = $('toast');
-        el.textContent = msg; el.classList.toggle('err', isErr); el.classList.remove('hidden');
+        el.textContent = msg;
+        el.classList.toggle('err', isErr);
+        el.classList.remove('hidden', 'toast-anim');
+        void el.offsetWidth;
+        el.classList.add('toast-anim');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+      const adminReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function animateNumber(el, target, formatter = (v) => String(Math.round(v))) {
+        if (!el) return;
+        const end = Number(target || 0);
+        if (adminReduceMotion || !Number.isFinite(end)) {
+          el.textContent = formatter(end);
+          el.dataset.numVal = String(end);
+          return;
+        }
+        const start = Number(el.dataset.numVal || 0);
+        el.dataset.numVal = String(end);
+        if (start === end) { el.textContent = formatter(end); return; }
+        const t0 = performance.now();
+        const dur = 500;
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = formatter(start + (end - start) * eased);
+          if (p < 1) requestAnimationFrame(step);
+          else el.textContent = formatter(end);
+        };
+        requestAnimationFrame(step);
+      }
+      if (!adminReduceMotion) {
+        document.addEventListener('pointerdown', (e) => {
+          const btn = e.target.closest('.btn, button:not(.side-item)');
+          if (!btn || btn.disabled) return;
+          const r = btn.getBoundingClientRect();
+          const size = Math.max(r.width, r.height);
+          const wave = document.createElement('span');
+          wave.className = 'fx-ripple';
+          wave.style.width = wave.style.height = size + 'px';
+          wave.style.left = (e.clientX - r.left - size / 2) + 'px';
+          wave.style.top = (e.clientY - r.top - size / 2) + 'px';
+          btn.appendChild(wave);
+          wave.addEventListener('animationend', () => wave.remove(), { once: true });
+        }, { passive: true });
       }
       function esc(s) {
         return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -1165,13 +1246,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         if (!data.ok) return;
         state = data;
         const st = data.stats || {};
-        $('kpiActiveKeys').textContent = st.active_keys ?? 0;
-        $('kpiTotalKeys').textContent = st.total_keys ?? 0;
-        $('kpiTotalUsers').textContent = st.total_users ?? 0;
-        $('kpiRevenue').textContent = fmtVnd(st.total_revenue_vnd ?? 0);
-        if ($('kpiAdminUnused')) $('kpiAdminUnused').textContent = st.admin_unused_keys ?? 0;
-        if ($('kpiPendingTopups')) $('kpiPendingTopups').textContent = st.pending_topups ?? 0;
-        $('kpiPurchases').textContent = (Number(st.total_purchases ?? 0) + Number(st.app_sales_count ?? 0));
+        animateNumber($('kpiActiveKeys'), st.active_keys ?? 0);
+        animateNumber($('kpiTotalKeys'), st.total_keys ?? 0);
+        animateNumber($('kpiTotalUsers'), st.total_users ?? 0);
+        animateNumber($('kpiRevenue'), st.total_revenue_vnd ?? 0, (v) => fmtVnd(Math.round(v)));
+        if ($('kpiAdminUnused')) animateNumber($('kpiAdminUnused'), st.admin_unused_keys ?? 0);
+        if ($('kpiPendingTopups')) animateNumber($('kpiPendingTopups'), st.pending_topups ?? 0);
+        animateNumber($('kpiPurchases'), Number(st.total_purchases ?? 0) + Number(st.app_sales_count ?? 0));
 
         renderOverview();
         renderKeys();
@@ -1242,7 +1323,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const tp = ov.top_products || {};
         const daily = Array.isArray(ov.daily_7d) ? ov.daily_7d : [];
 
-        if ($('ovAdminUnusedHighlight')) $('ovAdminUnusedHighlight').textContent = ks.admin_unused ?? 0;
+        if ($('ovAdminUnusedHighlight')) animateNumber($('ovAdminUnusedHighlight'), ks.admin_unused ?? 0);
 
         if ($('ovKeyDistBars')) {
           const denom = Math.max(1, Number(ks.total || 0));

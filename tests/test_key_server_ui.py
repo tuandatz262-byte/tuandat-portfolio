@@ -326,4 +326,21 @@ for marker in ("maximum-scale=1", "viewport-fit=cover", "visualViewport", "font-
 if ".modal-backdrop { align-items: flex-end;" in contents["index.php"]:
     fail("index.php must NOT force bottom-sheet .modal-backdrop { align-items: flex-end; } on mobile")
 
+for marker in (
+    'id="scrollProgressBar"',
+    "aurora-backdrop",
+    'id="scrollTopBtn"',
+    'id="appModeFilter"',
+    "fx-ripple",
+    "IntersectionObserver",
+    "visibilitychange",
+    "spawnSparkles",
+):
+    if marker not in contents["index.php"]:
+        fail(f"index.php missing motion/effect marker: {marker}")
+
+for marker in ("animateNumber", "barGrow", "fx-ripple"):
+    if marker not in contents["admin.php"]:
+        fail(f"admin.php missing Fluent motion marker: {marker}")
+
 print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")
