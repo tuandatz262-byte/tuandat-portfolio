@@ -8,6 +8,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/core.php';
 ks_require_admin($ksPdo);
 
+$dlDir = __DIR__ . '/downloads';
+if (is_dir($dlDir) && !is_file($dlDir . '/.htaccess')) {
+    @file_put_contents($dlDir . '/.htaccess', "Options -Indexes\nRequire all denied\n");
+}
+
 $map = [
     'dylib' => [
         'path' => __DIR__ . '/downloads/NexusKeyAuth.dylib',

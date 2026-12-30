@@ -153,10 +153,19 @@ function req(string $url, string $method = 'GET', $body = null, array $headers =
         curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
         curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
     }
+    $respHeaders = [];
+    curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($curl, string $headerLine) use (&$respHeaders): int {
+        $len = strlen($headerLine);
+        $parts = explode(':', $headerLine, 2);
+        if (count($parts) === 2) {
+            $respHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+        }
+        return $len;
+    });
     $raw = (string)curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
-    return ['code' => $code, 'raw' => $raw, 'json' => json_decode($raw, true)];
+    return ['code' => $code, 'raw' => $raw, 'json' => json_decode($raw, true), 'headers' => $respHeaders];
 }
 
 function assert_true(bool $cond, string $msg): void {
@@ -1176,4 +1185,82 @@ assert_true(
     'Suite 11h: user_update_profile updates profile fields and password cleanly'
 );
 
-echo "ALL 11 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+echo "ALL 11 OK — running Suite 12 (Security, Anti-DDoS, Brute-Force, CSRF & Token Revocation)...\n";
+
+// =========================================================================
+// SUITE 12: Security, Anti-DDoS, Brute-Force, CSRF & Token Revocation
+// =========================================================================
+// 12a: Old user token from BEFORE password change in Suite 11h MUST be revoked
+$oldUserMe = req("$api?action=user_me", 'GET', null, $uHdr11);
+$newUserTok = (string)($profOk['json']['token'] ?? '');
+$newUserMe = req("$api?action=user_me", 'GET', null, ['X-User-Token' => $newUserTok]);
+assert_true(
+    ($oldUserMe['json']['authenticated'] ?? true) === false
+    && $newUserTok !== ''
+    && ($newUserMe['json']['authenticated'] ?? false) === true,
+    'Suite 12a: changing user password immediately revokes old token and keeps refreshed token valid'
+);
+
+// 12b: Changing admin password returns fresh token and revokes old admin token immediately
+$oldAdminHdr = $authHdr;
+$chgAdminPw = req("$api?action=admin_save_settings", 'POST', [
+    'new_admin_password' => 'SuperAdmin!2026',
+    'antiddos_max_rpm'   => 240,
+], $oldAdminHdr);
+$newAdminTok = (string)($chgAdminPw['json']['token'] ?? '');
+$oldAdminChk = req("$api?action=admin_dashboard", 'GET', null, $oldAdminHdr);
+$newAdminHdr = ['Authorization' => 'Bearer ' . $newAdminTok];
+$newAdminChk = req("$api?action=admin_dashboard", 'GET', null, $newAdminHdr);
+assert_true(
+    $chgAdminPw['code'] === 200
+    && $newAdminTok !== ''
+    && $oldAdminChk['code'] === 401
+    && $newAdminChk['code'] === 200
+    && (int)($newAdminChk['json']['settings']['antiddos_max_rpm'] ?? 0) === 240,
+    'Suite 12b: changing admin password revokes old token and issues refreshed valid token'
+);
+$authHdr = $newAdminHdr;
+
+// 12c: Cookie-authenticated cross-origin POST MUST be blocked with HTTP 403
+$csrfRes = req("$api?action=admin_clear_logs", 'POST', [], [
+    'Cookie' => 'ks_admin_token=' . $newAdminTok,
+    'Origin' => 'https://evil.example',
+]);
+assert_true(
+    $csrfRes['code'] === 403 && ($csrfRes['json']['code'] ?? '') === 'csrf_blocked',
+    'Suite 12c: cross-origin cookie-authenticated POST is blocked with 403 (' . $csrfRes['raw'] . ')'
+);
+
+// 12d: Brute-force admin_login (9 failed attempts -> 429 & IP blocklist), then admin_unblock_ip
+$bfRes = null;
+for ($i = 0; $i < 9; $i++) {
+    $bfRes = req("$api?action=admin_login", 'POST', ['password' => 'wrong_guess_' . $i]);
+}
+$dashBlocks = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+$blockedIps = array_column($dashBlocks['json']['security_blocks'] ?? [], 'ip');
+assert_true(
+    ($bfRes['code'] ?? 0) === 429
+    && ($bfRes['json']['code'] ?? '') === 'rate_limited'
+    && in_array('127.0.0.1', $blockedIps, true),
+    'Suite 12d-1: brute-force admin_login triggers 429 and records IP in security_blocks (' . ($bfRes['raw'] ?? '') . ')'
+);
+
+$unblk = req("$api?action=admin_unblock_ip", 'POST', ['ip' => '127.0.0.1'], $authHdr);
+$loginAfterUnblk = req("$api?action=admin_login", 'POST', ['password' => 'SuperAdmin!2026']);
+assert_true(
+    $unblk['code'] === 200
+    && $loginAfterUnblk['code'] === 200
+    && ($loginAfterUnblk['json']['ok'] ?? false) === true,
+    'Suite 12d-2: admin_unblock_ip clears IP block so valid admin_login succeeds'
+);
+
+// 12e: Security headers present & wildcard CORS NOT emitted on admin_status
+$admStat = req("$api?action=admin_status", 'GET', null, $authHdr);
+assert_true(
+    strtolower((string)($admStat['headers']['x-frame-options'] ?? '')) === 'sameorigin'
+    && strtolower((string)($admStat['headers']['x-content-type-options'] ?? '')) === 'nosniff'
+    && ($admStat['headers']['access-control-allow-origin'] ?? '') === '',
+    'Suite 12e: security headers set and wildcard CORS omitted on admin_status'
+);
+
+echo "ALL 12 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

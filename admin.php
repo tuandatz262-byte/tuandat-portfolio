@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
+ks_send_security_headers(true);
 $siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
 $webhookUrl = ks_base_url() . '/sepay_webhook.php';
 $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -758,6 +759,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="vipPrefixInput">Prefix Key VIP</label><input id="vipPrefixInput" type="text" value="VIP"></div>
               <div class="field"><label for="minWaitInput">Chống bypass tối thiểu (giây)</label><input id="minWaitInput" type="number" min="0" value="15"></div>
               <div class="field"><label for="autoPurgeDaysInput">Tự xoá Key Free &amp; VIP hết hạn quá (ngày, 0 = tắt)</label><input id="autoPurgeDaysInput" type="number" min="0" max="365" value="1"></div>
+              <div class="field"><label for="antiddosRpmInput">Giới hạn Anti-DDoS (req/phút/IP)</label><input id="antiddosRpmInput" type="number" min="30" max="2000" value="180"></div>
               <div class="field"><label for="decryptKeyInput">Decrypt Key (nội bộ)</label><input id="decryptKeyInput" type="text" class="mono"></div>
               <div class="field"><label for="newAdminPw">Đổi mật khẩu Admin mới (để trống nếu giữ nguyên)</label><input id="newAdminPw" type="password" placeholder="Tối thiểu 6 ký tự"></div>
               <div class="field"><label for="noelNoticeTitleInput">Tiêu đề thông báo nổi Noel</label><input id="noelNoticeTitleInput" type="text" maxlength="120" placeholder="Thông Báo Giáng Sinh 2026"></div>
@@ -777,8 +779,37 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         </form>
       </section>
 
-      <!-- TAB 7: VERIFY LOGS -->
+      <!-- TAB 7: VERIFY LOGS & FIREWALL -->
       <section id="tabLogs" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Tường lửa Anti-DDoS &amp; IP bị chặn</span>
+            <button type="button" id="clearSecLogsBtn" class="btn btn-warn btn-xs">Xoá nhật ký bảo mật</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <span class="pill pill-ok">Khoá kín downloads/ &amp; data/</span>
+            <span class="pill pill-ok">Anti-DDoS Rate Limit</span>
+            <span class="pill pill-ok">Chống Brute-Force (8 lần/5p)</span>
+            <span class="pill pill-ok">CSP · HSTS · Anti-CSRF</span>
+            <span class="pill pill-blue">Chặn HTTrack &amp; Scanner</span>
+          </div>
+          <div class="table-wrap" style="margin-bottom:16px;">
+            <table class="mobile-cards">
+              <thead><tr><th>IP đang bị chặn</th><th>Lý do</th><th>Số lần</th><th>Mở khoá lúc</th><th>Thao tác</th></tr></thead>
+              <tbody id="blockedIpsBody"><tr><td colspan="5" style="text-align:center;color:var(--fg-muted);">Không có IP nào đang bị chặn.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="card-title" style="font-size:0.94rem;margin-top:6px;">
+            <span>Sự kiện bảo mật gần nhất</span>
+          </div>
+          <div class="table-wrap">
+            <table class="mobile-cards">
+              <thead><tr><th>Thời gian</th><th>IP</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+              <tbody id="securityEventsBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có sự kiện bảo mật nào.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-title">
             <span>Nhật ký xác thực gần nhất</span>
@@ -985,6 +1016,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const apDays = cfg.auto_purge_expired_days ?? 1;
         $('autoPurgeDaysInput').value = apDays;
         $('autoPurgeBadge').textContent = apDays;
+        $('antiddosRpmInput').value = cfg.antiddos_max_rpm ?? 180;
         $('decryptKeyInput').value = cfg.decrypt_key || '';
         $('sepayBankCode').value = cfg.sepay_bank_code || 'MBBank';
         $('sepayAccNo').value = cfg.sepay_account_number || '';
@@ -1424,6 +1456,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             vip_key_prefix: $('vipPrefixInput').value.trim(),
             min_bypass_seconds: Number($('minWaitInput').value || 15),
             auto_purge_expired_days: Number($('autoPurgeDaysInput').value ?? 1),
+            antiddos_max_rpm: Number($('antiddosRpmInput').value || 180),
             decrypt_key: $('decryptKeyInput').value.trim(),
             new_admin_password: $('newAdminPw').value,
             sepay_bank_code: $('sepayBankCode').value.trim(),
@@ -1444,6 +1477,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           },
         });
         if (!data.ok) { toast(data.error || 'Lỗi lưu cấu hình.', true); return; }
+        if (data.token) {
+          token = data.token;
+          localStorage.setItem('ks_admin_token', token);
+        }
         $('newAdminPw').value = '';
         toast('Đã lưu toàn bộ cấu hình!'); loadDashboard();
       });
@@ -1457,8 +1494,39 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         else toast('Link4m OK: ' + data.short_url);
       });
 
-      // Logs
+      // Logs & Anti-DDoS Firewall
       function renderLogs() {
+        const blocks = state.security_blocks || [];
+        const bBody = $('blockedIpsBody');
+        if (bBody) {
+          bBody.innerHTML = blocks.length ? blocks.map((b) => `<tr>
+            <td data-label="IP bị chặn" class="mono"><strong>${esc(b.ip)}</strong></td>
+            <td data-label="Lý do">${esc(b.reason)}</td>
+            <td data-label="Số lần" class="mono">${esc(b.hits)}</td>
+            <td data-label="Mở khoá lúc" class="mono">${esc(fmtTime(b.blocked_until))}</td>
+            <td data-label="Thao tác" class="actions-cell"><button type="button" class="btn-xs btn-success" data-unblock-ip="${esc(b.ip)}">Gỡ chặn</button></td>
+          </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--fg-muted);">Không có IP nào đang bị chặn.</td></tr>';
+          bBody.querySelectorAll('[data-unblock-ip]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const ip = btn.getAttribute('data-unblock-ip');
+              const { data } = await api('admin_unblock_ip', { method: 'POST', body: { ip } });
+              if (!data.ok) toast(data.error || 'Lỗi gỡ chặn IP.', true);
+              else { toast('Đã gỡ chặn IP ' + ip); loadDashboard(); }
+            });
+          });
+        }
+
+        const events = state.security_events || [];
+        const eBody = $('securityEventsBody');
+        if (eBody) {
+          eBody.innerHTML = events.length ? events.map((ev) => `<tr>
+            <td data-label="Thời gian" class="mono">${esc(fmtTime(ev.created_at))}</td>
+            <td data-label="IP" class="mono">${esc(ev.ip)}</td>
+            <td data-label="Hành động"><span class="pill ${ev.action === 'ip_blocked' ? 'pill-bad' : 'pill-warn'}">${esc(ev.action)}</span></td>
+            <td data-label="Chi tiết">${esc(ev.reason)}</td>
+          </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có sự kiện bảo mật nào.</td></tr>';
+        }
+
         const logs = state.verify_logs || [];
         $('logsTableBody').innerHTML = logs.length ? logs.map((l) => `<tr>
           <td data-label="Thời gian" class="mono">${esc(fmtTime(l.created_at))}</td>
@@ -1469,6 +1537,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <td data-label="Chi tiết">${esc(l.message)}</td>
         </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);">Chưa có nhật ký nào.</td></tr>';
       }
+      $('clearSecLogsBtn')?.addEventListener('click', async () => {
+        if (!confirm('Xoá toàn bộ nhật ký sự kiện bảo mật?')) return;
+        await api('admin_clear_security_logs', { method: 'POST', body: {} }); toast('Đã xoá nhật ký bảo mật!'); loadDashboard();
+      });
       $('clearLogsBtn').addEventListener('click', async () => {
         if (!confirm('Xoá toàn bộ nhật ký xác thực?')) return;
         await api('admin_clear_logs', { method: 'POST', body: {} }); toast('Đã xoá nhật ký!'); loadDashboard();

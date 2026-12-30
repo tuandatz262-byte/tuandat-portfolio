@@ -333,6 +333,12 @@ jobs:
               ftps.storbinary("STOR data/.htaccess", io.BytesIO(data_htaccess))
               ftps.storbinary("STOR data/index.html", io.BytesIO(b""))
               ftps.storbinary("STOR data/env.php", io.BytesIO(env_php))
+              ensure_dir("data/uploads")
+              ftps.storbinary("STOR data/uploads/.htaccess", io.BytesIO(data_htaccess))
+              ftps.storbinary("STOR data/uploads/index.html", io.BytesIO(b""))
+              ensure_dir("downloads")
+              ftps.storbinary("STOR downloads/.htaccess", io.BytesIO(data_htaccess))
+              ftps.storbinary("STOR downloads/index.html", io.BytesIO(b""))
 
               ftps.voidcmd("TYPE I")
               for cf in check_files:

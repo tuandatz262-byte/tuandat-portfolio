@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
+ks_send_security_headers(true);
 
 $isAdmin = ks_check_admin($ksPdo);
 $siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');

@@ -13,6 +13,33 @@ if (realpath(__FILE__) === realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''))
     exit;
 }
 
+@ini_set('display_errors', '0');
+@ini_set('expose_php', '0');
+
+function ks_is_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+}
+
+function ks_send_security_headers(bool $isHtml = false): void {
+    if (headers_sent() || PHP_SAPI === 'cli') return;
+    @header_remove('X-Powered-By');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+    header('X-XSS-Protection: 1; mode=block');
+    if (ks_is_https()) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+    if ($isHtml) {
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+    }
+}
+
+ks_send_security_headers(false);
+
 $ksDataDir = getenv('KEY_DATA_DIR') ?: (__DIR__ . '/data');
 if (!is_dir($ksDataDir)) {
     @mkdir($ksDataDir, 0755, true);
@@ -35,7 +62,7 @@ function ks_json_out(array $data, int $status = 200): never {
 }
 
 function ks_read_input(): array {
-    $raw = file_get_contents('php://input');
+    $raw = file_get_contents('php://input', false, null, 0, 1048576);
     $json = (is_string($raw) && trim($raw) !== '') ? json_decode($raw, true) : null;
     if (!is_array($json)) {
         $json = [];
@@ -212,6 +239,23 @@ function ks_open_db(string $dataDir, array $env): PDO {
             UNIQUE(user_id, app_id)
         );
         CREATE INDEX IF NOT EXISTS idx_app_purchases_user ON app_purchases(user_id, id DESC);
+
+        CREATE TABLE IF NOT EXISTS ip_blocks (
+            ip TEXT PRIMARY KEY,
+            reason TEXT NOT NULL,
+            hits INTEGER NOT NULL DEFAULT 1,
+            blocked_until INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS security_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ip TEXT NOT NULL,
+            action TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_security_events_time ON security_events(id DESC);
     SQL);
 
     // Idempotent column migrations for existing hosting databases
@@ -274,6 +318,7 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'noel_notice_body'         => "Chào mừng bạn đến với hệ thống Key tự động!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.",
         'auto_purge_expired_days'  => '1',
         'auto_purge_total_deleted' => '0',
+        'antiddos_max_rpm'         => '180',
     ];
 
     $ins = $pdo->prepare('INSERT OR IGNORE INTO settings(key, val) VALUES(:k, :v)');
@@ -368,6 +413,12 @@ function ks_uploads_dir(): string {
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
     }
+    if (!is_file($dir . '/.htaccess')) {
+        @file_put_contents($dir . '/.htaccess', "Options -Indexes\nRequire all denied\n");
+    }
+    if (!is_file($dir . '/index.html')) {
+        @file_put_contents($dir . '/index.html', '');
+    }
     return $dir;
 }
 
@@ -458,14 +509,16 @@ function ks_base_url(): string {
 }
 
 function ks_client_ip(): string {
-    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'] as $k) {
-        if (!empty($_SERVER[$k])) {
-            $parts = explode(',', (string)$_SERVER[$k]);
-            $ip = trim($parts[0]);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
+    // Only trust CF-Connecting-IP when request clearly passes through Cloudflare (CF-Ray present)
+    if (!empty($_SERVER['HTTP_CF_RAY']) && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+        $cfIp = trim((string)$_SERVER['HTTP_CF_CONNECTING_IP']);
+        if (filter_var($cfIp, FILTER_VALIDATE_IP)) {
+            return $cfIp;
         }
+    }
+    $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    if (filter_var($remote, FILTER_VALIDATE_IP)) {
+        return $remote;
     }
     return '0.0.0.0';
 }
@@ -477,11 +530,10 @@ function ks_get_or_set_fingerprint(): string {
     }
     $fp = bin2hex(random_bytes(16));
     if (!headers_sent()) {
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         setcookie('ks_fp', $fp, [
             'expires'  => time() + 86400 * 30,
             'path'     => '/',
-            'secure'   => $secure,
+            'secure'   => ks_is_https(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -490,9 +542,14 @@ function ks_get_or_set_fingerprint(): string {
     return $fp;
 }
 
-function ks_make_admin_token(string $secret): string {
+function ks_pw_digest(string $pwHash): string {
+    return substr(hash('sha256', $pwHash), 0, 12);
+}
+
+function ks_make_admin_token(string $secret, string $pwHash = ''): string {
     $exp = time() + 86400 * 30;
-    $payload = 'admin|' . $exp;
+    $pvd = ks_pw_digest($pwHash);
+    $payload = 'admin|' . $exp . '|' . $pvd;
     $sig = hash_hmac('sha256', $payload, $secret);
     return base64_encode($payload . '|' . $sig);
 }
@@ -514,11 +571,15 @@ function ks_check_admin(PDO $pdo): bool {
     $decoded = base64_decode($tok, true);
     if (!is_string($decoded)) return false;
     $parts = explode('|', $decoded);
-    if (count($parts) !== 3 || $parts[0] !== 'admin') return false;
+    if (count($parts) !== 4 || $parts[0] !== 'admin') return false;
     $exp = (int)$parts[1];
+    $pvd = (string)$parts[2];
+    $sig = (string)$parts[3];
     if ($exp < time()) return false;
-    $expected = hash_hmac('sha256', 'admin|' . $exp, ks_get_setting($pdo, 'app_secret'));
-    return hash_equals($expected, $parts[2]);
+    $curHash = ks_get_setting($pdo, 'admin_password_hash');
+    if (!hash_equals(ks_pw_digest($curHash), $pvd)) return false;
+    $expected = hash_hmac('sha256', 'admin|' . $exp . '|' . $pvd, ks_get_setting($pdo, 'app_secret'));
+    return hash_equals($expected, $sig);
 }
 
 function ks_require_admin(PDO $pdo): void {
@@ -1147,9 +1208,10 @@ function ks_validate_gmail(string $email): string {
     return $e;
 }
 
-function ks_make_user_token(int $userId, string $secret): string {
+function ks_make_user_token(int $userId, string $secret, string $pwHash = ''): string {
     $exp = time() + 86400 * 30;
-    $payload = 'user|' . $userId . '|' . $exp;
+    $pvd = ks_pw_digest($pwHash);
+    $payload = 'user|' . $userId . '|' . $exp . '|' . $pvd;
     $sig = hash_hmac('sha256', $payload, $secret);
     return base64_encode($payload . '|' . $sig);
 }
@@ -1173,17 +1235,20 @@ function ks_current_user(PDO $pdo): ?array {
     $decoded = base64_decode($tok, true);
     if (!is_string($decoded)) return null;
     $parts = explode('|', $decoded);
-    if (count($parts) !== 4 || $parts[0] !== 'user') return null;
+    if (count($parts) !== 5 || $parts[0] !== 'user') return null;
     $uid = (int)$parts[1];
     $exp = (int)$parts[2];
+    $pvd = (string)$parts[3];
+    $sig = (string)$parts[4];
     if ($uid <= 0 || $exp < time()) return null;
-    $expected = hash_hmac('sha256', 'user|' . $uid . '|' . $exp, ks_get_setting($pdo, 'app_secret'));
-    if (!hash_equals($expected, $parts[3])) return null;
+    $expected = hash_hmac('sha256', 'user|' . $uid . '|' . $exp . '|' . $pvd, ks_get_setting($pdo, 'app_secret'));
+    if (!hash_equals($expected, $sig)) return null;
 
     $st = $pdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
     $st->execute([':id' => $uid]);
     $row = $st->fetch();
     if ($row === false || !empty($row['is_banned'])) return null;
+    if (!hash_equals(ks_pw_digest((string)($row['password_hash'] ?? '')), $pvd)) return null;
     return $row;
 }
 
@@ -1607,5 +1672,200 @@ function ks_auto_purge_expired_keys(PDO $pdo): int {
     return $count;
 }
 
+function ks_ratelimit_dir(): string {
+    $dir = ($GLOBALS['ksDataDir'] ?? (__DIR__ . '/data')) . '/ratelimit';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    if (!is_file($dir . '/.htaccess')) {
+        @file_put_contents($dir . '/.htaccess', "Options -Indexes\nRequire all denied\n");
+    }
+    return $dir;
+}
+
+function ks_log_security_event(PDO $pdo, string $ip, string $action, string $reason): void {
+    try {
+        $pdo->prepare('INSERT INTO security_events(ip, action, reason, created_at) VALUES(:ip, :act, :rs, :t)')
+            ->execute([
+                ':ip'  => mb_substr($ip, 0, 64),
+                ':act' => mb_substr($action, 0, 48),
+                ':rs'  => mb_substr($reason, 0, 200),
+                ':t'   => time(),
+            ]);
+        // Keep table compact (max 300 rows)
+        $cnt = (int)$pdo->query('SELECT COUNT(*) FROM security_events')->fetchColumn();
+        if ($cnt > 320) {
+            $pdo->exec('DELETE FROM security_events WHERE id NOT IN (SELECT id FROM security_events ORDER BY id DESC LIMIT 300)');
+        }
+    } catch (Throwable $e) {
+        // Never crash request due to audit logging
+    }
+}
+
+function ks_block_ip(PDO $pdo, string $ip, string $reason, int $durationSec = 300): void {
+    if ($ip === '' || $ip === '0.0.0.0') return;
+    $now = time();
+    $until = $now + max(30, $durationSec);
+    try {
+        $st = $pdo->prepare(
+            'INSERT INTO ip_blocks(ip, reason, hits, blocked_until, created_at)
+             VALUES(:ip, :rs, 1, :bu, :crt)
+             ON CONFLICT(ip) DO UPDATE SET
+               reason = excluded.reason,
+               hits = ip_blocks.hits + 1,
+               blocked_until = CASE WHEN excluded.blocked_until > ip_blocks.blocked_until THEN excluded.blocked_until ELSE ip_blocks.blocked_until END'
+        );
+        $st->execute([':ip' => $ip, ':rs' => mb_substr($reason, 0, 180), ':bu' => $until, ':crt' => $now]);
+        ks_log_security_event($pdo, $ip, 'ip_blocked', $reason . " ({$durationSec}s)");
+    } catch (Throwable $e) {
+        // Ignore transient SQLite lock
+    }
+}
+
+function ks_is_ip_blocked(PDO $pdo, string $ip): ?array {
+    if ($ip === '' || $ip === '0.0.0.0') return null;
+    try {
+        $st = $pdo->prepare('SELECT * FROM ip_blocks WHERE ip = :ip AND blocked_until > :now LIMIT 1');
+        $st->execute([':ip' => $ip, ':now' => time()]);
+        $row = $st->fetch();
+        return $row !== false ? $row : null;
+    } catch (Throwable $e) {
+        return null;
+    }
+}
+
+function ks_rate_limit_file(string $bucket, string $ip): string {
+    $safeBucket = preg_replace('/[^a-zA-Z0-9_-]/', '_', $bucket) ?: 'default';
+    return ks_ratelimit_dir() . '/' . $safeBucket . '_' . sha1($ip) . '.json';
+}
+
+function ks_rate_limit_clear(string $bucket, string $ip): void {
+    $f = ks_rate_limit_file($bucket, $ip);
+    if (is_file($f)) {
+        @unlink($f);
+    }
+}
+
+function ks_rate_limit_hit(
+    PDO $pdo,
+    string $bucket,
+    string $ip,
+    int $maxHits,
+    int $windowSec,
+    bool $autoBan = false,
+    int $banSec = 300
+): array {
+    $now = time();
+    $file = ks_rate_limit_file($bucket, $ip);
+    $fp = @fopen($file, 'c+');
+    if ($fp === false) {
+        return ['allowed' => true, 'remaining' => $maxHits, 'retry_after' => 0, 'count' => 1];
+    }
+    try {
+        if (!@flock($fp, LOCK_EX)) {
+            return ['allowed' => true, 'remaining' => $maxHits, 'retry_after' => 0, 'count' => 1];
+        }
+        $raw = stream_get_contents($fp);
+        $timestamps = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+        if (!is_array($timestamps)) $timestamps = [];
+
+        $cutoff = $now - max(1, $windowSec);
+        $timestamps = array_values(array_filter($timestamps, fn($t): bool => is_int($t) && $t > $cutoff));
+        $timestamps[] = $now;
+        $count = count($timestamps);
+
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, (string)json_encode(array_slice($timestamps, -max($maxHits * 3, 60))));
+        fflush($fp);
+    } finally {
+        @flock($fp, LOCK_UN);
+        fclose($fp);
+    }
+
+    if ($count > $maxHits) {
+        $oldest = (int)($timestamps[0] ?? $now);
+        $retryAfter = max(1, ($oldest + $windowSec) - $now);
+        if ($autoBan) {
+            ks_block_ip($pdo, $ip, "Vượt giới hạn [{$bucket}]: {$count}/{$maxHits} trong {$windowSec}s", $banSec);
+        }
+        return ['allowed' => false, 'remaining' => 0, 'retry_after' => $retryAfter, 'count' => $count];
+    }
+    return ['allowed' => true, 'remaining' => max(0, $maxHits - $count), 'retry_after' => 0, 'count' => $count];
+}
+
+function ks_check_same_origin(): void {
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if (!in_array($method, ['POST', 'PUT', 'DELETE', 'PATCH'], true)) return;
+
+    // Allow token-header API clients (non-cookie bearer/X-User-Token)
+    $hasAuthHdr = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '')) !== '';
+    $hasUserHdr = trim((string)($_SERVER['HTTP_X_USER_TOKEN'] ?? '')) !== '';
+    if ($hasAuthHdr || $hasUserHdr) return;
+
+    $hasCookie = !empty($_COOKIE['ks_admin_token']) || !empty($_COOKIE['ks_user_token']);
+    if (!$hasCookie) return;
+
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin === '') return;
+
+    $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+    $httpHost = strtolower((string)preg_replace('/:\d+$/', '', trim((string)($_SERVER['HTTP_HOST'] ?? ''))));
+    if ($originHost === '' || $httpHost === '' || $originHost !== $httpHost) {
+        ks_json_out(['ok' => false, 'code' => 'csrf_blocked', 'error' => 'Cross-origin request blocked.'], 403);
+    }
+}
+
+function ks_antiddos_guard(PDO $pdo): void {
+    if (PHP_SAPI === 'cli') return;
+    $script = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (in_array($script, ['sepay_webhook.php', 'cron_sepay.php', 'cron1s.php'], true)) {
+        return;
+    }
+    if (($_GET['action'] ?? '') === 'sepay_webhook') {
+        return;
+    }
+    // Never lock out a valid HMAC-authenticated Admin from managing firewall/unblocking IPs
+    if (ks_check_admin($pdo)) {
+        return;
+    }
+    $ip = ks_client_ip();
+    $block = ks_is_ip_blocked($pdo, $ip);
+    if ($block !== null) {
+        $retry = max(1, (int)$block['blocked_until'] - time());
+        if (!headers_sent()) {
+            header('Retry-After: ' . $retry);
+        }
+        ks_json_out([
+            'ok'          => false,
+            'code'        => 'rate_limited',
+            'error'       => "IP của bạn đang tạm khoá do gửi yêu cầu bất thường. Thử lại sau {$retry}s.",
+            'retry_after' => $retry,
+        ], 429);
+    }
+
+    $envMax = getenv('KS_RL_GLOBAL_MAX');
+    $maxRpm = ($envMax !== false && (int)$envMax > 0)
+        ? (int)$envMax
+        : max(30, min(2000, (int)ks_get_setting($pdo, 'antiddos_max_rpm', '180')));
+
+    $rl = ks_rate_limit_hit($pdo, 'global', $ip, $maxRpm, 60, false);
+    if (!$rl['allowed']) {
+        if ($rl['count'] >= $maxRpm * 2) {
+            ks_block_ip($pdo, $ip, "DDoS flood detected: {$rl['count']} req/60s", 300);
+        }
+        if (!headers_sent()) {
+            header('Retry-After: ' . $rl['retry_after']);
+        }
+        ks_json_out([
+            'ok'          => false,
+            'code'        => 'rate_limited',
+            'error'       => 'Quá nhiều yêu cầu từ IP của bạn. Vui lòng chậm lại.',
+            'retry_after' => $rl['retry_after'],
+        ], 429);
+    }
+}
+
 $ksPdo = ks_open_db($ksDataDir, $ksEnv);
 $ksAutoPurgedKeys = ks_auto_purge_expired_keys($ksPdo);
+ks_antiddos_guard($ksPdo);

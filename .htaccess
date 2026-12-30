@@ -3,29 +3,56 @@ DirectoryIndex index.php index.html
 
 SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 
+# Block dotfiles (.env, .git, .htaccess, .user.ini, etc.)
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|db|log)$">
+# Block database, backup, archive, source code, and config files
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|db|log|lock|bak|old|orig|save|swp|sql|zip|tar|gz|rar|dylib|mm|m|h|c|cpp|sh|py|md|ini|yml|yaml|env|json|plist)$">
     Require all denied
 </FilesMatch>
 
+# Block direct access to core engine
 <Files "core.php">
     Require all denied
 </Files>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Block direct HTTP access to protected directories (prevents leaking dylib, source zip, DB, uploads)
+    RewriteRule ^(downloads|data|ios_dylib|tests|storage|\.git|\.github)(/|$) - [F,L,NC]
+
+    # Block dangerous HTTP methods
+    RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK) [NC]
+    RewriteRule .* - [F,L]
+
+    # Block known site-cloners & vulnerability scanners (keep curl/python/NSURLSession allowed for API & iOS dylib)
+    RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\ Explorer|Teleport|WebZIP|Cyotek|sqlmap|nikto|acunetix|nessus|nmap|masscan|zgrab|dirbuster|gobuster|wpscan|havij|libwww-perl|wget) [NC]
+    RewriteRule .* - [F,L]
+
+    # Block obvious SQLi / LFI / XSS / PHP-wrapper probes in query strings
+    RewriteCond %{QUERY_STRING} (\.\./|\.\.\\) [NC,OR]
+    RewriteCond %{QUERY_STRING} (union(\s|%20)+select|(<|%3c)script|etc/passwd|(php|expect|phar|glob)://|(base64_encode|passthru\()) [NC]
+    RewriteRule .* - [F,L]
+
+    # Clean URLs
     RewriteRule ^getkey/?$ index.php [L,QSA]
     RewriteRule ^admin/?$ admin.php [L,QSA]
     RewriteRule ^(api-server|api-key|api-docs)/?$ api-server.php [L,QSA]
     RewriteRule ^verify/?$ verify.php [L,QSA]
     RewriteRule ^download-dylib/?$ download.php?file=dylib [L,QSA]
-    RewriteRule ^ios_dylib(/|$) - [F,L]
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    Header always set X-XSS-Protection "1; mode=block"
+
     <FilesMatch "\.(php|html|htm)$">
         Header set Cache-Control "no-cache, no-store, must-revalidate"
         Header set Pragma "no-cache"

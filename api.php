@@ -17,9 +17,14 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-User-Token, X-SePay-ApiKey');
+
+$action = (string)($_GET['action'] ?? 'health');
+$publicCorsActions = ['health', 'verify', 'check', 'apps', 'packages'];
+if (in_array($action, $publicCorsActions, true)) {
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-User-Token, X-SePay-ApiKey');
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
@@ -28,7 +33,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
 
 require_once __DIR__ . '/core.php';
 
-$action = (string)($_GET['action'] ?? 'health');
+$reqIp = ks_client_ip();
+if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST'
+    && !in_array($action, ['verify', 'check', 'sepay_webhook', 'start_getkey'], true)) {
+    ks_check_same_origin();
+}
+
 $in = ks_read_input();
 
 switch ($action) {
@@ -51,12 +61,22 @@ switch ($action) {
         ]);
 
     case 'verify':
+        $rl = ks_rate_limit_hit($ksPdo, 'verify', $reqIp, 90, 60);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            ks_json_out(['ok' => false, 'status' => 'rate_limited', 'code' => 'rate_limited', 'error' => 'Quá nhiều lượt kiểm tra Key. Vui lòng thử lại sau.'], 429);
+        }
         $keyCode  = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
         $deviceId = (string)($in['device_id'] ?? $in['uuid'] ?? $in['hwid'] ?? '');
-        $res = ks_verify_license_key($ksPdo, $keyCode, $deviceId, ks_client_ip(), true);
+        $res = ks_verify_license_key($ksPdo, $keyCode, $deviceId, $reqIp, true);
         ks_json_out($res, 200);
 
     case 'check':
+        $rl = ks_rate_limit_hit($ksPdo, 'verify', $reqIp, 90, 60);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            ks_json_out(['ok' => false, 'status' => 'rate_limited', 'code' => 'rate_limited', 'error' => 'Quá nhiều lượt tra cứu Key. Vui lòng thử lại sau.'], 429);
+        }
         $keyCode  = (string)($in['key'] ?? $in['key_code'] ?? $in['license'] ?? '');
         $deviceId = (string)($in['device_id'] ?? $in['uuid'] ?? $in['hwid'] ?? '');
         $res = ks_check_key_readonly($ksPdo, $keyCode, $deviceId);
@@ -71,8 +91,13 @@ switch ($action) {
         ]);
 
     case 'start_getkey':
+        $rl = ks_rate_limit_hit($ksPdo, 'write_pub', $reqIp, 25, 300);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.'], 429);
+        }
         $fp = ks_get_or_set_fingerprint();
-        $res = ks_start_link4m_challenge($ksPdo, '', $fp, ks_client_ip());
+        $res = ks_start_link4m_challenge($ksPdo, '', $fp, $reqIp);
         ks_json_out($res, $res['ok'] ? 200 : 400);
 
     case 'apps':
@@ -105,6 +130,11 @@ switch ($action) {
     // USER AUTH (GMAIL + LEGAL TERMS), SEPAY TOP-UP & BUY KEY
     // =========================================================================
     case 'user_register':
+        $rl = ks_rate_limit_hit($ksPdo, 'write_pub', $reqIp, 25, 300);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.'], 429);
+        }
         $email = ks_validate_gmail((string)($in['email'] ?? ''));
         if ($email === '') {
             ks_json_out(['ok' => false, 'error' => 'Vui lòng nhập địa chỉ Gmail hợp lệ (@gmail.com).'], 400);
@@ -128,6 +158,7 @@ switch ($action) {
         }
 
         $now = time();
+        $pwHash = password_hash($pw, PASSWORD_DEFAULT);
         $ins = $ksPdo->prepare(
             'INSERT INTO users(email, display_name, password_hash, balance, terms_accepted, terms_accepted_at, is_banned, created_at, last_login_at)
              VALUES(:e, :dn, :ph, 0, 1, :ta, 0, :ct, :ll)'
@@ -135,18 +166,17 @@ switch ($action) {
         $ins->execute([
             ':e'  => $email,
             ':dn' => $displayName,
-            ':ph' => password_hash($pw, PASSWORD_DEFAULT),
+            ':ph' => $pwHash,
             ':ta' => $now,
             ':ct' => $now,
             ':ll' => $now,
         ]);
         $uid = (int)$ksPdo->lastInsertId();
-        $tok = ks_make_user_token($uid, ks_get_setting($ksPdo, 'app_secret'));
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $tok = ks_make_user_token($uid, ks_get_setting($ksPdo, 'app_secret'), $pwHash);
         setcookie('ks_user_token', $tok, [
             'expires'  => $now + 86400 * 30,
             'path'     => '/',
-            'secure'   => $secure,
+            'secure'   => ks_is_https(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -155,6 +185,12 @@ switch ($action) {
         ks_json_out(['ok' => true, 'token' => $tok, 'user' => ks_format_user_public((array)$sel->fetch())]);
 
     case 'user_login':
+        $blk = ks_is_ip_blocked($ksPdo, $reqIp);
+        if ($blk !== null) {
+            $retry = max(1, (int)$blk['blocked_until'] - time());
+            header('Retry-After: ' . $retry);
+            ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {$retry}s."], 429);
+        }
         $email = ks_validate_gmail((string)($in['email'] ?? ''));
         $pw = (string)($in['password'] ?? '');
         if ($email === '' || $pw === '') {
@@ -164,21 +200,26 @@ switch ($action) {
         $st->execute([':e' => $email]);
         $row = $st->fetch();
         if ($row === false || !password_verify($pw, (string)$row['password_hash'])) {
+            $rl = ks_rate_limit_hit($ksPdo, 'auth_fail', $reqIp, 8, 300, true, 300);
+            if (!$rl['allowed']) {
+                header('Retry-After: ' . $rl['retry_after']);
+                ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => 'Sai mật khẩu quá nhiều lần. IP bị tạm khoá 5 phút.'], 429);
+            }
             ks_json_out(['ok' => false, 'error' => 'Gmail hoặc mật khẩu không chính xác.'], 401);
         }
         if (!empty($row['is_banned'])) {
             ks_json_out(['ok' => false, 'error' => 'Tài khoản này đã bị tạm khoá. Vui lòng liên hệ Admin.'], 403);
         }
+        ks_rate_limit_clear('auth_fail', $reqIp);
         $now = time();
         $ksPdo->prepare('UPDATE users SET last_login_at = :t WHERE id = :id')
             ->execute([':t' => $now, ':id' => (int)$row['id']]);
         $row['last_login_at'] = $now;
-        $tok = ks_make_user_token((int)$row['id'], ks_get_setting($ksPdo, 'app_secret'));
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $tok = ks_make_user_token((int)$row['id'], ks_get_setting($ksPdo, 'app_secret'), (string)$row['password_hash']);
         setcookie('ks_user_token', $tok, [
             'expires'  => $now + 86400 * 30,
             'path'     => '/',
-            'secure'   => $secure,
+            'secure'   => ks_is_https(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -264,6 +305,11 @@ switch ($action) {
         ]);
 
     case 'create_topup':
+        $rl = ks_rate_limit_hit($ksPdo, 'write_pub', $reqIp, 25, 300);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => 'Bạn tạo đơn quá nhanh. Vui lòng thử lại sau ít phút.'], 429);
+        }
         $u = ks_require_user($ksPdo);
         $minAmt = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
         $amount = (int)($in['amount'] ?? 0);
@@ -440,7 +486,7 @@ switch ($action) {
             ]);
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            ks_json_out(['ok' => false, 'error' => 'Lỗi mua Key: ' . $e->getMessage()], 500);
+            ks_json_out(['ok' => false, 'error' => 'Lỗi hệ thống khi mua Key, vui lòng thử lại sau.'], 500);
         }
 
     case 'buy_app':
@@ -538,7 +584,7 @@ switch ($action) {
             ]);
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            ks_json_out(['ok' => false, 'error' => 'Lỗi mua ứng dụng: ' . $e->getMessage()], 500);
+            ks_json_out(['ok' => false, 'error' => 'Lỗi hệ thống khi mua ứng dụng, vui lòng thử lại sau.'], 500);
         }
 
     case 'user_update_profile':
@@ -558,6 +604,7 @@ switch ($action) {
 
         $newPw = (string)($in['new_password'] ?? '');
         $curPw = (string)($in['current_password'] ?? '');
+        $newTok = null;
         if ($newPw !== '') {
             if (!password_verify($curPw, (string)$u['password_hash'])) {
                 ks_json_out(['ok' => false, 'error' => 'Mật khẩu hiện tại không chính xác.'], 400);
@@ -565,15 +612,24 @@ switch ($action) {
             if (strlen($newPw) < 6) {
                 ks_json_out(['ok' => false, 'error' => 'Mật khẩu mới phải từ 6 ký tự trở lên.'], 400);
             }
+            $newHash = password_hash($newPw, PASSWORD_DEFAULT);
             $ksPdo->prepare('UPDATE users SET display_name = :dn, telegram_handle = :tg, bio = :bio, avatar_color = :ac, password_hash = :ph WHERE id = :id')
                 ->execute([
                     ':dn'  => $displayName,
                     ':tg'  => $telegramHandle,
                     ':bio' => $bio,
                     ':ac'  => $avatarColor,
-                    ':ph'  => password_hash($newPw, PASSWORD_DEFAULT),
+                    ':ph'  => $newHash,
                     ':id'  => $uid,
                 ]);
+            $newTok = ks_make_user_token($uid, ks_get_setting($ksPdo, 'app_secret'), $newHash);
+            setcookie('ks_user_token', $newTok, [
+                'expires'  => time() + 86400 * 30,
+                'path'     => '/',
+                'secure'   => ks_is_https(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
         } else {
             $ksPdo->prepare('UPDATE users SET display_name = :dn, telegram_handle = :tg, bio = :bio, avatar_color = :ac WHERE id = :id')
                 ->execute([
@@ -588,7 +644,11 @@ switch ($action) {
         $sel = $ksPdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
         $sel->execute([':id' => $uid]);
         $fresh = (array)$sel->fetch();
-        ks_json_out(['ok' => true, 'user' => ks_format_user_public($fresh)]);
+        $out = ['ok' => true, 'user' => ks_format_user_public($fresh)];
+        if ($newTok !== null) {
+            $out['token'] = $newTok;
+        }
+        ks_json_out($out);
 
     case 'sepay_webhook':
         $res = ks_process_sepay_webhook($ksPdo, $in, ks_extract_sepay_apikey());
@@ -601,19 +661,31 @@ switch ($action) {
         ks_json_out(['ok' => true, 'authenticated' => ks_check_admin($ksPdo)]);
 
     case 'admin_login':
+        $blk = ks_is_ip_blocked($ksPdo, $reqIp);
+        if ($blk !== null) {
+            $retry = max(1, (int)$blk['blocked_until'] - time());
+            header('Retry-After: ' . $retry);
+            ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => "Đăng nhập Admin sai quá nhiều lần. Thử lại sau {$retry}s."], 429);
+        }
         $pw = (string)($in['password'] ?? '');
         $hash = ks_get_setting($ksPdo, 'admin_password_hash');
         if ($pw === '' || $hash === '' || !password_verify($pw, $hash)) {
+            $rl = ks_rate_limit_hit($ksPdo, 'auth_fail', $reqIp, 8, 300, true, 300);
+            ks_log_security_event($ksPdo, $reqIp, 'admin_login_fail', "Sai mật khẩu Admin (lần {$rl['count']})");
+            if (!$rl['allowed']) {
+                header('Retry-After: ' . $rl['retry_after']);
+                ks_json_out(['ok' => false, 'code' => 'rate_limited', 'error' => 'Sai mật khẩu Admin quá nhiều lần. IP bị tạm khoá 5 phút.'], 429);
+            }
             ks_json_out(['ok' => false, 'error' => 'Mật khẩu Admin không chính xác.'], 401);
         }
-        $token = ks_make_admin_token(ks_get_setting($ksPdo, 'app_secret'));
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        ks_rate_limit_clear('auth_fail', $reqIp);
+        $token = ks_make_admin_token(ks_get_setting($ksPdo, 'app_secret'), $hash);
         setcookie('ks_admin_token', $token, [
             'expires'  => time() + 86400 * 30,
             'path'     => '/',
-            'secure'   => $secure,
+            'secure'   => ks_is_https(),
             'httponly' => true,
-            'samesite' => 'Lax',
+            'samesite' => 'Strict',
         ]);
         ks_json_out(['ok' => true, 'token' => $token]);
 
@@ -667,6 +739,9 @@ switch ($action) {
         }
         $cronLastAt = (int)ks_get_setting($ksPdo, 'sepay_cron_last_run_at', '0');
 
+        $secBlocks = $ksPdo->query('SELECT * FROM ip_blocks WHERE blocked_until > ' . $now . ' ORDER BY blocked_until DESC LIMIT 100')->fetchAll();
+        $secEvents = $ksPdo->query('SELECT * FROM security_events ORDER BY id DESC LIMIT 40')->fetchAll();
+
         ks_json_out([
             'ok'                 => true,
             'stats'              => $stats,
@@ -679,6 +754,8 @@ switch ($action) {
             'key_purchases'      => $purchasesList,
             'dylib_meta'         => ks_read_dylib_meta(__DIR__),
             'verify_logs'        => $logs,
+            'security_blocks'    => $secBlocks,
+            'security_events'    => $secEvents,
             'settings'           => [
                 'site_name'             => ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER'),
                 'link4m_api_token_set'  => $l4mTok !== '',
@@ -691,6 +768,7 @@ switch ($action) {
                 'min_bypass_seconds'       => max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15')),
                 'auto_purge_expired_days'  => max(0, (int)ks_get_setting($ksPdo, 'auto_purge_expired_days', '1')),
                 'auto_purge_total_deleted' => (int)ks_get_setting($ksPdo, 'auto_purge_total_deleted', '0'),
+                'antiddos_max_rpm'         => max(30, min(2000, (int)ks_get_setting($ksPdo, 'antiddos_max_rpm', '180'))),
                 'decrypt_key'              => ks_get_setting($ksPdo, 'decrypt_key'),
                 'public_api_note'       => ks_get_setting($ksPdo, 'public_api_note'),
                 'sepay_bank_code'       => ks_get_setting($ksPdo, 'sepay_bank_code', 'MBBank'),
@@ -770,7 +848,7 @@ switch ($action) {
             $ksPdo->exec('COMMIT');
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            $errMsg = str_contains($e->getMessage(), 'UNIQUE') ? 'Mã Key tuỳ chỉnh đã tồn tại trên hệ thống.' : ('Lỗi tạo Key: ' . $e->getMessage());
+            $errMsg = str_contains($e->getMessage(), 'UNIQUE') ? 'Mã Key tuỳ chỉnh đã tồn tại trên hệ thống.' : 'Lỗi hệ thống khi tạo Key.';
             ks_json_out(['ok' => false, 'error' => $errMsg], 400);
         }
 
@@ -959,13 +1037,50 @@ switch ($action) {
         if (isset($in['auto_purge_expired_days'])) {
             ks_set_setting($ksPdo, 'auto_purge_expired_days', (string)max(0, min(365, (int)$in['auto_purge_expired_days'])));
         }
+        if (isset($in['antiddos_max_rpm'])) {
+            ks_set_setting($ksPdo, 'antiddos_max_rpm', (string)max(30, min(2000, (int)$in['antiddos_max_rpm'])));
+        }
+        $newAdminTok = null;
         if (!empty($in['new_admin_password'])) {
             $npw = (string)$in['new_admin_password'];
             if (strlen($npw) < 6) {
                 ks_json_out(['ok' => false, 'error' => 'Mật khẩu Admin mới phải từ 6 ký tự trở lên.'], 400);
             }
-            ks_set_setting($ksPdo, 'admin_password_hash', password_hash($npw, PASSWORD_DEFAULT));
+            $newHash = password_hash($npw, PASSWORD_DEFAULT);
+            ks_set_setting($ksPdo, 'admin_password_hash', $newHash);
+            $newAdminTok = ks_make_admin_token(ks_get_setting($ksPdo, 'app_secret'), $newHash);
+            setcookie('ks_admin_token', $newAdminTok, [
+                'expires'  => time() + 86400 * 30,
+                'path'     => '/',
+                'secure'   => ks_is_https(),
+                'httponly' => true,
+                'samesite' => 'Strict',
+            ]);
         }
+        $resp = ['ok' => true];
+        if ($newAdminTok !== null) {
+            $resp['token'] = $newAdminTok;
+        }
+        ks_json_out($resp);
+
+    case 'admin_unblock_ip':
+        ks_require_admin($ksPdo);
+        $ip = trim((string)($in['ip'] ?? ''));
+        if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            ks_json_out(['ok' => false, 'error' => 'Địa chỉ IP không hợp lệ.'], 400);
+        }
+        $ksPdo->prepare('DELETE FROM ip_blocks WHERE ip = :ip')->execute([':ip' => $ip]);
+        ks_rate_limit_clear('auth_fail', $ip);
+        ks_rate_limit_clear('global', $ip);
+        ks_rate_limit_clear('verify', $ip);
+        ks_rate_limit_clear('write_pub', $ip);
+        ks_log_security_event($ksPdo, $ip, 'ip_unblocked', 'Admin đã gỡ chặn thủ công');
+        ks_json_out(['ok' => true, 'ip' => $ip]);
+
+    case 'admin_clear_security_logs':
+        ks_require_admin($ksPdo);
+        $ksPdo->exec('DELETE FROM security_events');
+        $ksPdo->exec('DELETE FROM ip_blocks WHERE blocked_until <= ' . time());
         ks_json_out(['ok' => true]);
 
     case 'admin_test_link4m':
@@ -1222,7 +1337,7 @@ switch ($action) {
             ks_json_out(['ok' => true, 'user' => ks_format_user_public($uRow)]);
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            ks_json_out(['ok' => false, 'error' => 'Lỗi điều chỉnh số dư: ' . $e->getMessage()], 500);
+            ks_json_out(['ok' => false, 'error' => 'Lỗi hệ thống khi điều chỉnh số dư.'], 500);
         }
 
     case 'admin_approve_topup':
@@ -1252,7 +1367,7 @@ switch ($action) {
             ks_json_out(['ok' => true, 'amount_paid' => $amount]);
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            ks_json_out(['ok' => false, 'error' => 'Lỗi duyệt đơn nạp: ' . $e->getMessage()], 500);
+            ks_json_out(['ok' => false, 'error' => 'Lỗi hệ thống khi duyệt đơn nạp.'], 500);
         }
 
     case 'admin_toggle_user_ban':
@@ -1321,7 +1436,7 @@ switch ($action) {
             $ksPdo->exec('COMMIT');
         } catch (Throwable $e) {
             if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
-            ks_json_out(['ok' => false, 'error' => 'Lỗi cộng ngày hàng loạt: ' . $e->getMessage()], 500);
+            ks_json_out(['ok' => false, 'error' => 'Lỗi hệ thống khi cộng ngày hàng loạt.'], 500);
         }
 
         ks_json_out([

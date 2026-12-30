@@ -278,4 +278,31 @@ if total_svgs < 20:
 if "ks_auto_purge_expired_keys" not in contents["core.php"]:
     fail("core.php missing ks_auto_purge_expired_keys")
 
+# 7. Hosting, Anti-Theft, CSP & Anti-DDoS Security Hardening Contracts
+htaccess = (ROOT / ".htaccess").read_text(encoding="utf-8")
+for marker in ("downloads", "HTTrack", "sqlmap", "X-Frame-Options", "nosniff", "TRACE"):
+    if marker not in htaccess:
+        fail(f".htaccess missing security marker: {marker}")
+
+user_ini = (ROOT / ".user.ini").read_text(encoding="utf-8")
+for marker in ("display_errors = Off", "expose_php = Off"):
+    if marker not in user_ini:
+        fail(f".user.ini missing security marker: {marker}")
+
+wf = (ROOT / ".github/workflows/deploy-x10hosting.yml").read_text(encoding="utf-8")
+if "downloads/.htaccess" not in wf or "data/uploads/.htaccess" not in wf:
+    fail("deploy-x10hosting.yml must deploy downloads/.htaccess and data/uploads/.htaccess")
+
+for marker in ("ks_send_security_headers", "ks_rate_limit_hit", "ks_antiddos_guard", "ks_check_same_origin", "ip_blocks"):
+    if marker not in contents["core.php"]:
+        fail(f"core.php missing security marker: {marker}")
+
+for marker in ('id="blockedIpsBody"', 'id="securityEventsBody"', "admin_unblock_ip", 'id="antiddosRpmInput"'):
+    if marker not in contents["admin.php"]:
+        fail(f"admin.php missing firewall marker: {marker}")
+
+for marker in ("contextmenu", "F12", "user-select: none"):
+    if marker not in contents["index.php"]:
+        fail(f"index.php missing anti-theft marker: {marker}")
+
 print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

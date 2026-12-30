@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
+ks_send_security_headers(true);
 
 $siteName = ks_get_setting($ksPdo, 'site_name', 'NEXUS KEY SERVER');
 $freeHours = max(1, (int)ks_get_setting($ksPdo, 'free_key_hours', '24'));
@@ -765,6 +766,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       margin: 14px 0 12px; padding-top: 12px; border-top: 1px dashed var(--border-strong);
       font-size: 0.78rem; font-weight: 800; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em;
     }
+
+    /* Lightweight Anti-Copy Deterrent (Keep inputs, keys & bank details selectable) */
+    body { -webkit-user-select: none; user-select: none; }
+    input, textarea, select, .key-code-display, #tpAccNo, #tpMemo, .mono { -webkit-user-select: text; user-select: text; }
 
     /* Responsive Mobile & Tablet Layout */
     @media (max-width: 859px) {
@@ -1859,6 +1864,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             $('profileErrorBox').classList.remove('hidden');
             return;
           }
+          if (data.token) {
+            userToken = data.token;
+            localStorage.setItem('ks_user_token', userToken);
+          }
           CURRENT_USER = data.user;
           renderNavUser();
           fillAccountHeader(data.user);
@@ -2202,6 +2211,25 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           setTimeout(() => openModal('noelNoticeModal'), 350);
         }
       }
+
+      // Frame-busting & smart anti-inspect/anti-save deterrent (keeps inputs, keys & bank info usable)
+      if (window.top !== window.self) {
+        try { window.top.location = window.location.href; } catch (_) {}
+      }
+      function isCopyableTarget(el) {
+        if (!el || !el.closest) return false;
+        return !!el.closest('input, textarea, select, .key-code-display, #tpAccNo, #tpMemo');
+      }
+      document.addEventListener('contextmenu', (e) => {
+        if (!isCopyableTarget(e.target)) e.preventDefault();
+      });
+      document.addEventListener('keydown', (e) => {
+        const key = (e.key || '').toUpperCase();
+        const mod = e.ctrlKey || e.metaKey;
+        if (key === 'F12' || (mod && (key === 'U' || key === 'S')) || (mod && e.shiftKey && (key === 'I' || key === 'J' || key === 'C'))) {
+          e.preventDefault();
+        }
+      });
     })();
   </script>
 </body>
