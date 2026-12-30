@@ -200,7 +200,45 @@ function ks_open_db(string $dataDir, array $env): PDO {
             created_at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_purchases_user ON key_purchases(user_id, id DESC);
+
+        CREATE TABLE IF NOT EXISTS app_purchases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            app_id INTEGER NOT NULL,
+            app_name TEXT NOT NULL,
+            price_vnd INTEGER NOT NULL DEFAULT 0,
+            download_url TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            UNIQUE(user_id, app_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_app_purchases_user ON app_purchases(user_id, id DESC);
     SQL);
+
+    // Idempotent column migrations for existing hosting databases
+    $appCols = [];
+    foreach ($pdo->query('PRAGMA table_info(apps)')->fetchAll() as $col) {
+        $appCols[(string)$col['name']] = true;
+    }
+    if (!isset($appCols['app_mode'])) {
+        $pdo->exec("ALTER TABLE apps ADD COLUMN app_mode TEXT NOT NULL DEFAULT 'key'");
+    }
+    if (!isset($appCols['price_vnd'])) {
+        $pdo->exec("ALTER TABLE apps ADD COLUMN price_vnd INTEGER NOT NULL DEFAULT 0");
+    }
+
+    $userCols = [];
+    foreach ($pdo->query('PRAGMA table_info(users)')->fetchAll() as $col) {
+        $userCols[(string)$col['name']] = true;
+    }
+    if (!isset($userCols['telegram_handle'])) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN telegram_handle TEXT NOT NULL DEFAULT ''");
+    }
+    if (!isset($userCols['bio'])) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+    }
+    if (!isset($userCols['avatar_color'])) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN avatar_color TEXT NOT NULL DEFAULT '#0067c0'");
+    }
 
     $defaults = [
         'site_name'            => 'NEXUS KEY SERVER',
@@ -343,31 +381,50 @@ function ks_validate_safe_url(string $url): string {
     return '';
 }
 
-function ks_format_app_row(array $row): array {
+function ks_format_app_row(array $row, bool $isOwned = false, bool $isAdmin = false): array {
+    $appMode = (($row['app_mode'] ?? 'key') === 'buy') ? 'buy' : 'key';
+    $priceVnd = max(0, (int)($row['price_vnd'] ?? 0));
+    $downloadUnlocked = $isAdmin || $appMode !== 'buy' || $isOwned;
     return [
-        'id'           => (int)($row['id'] ?? 0),
-        'name'         => (string)($row['name'] ?? ''),
-        'subtitle'     => (string)($row['subtitle'] ?? ''),
-        'description'  => (string)($row['description'] ?? ''),
-        'platform'     => (string)($row['platform'] ?? 'iOS · IPA'),
-        'version'      => (string)($row['version'] ?? '1.0'),
-        'image_url'    => (string)($row['image_url'] ?? ''),
-        'download_url' => (string)($row['download_url'] ?? ''),
-        'getkey_url'   => (string)($row['getkey_url'] ?? ''),
-        'badge'        => (string)($row['badge'] ?? 'Dùng chung Key'),
-        'sort_order'   => (int)($row['sort_order'] ?? 0),
-        'is_active'    => !empty($row['is_active']),
-        'created_at'   => (int)($row['created_at'] ?? 0),
-        'updated_at'   => (int)($row['updated_at'] ?? 0),
+        'id'                => (int)($row['id'] ?? 0),
+        'name'              => (string)($row['name'] ?? ''),
+        'subtitle'          => (string)($row['subtitle'] ?? ''),
+        'description'       => (string)($row['description'] ?? ''),
+        'platform'          => (string)($row['platform'] ?? 'iOS · IPA'),
+        'version'           => (string)($row['version'] ?? '1.0'),
+        'image_url'         => (string)($row['image_url'] ?? ''),
+        'download_url'      => $downloadUnlocked ? (string)($row['download_url'] ?? '') : '',
+        'getkey_url'        => (string)($row['getkey_url'] ?? ''),
+        'badge'             => (string)($row['badge'] ?? 'Dùng chung Key'),
+        'app_mode'          => $appMode,
+        'price_vnd'         => $priceVnd,
+        'price_label'       => ks_format_vnd($priceVnd),
+        'is_owned'          => $isOwned,
+        'download_unlocked' => $downloadUnlocked,
+        'sort_order'        => (int)($row['sort_order'] ?? 0),
+        'is_active'         => !empty($row['is_active']),
+        'created_at'        => (int)($row['created_at'] ?? 0),
+        'updated_at'        => (int)($row['updated_at'] ?? 0),
     ];
 }
 
-function ks_list_apps(PDO $pdo, bool $onlyActive = true): array {
+function ks_list_apps(PDO $pdo, bool $onlyActive = true, ?int $viewerUserId = null, bool $isAdmin = false): array {
     $sql = $onlyActive
         ? 'SELECT * FROM apps WHERE is_active = 1 ORDER BY sort_order ASC, id DESC'
         : 'SELECT * FROM apps ORDER BY sort_order ASC, id DESC';
     $rows = $pdo->query($sql)->fetchAll();
-    return array_map('ks_format_app_row', $rows);
+    $ownedMap = [];
+    if ($viewerUserId !== null && $viewerUserId > 0) {
+        $st = $pdo->prepare('SELECT app_id FROM app_purchases WHERE user_id = :uid');
+        $st->execute([':uid' => $viewerUserId]);
+        foreach ($st->fetchAll() as $own) {
+            $ownedMap[(int)$own['app_id']] = true;
+        }
+    }
+    return array_map(
+        fn(array $r): array => ks_format_app_row($r, isset($ownedMap[(int)($r['id'] ?? 0)]), $isAdmin),
+        $rows
+    );
 }
 
 function ks_read_dylib_meta(string $rootDir): ?array {
@@ -1139,16 +1196,22 @@ function ks_require_user(PDO $pdo): array {
 }
 
 function ks_format_user_public(array $row): array {
+    $avatarColor = (string)($row['avatar_color'] ?? '#0067c0');
+    if ($avatarColor === '') $avatarColor = '#0067c0';
     return [
         'id'                => (int)($row['id'] ?? 0),
         'email'             => (string)($row['email'] ?? ''),
         'display_name'      => (string)($row['display_name'] ?? ''),
+        'telegram_handle'   => (string)($row['telegram_handle'] ?? ''),
+        'bio'               => (string)($row['bio'] ?? ''),
+        'avatar_color'      => $avatarColor,
         'balance'           => (int)($row['balance'] ?? 0),
         'balance_vnd'       => ks_format_vnd((int)($row['balance'] ?? 0)),
         'terms_accepted'    => !empty($row['terms_accepted']),
         'terms_accepted_at' => (int)($row['terms_accepted_at'] ?? 0),
         'is_banned'         => !empty($row['is_banned']),
         'created_at'        => (int)($row['created_at'] ?? 0),
+        'created_vn'        => ks_format_vn_time((int)($row['created_at'] ?? 0)),
         'last_login_at'     => (int)($row['last_login_at'] ?? 0),
     ];
 }

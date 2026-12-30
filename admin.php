@@ -637,6 +637,17 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="appVersion">Phiên bản</label><input id="appVersion" type="text" value="1.0"></div>
               <div class="field"><label for="appBadge">Nhãn góc ảnh</label><input id="appBadge" type="text" value="Dùng chung Key"></div>
               <div class="field"><label for="appSortOrder">Thứ tự</label><input id="appSortOrder" type="number" value="0"></div>
+              <div class="field">
+                <label for="appMode">Chế độ mở khoá App</label>
+                <select id="appMode">
+                  <option value="key">Dùng chung Key (Tải xuống + Lấy Key)</option>
+                  <option value="buy">Bán App (Chỉ 1 nút Mua → Mở khoá tải xuống)</option>
+                </select>
+              </div>
+              <div class="field" id="appPriceField">
+                <label for="appPriceVnd">Giá bán App (VNĐ — khi chọn Bán App)</label>
+                <input id="appPriceVnd" type="number" min="0" step="1000" value="0">
+              </div>
               <div class="field"><label for="appDownloadUrl">Link tải ứng dụng</label><input id="appDownloadUrl" type="url" placeholder="https://..."></div>
               <div class="field"><label for="appGetkeyUrl">Link GetKey (trống = #getkey)</label><input id="appGetkeyUrl" type="text" placeholder="#getkey hoặc https://..."></div>
               <div class="field">
@@ -1256,13 +1267,22 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       }
 
       // Apps Manager
+      function syncAppModeUI() {
+        const isBuy = $('appMode').value === 'buy';
+        $('appPriceField').style.opacity = isBuy ? '1' : '0.62';
+        $('appGetkeyUrl').closest('.field').style.opacity = isBuy ? '0.52' : '1';
+      }
+      $('appMode').addEventListener('change', syncAppModeUI);
+
       function resetAppForm() {
         $('appId').value = '0'; $('appName').value = ''; $('appSubtitle').value = '';
         $('appPlatform').value = 'iOS · IPA'; $('appVersion').value = '1.0'; $('appBadge').value = 'Dùng chung Key';
-        $('appSortOrder').value = '0'; $('appDownloadUrl').value = ''; $('appGetkeyUrl').value = '';
+        $('appSortOrder').value = '0'; $('appMode').value = 'key'; $('appPriceVnd').value = '0';
+        $('appDownloadUrl').value = ''; $('appGetkeyUrl').value = '';
         $('appImageUrl').value = ''; $('appDescription').value = ''; $('appIsActive').checked = true;
         $('appImagePreview').classList.add('hidden'); $('appImageFile').value = '';
-        $('appFormHeading').textContent = 'Thêm / Sửa Ứng Dụng (Dùng chung Key)';
+        $('appFormHeading').textContent = 'Thêm / Sửa Ứng Dụng (Key hoặc Bán App)';
+        syncAppModeUI();
       }
       $('appResetBtn').addEventListener('click', resetAppForm);
 
@@ -1285,7 +1305,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <div class="app-adm-thumb">${a.image_url ? `<img src="${esc(a.image_url)}" alt="${esc(a.name)}">` : 'Chưa có ảnh'}</div>
           <div class="app-adm-body">
             <strong>${esc(a.name)} <span class="pill ${a.is_active ? 'pill-ok' : 'pill-warn'}">${a.is_active ? 'Hiện' : 'Ẩn'}</span></strong>
-            <div style="font-size:0.78rem;color:var(--fg-muted);">${esc(a.platform)} · v${esc(a.version)}</div>
+            <div style="font-size:0.78rem;color:var(--fg-muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span>${esc(a.platform)} · v${esc(a.version)}</span>
+              ${a.app_mode === 'buy'
+                ? `<span class="pill pill-blue">Bán: ${esc(a.price_label || fmtVnd(a.price_vnd))}</span>`
+                : `<span class="pill pill-ok">Dùng Key</span>`}
+            </div>
             <div class="app-adm-actions">
               <button class="btn-xs" data-aact="edit" data-id="${a.id}">Sửa</button>
               <button class="btn-xs btn-danger" data-aact="del" data-id="${a.id}">Xoá</button>
@@ -1299,11 +1324,15 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               const a = list.find((x) => Number(x.id) === id); if (!a) return;
               $('appId').value = a.id; $('appName').value = a.name; $('appSubtitle').value = a.subtitle;
               $('appPlatform').value = a.platform; $('appVersion').value = a.version; $('appBadge').value = a.badge;
-              $('appSortOrder').value = a.sort_order; $('appDownloadUrl').value = a.download_url; $('appGetkeyUrl').value = a.getkey_url;
+              $('appSortOrder').value = a.sort_order;
+              $('appMode').value = a.app_mode === 'buy' ? 'buy' : 'key';
+              $('appPriceVnd').value = a.price_vnd || 0;
+              $('appDownloadUrl').value = a.download_url; $('appGetkeyUrl').value = a.getkey_url;
               $('appImageUrl').value = a.image_url; $('appDescription').value = a.description; $('appIsActive').checked = !!a.is_active;
               if (a.image_url) { $('appImagePreview').src = a.image_url; $('appImagePreview').classList.remove('hidden'); }
               else $('appImagePreview').classList.add('hidden');
               $('appFormHeading').textContent = 'Đang sửa App: ' + a.name;
+              syncAppModeUI();
             } else if (confirm('Xoá ứng dụng này?')) {
               await api('admin_delete_app', { method: 'POST', body: { id } });
               toast('Đã xoá ứng dụng!'); loadDashboard();
@@ -1324,6 +1353,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             version: $('appVersion').value.trim(),
             badge: $('appBadge').value.trim(),
             sort_order: Number($('appSortOrder').value || 0),
+            app_mode: $('appMode').value,
+            price_vnd: Number($('appPriceVnd').value || 0),
             download_url: $('appDownloadUrl').value.trim(),
             getkey_url: $('appGetkeyUrl').value.trim(),
             image_url: $('appImageUrl').value.trim(),

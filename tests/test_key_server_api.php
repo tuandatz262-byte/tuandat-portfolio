@@ -1058,4 +1058,122 @@ assert_true(
     'Suite 10g-2: admin_save_settings persists normalized telegram_group_url and Noel notice fields'
 );
 
-echo "ALL 10 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+echo "ALL 10 OK — running Suite 11 (Buy-to-Unlock Apps & User Profile Center)...\n";
+
+// =========================================================================
+// SUITE 11: Buy-to-Unlock Paid Apps & User Profile Editing
+// =========================================================================
+$paidAppUrl = 'https://cdn.example.com/secret-paid-ipa-v2.ipa';
+$savePaidApp = req("$api?action=admin_save_app", 'POST', [
+    'name'         => 'Nexus Paid VIP App',
+    'subtitle'     => 'Mua 1 lần tải vĩnh viễn',
+    'platform'     => 'iOS · IPA',
+    'version'      => '3.0',
+    'app_mode'     => 'buy',
+    'price_vnd'    => 30000,
+    'download_url' => $paidAppUrl,
+    'is_active'    => true,
+], $authHdr);
+assert_true(
+    $savePaidApp['code'] === 200
+    && ($savePaidApp['json']['app']['app_mode'] ?? '') === 'buy'
+    && (int)($savePaidApp['json']['app']['price_vnd'] ?? 0) === 30000
+    && ($savePaidApp['json']['app']['download_url'] ?? '') === $paidAppUrl,
+    'Suite 11a: admin_save_app persists buy mode, price_vnd=30000, and returns download_url to admin'
+);
+$paidAppId = (int)$savePaidApp['json']['app']['id'];
+
+// Guest & unpurchased user MUST NOT see download_url
+$guestApps = req("$api?action=apps");
+$gPaid = array_values(array_filter($guestApps['json']['apps'] ?? [], fn($a) => (int)$a['id'] === $paidAppId))[0] ?? [];
+assert_true(
+    ($gPaid['app_mode'] ?? '') === 'buy'
+    && ($gPaid['download_url'] ?? 'LEAK') === ''
+    && ($gPaid['is_owned'] ?? true) === false,
+    'Suite 11b: unpurchased viewer cannot see download_url of buy-mode app'
+);
+
+// Create fresh user with 10,000đ -> insufficient_balance for 30,000đ app
+$reg11 = req("$api?action=user_register", 'POST', [
+    'display_name' => 'Buyer 11',
+    'email'        => 'buyer11@gmail.com',
+    'password'     => 'pass123456',
+    'accept_terms' => true,
+]);
+$uTok11 = (string)($reg11['json']['token'] ?? '');
+$uHdr11 = ['X-User-Token' => $uTok11];
+$uId11 = (int)($reg11['json']['user']['id'] ?? 0);
+req("$api?action=admin_adjust_balance", 'POST', ['user_id' => $uId11, 'delta' => 10000], $authHdr);
+
+$buyFail = req("$api?action=buy_app", 'POST', ['app_id' => $paidAppId], $uHdr11);
+assert_true(
+    $buyFail['code'] === 400
+    && ($buyFail['json']['code'] ?? '') === 'insufficient_balance'
+    && (int)($buyFail['json']['shortfall'] ?? 0) === 20000,
+    'Suite 11c: buy_app rejects insufficient_balance with accurate shortfall=20000'
+);
+
+// Top up +50,000đ (total 60,000đ) and purchase app
+req("$api?action=admin_adjust_balance", 'POST', ['user_id' => $uId11, 'delta' => 50000], $authHdr);
+$buyOk = req("$api?action=buy_app", 'POST', ['app_id' => $paidAppId], $uHdr11);
+assert_true(
+    $buyOk['code'] === 200
+    && ($buyOk['json']['ok'] ?? false) === true
+    && ($buyOk['json']['already_owned'] ?? true) === false
+    && ($buyOk['json']['download_url'] ?? '') === $paidAppUrl
+    && (int)($buyOk['json']['balance'] ?? -1) === 30000,
+    'Suite 11d: buy_app deducts 30,000đ and unlocks download_url (' . $buyOk['raw'] . ')'
+);
+
+// Second buy_app must be idempotent (never double-charge)
+$buyDup = req("$api?action=buy_app", 'POST', ['app_id' => $paidAppId], $uHdr11);
+assert_true(
+    $buyDup['code'] === 200
+    && ($buyDup['json']['already_owned'] ?? false) === true
+    && (int)($buyDup['json']['balance'] ?? -1) === 30000
+    && ($buyDup['json']['download_url'] ?? '') === $paidAppUrl,
+    'Suite 11e: repeat buy_app is idempotent and does not double-charge'
+);
+
+// Owned user sees unlocked download_url in apps & user_me.app_purchases
+$ownedApps = req("$api?action=apps", 'GET', null, $uHdr11);
+$oPaid = array_values(array_filter($ownedApps['json']['apps'] ?? [], fn($a) => (int)$a['id'] === $paidAppId))[0] ?? [];
+$me11 = req("$api?action=user_me", 'GET', null, $uHdr11);
+assert_true(
+    ($oPaid['is_owned'] ?? false) === true
+    && ($oPaid['download_url'] ?? '') === $paidAppUrl
+    && count($me11['json']['app_purchases'] ?? []) === 1
+    && ($me11['json']['app_purchases'][0]['download_url'] ?? '') === $paidAppUrl,
+    'Suite 11f: owned user sees unlocked download_url in apps and user_me.app_purchases'
+);
+
+// Profile update + password change checks
+$profBadPw = req("$api?action=user_update_profile", 'POST', [
+    'display_name'     => 'Buyer Pro',
+    'telegram_handle'  => '@buyerpro',
+    'bio'              => 'VIP Member',
+    'avatar_color'     => '#c42b1c',
+    'current_password' => 'wrongpass',
+    'new_password'     => 'newpass999',
+], $uHdr11);
+assert_true($profBadPw['code'] === 400, 'Suite 11g: user_update_profile rejects wrong current_password');
+
+$profOk = req("$api?action=user_update_profile", 'POST', [
+    'display_name'     => 'Buyer Pro',
+    'telegram_handle'  => '@buyerpro',
+    'bio'              => 'VIP Member Noel',
+    'avatar_color'     => '#c42b1c',
+    'current_password' => 'pass123456',
+    'new_password'     => 'newpass999',
+], $uHdr11);
+$loginNewPw = req("$api?action=user_login", 'POST', ['email' => 'buyer11@gmail.com', 'password' => 'newpass999']);
+assert_true(
+    $profOk['code'] === 200
+    && ($profOk['json']['user']['display_name'] ?? '') === 'Buyer Pro'
+    && ($profOk['json']['user']['telegram_handle'] ?? '') === '@buyerpro'
+    && ($profOk['json']['user']['avatar_color'] ?? '') === '#c42b1c'
+    && $loginNewPw['code'] === 200,
+    'Suite 11h: user_update_profile updates profile fields and password cleanly'
+);
+
+echo "ALL 11 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

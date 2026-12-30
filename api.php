@@ -76,9 +76,10 @@ switch ($action) {
         ks_json_out($res, $res['ok'] ? 200 : 400);
 
     case 'apps':
+        $viewer = ks_current_user($ksPdo);
         ks_json_out([
             'ok'   => true,
-            'apps' => ks_list_apps($ksPdo, true),
+            'apps' => ks_list_apps($ksPdo, true, $viewer ? (int)$viewer['id'] : null, false),
         ]);
 
     case 'packages':
@@ -190,7 +191,7 @@ switch ($action) {
     case 'user_me':
         $u = ks_current_user($ksPdo);
         if ($u === null) {
-            ks_json_out(['ok' => true, 'authenticated' => false, 'user' => null, 'purchases' => [], 'topups' => []]);
+            ks_json_out(['ok' => true, 'authenticated' => false, 'user' => null, 'purchases' => [], 'app_purchases' => [], 'topups' => []]);
         }
         $uid = (int)$u['id'];
         $pSt = $ksPdo->prepare(
@@ -218,6 +219,26 @@ switch ($action) {
                 'remaining_human'=> $kInfo['remaining_human'] ?? 'Đã hết hạn',
             ];
         }
+        $apSt = $ksPdo->prepare(
+            'SELECT ap.*, a.download_url AS live_download_url, a.platform, a.version
+             FROM app_purchases ap
+             LEFT JOIN apps a ON a.id = ap.app_id
+             WHERE ap.user_id = :uid
+             ORDER BY ap.id DESC LIMIT 50'
+        );
+        $apSt->execute([':uid' => $uid]);
+        $appPurchases = array_map(fn($ap) => [
+            'id'           => (int)$ap['id'],
+            'app_id'       => (int)$ap['app_id'],
+            'app_name'     => (string)$ap['app_name'],
+            'price_vnd'    => (int)$ap['price_vnd'],
+            'price_label'  => ks_format_vnd((int)$ap['price_vnd']),
+            'download_url' => (string)(($ap['live_download_url'] ?? '') !== '' ? $ap['live_download_url'] : $ap['download_url']),
+            'platform'     => (string)($ap['platform'] ?? ''),
+            'version'      => (string)($ap['version'] ?? ''),
+            'created_at'   => (int)$ap['created_at'],
+            'created_vn'   => ks_format_vn_time((int)$ap['created_at']),
+        ], $apSt->fetchAll());
         $tSt = $ksPdo->prepare('SELECT id, order_code, amount_expected, amount_paid, status, bank_gateway, created_at, paid_at FROM topup_orders WHERE user_id = :uid ORDER BY id DESC LIMIT 50');
         $tSt->execute([':uid' => $uid]);
         $topups = array_map(fn($t) => [
@@ -238,6 +259,7 @@ switch ($action) {
             'authenticated' => true,
             'user'          => ks_format_user_public($u),
             'purchases'     => $purchases,
+            'app_purchases' => $appPurchases,
             'topups'        => $topups,
         ]);
 
@@ -421,6 +443,153 @@ switch ($action) {
             ks_json_out(['ok' => false, 'error' => 'Lỗi mua Key: ' . $e->getMessage()], 500);
         }
 
+    case 'buy_app':
+        $u = ks_require_user($ksPdo);
+        $appId = (int)($in['app_id'] ?? 0);
+        if ($appId <= 0) {
+            ks_json_out(['ok' => false, 'error' => 'Vui lòng chọn ứng dụng hợp lệ.'], 400);
+        }
+        $uid = (int)$u['id'];
+        $now = time();
+
+        $ksPdo->exec('BEGIN IMMEDIATE');
+        try {
+            $aSt = $ksPdo->prepare('SELECT * FROM apps WHERE id = :id AND is_active = 1 LIMIT 1');
+            $aSt->execute([':id' => $appId]);
+            $app = $aSt->fetch();
+            if ($app === false) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out(['ok' => false, 'error' => 'Ứng dụng không tồn tại hoặc đang ẩn.'], 404);
+            }
+            if ((string)($app['app_mode'] ?? 'key') !== 'buy') {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out(['ok' => false, 'error' => 'Ứng dụng này dùng chung Key, không cần mua riêng.'], 400);
+            }
+
+            $ownSt = $ksPdo->prepare('SELECT * FROM app_purchases WHERE user_id = :uid AND app_id = :aid LIMIT 1');
+            $ownSt->execute([':uid' => $uid, ':aid' => $appId]);
+            $existing = $ownSt->fetch();
+            if ($existing !== false) {
+                $uBalSt = $ksPdo->prepare('SELECT balance FROM users WHERE id = :id LIMIT 1');
+                $uBalSt->execute([':id' => $uid]);
+                $curBal = (int)($uBalSt->fetchColumn() ?: 0);
+                $ksPdo->exec('COMMIT');
+                ks_json_out([
+                    'ok'            => true,
+                    'already_owned' => true,
+                    'app_id'        => $appId,
+                    'download_url'  => (string)($app['download_url'] ?: $existing['download_url']),
+                    'balance'       => $curBal,
+                    'balance_vnd'   => ks_format_vnd($curBal),
+                ]);
+            }
+
+            $price = max(0, (int)($app['price_vnd'] ?? 0));
+            $uSt = $ksPdo->prepare('SELECT balance FROM users WHERE id = :id LIMIT 1');
+            $uSt->execute([':id' => $uid]);
+            $bal = (int)($uSt->fetchColumn() ?: 0);
+            if ($bal < $price) {
+                $ksPdo->exec('ROLLBACK');
+                ks_json_out([
+                    'ok'        => false,
+                    'code'      => 'insufficient_balance',
+                    'error'     => 'Số dư không đủ. Cần thêm ' . ks_format_vnd($price - $bal) . ' để mua ứng dụng này.',
+                    'shortfall' => $price - $bal,
+                    'balance'   => $bal,
+                ], 400);
+            }
+
+            $newBal = $bal - $price;
+            $ksPdo->prepare('UPDATE users SET balance = :b WHERE id = :id')
+                ->execute([':b' => $newBal, ':id' => $uid]);
+
+            $dlUrl = (string)($app['download_url'] ?? '');
+            $ksPdo->prepare(
+                'INSERT INTO app_purchases(user_id, app_id, app_name, price_vnd, download_url, created_at)
+                 VALUES(:uid, :aid, :an, :pr, :dl, :t)'
+            )->execute([
+                ':uid' => $uid,
+                ':aid' => $appId,
+                ':an'  => (string)$app['name'],
+                ':pr'  => $price,
+                ':dl'  => $dlUrl,
+                ':t'   => $now,
+            ]);
+            $purchaseId = (int)$ksPdo->lastInsertId();
+            $ksPdo->exec('COMMIT');
+
+            ks_json_out([
+                'ok'            => true,
+                'already_owned' => false,
+                'app_id'        => $appId,
+                'download_url'  => $dlUrl,
+                'balance'       => $newBal,
+                'balance_vnd'   => ks_format_vnd($newBal),
+                'purchase'      => [
+                    'id'           => $purchaseId,
+                    'app_id'       => $appId,
+                    'app_name'     => (string)$app['name'],
+                    'price_vnd'    => $price,
+                    'price_label'  => ks_format_vnd($price),
+                    'download_url' => $dlUrl,
+                    'created_at'   => $now,
+                    'created_vn'   => ks_format_vn_time($now),
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if ($ksPdo->inTransaction()) $ksPdo->exec('ROLLBACK');
+            ks_json_out(['ok' => false, 'error' => 'Lỗi mua ứng dụng: ' . $e->getMessage()], 500);
+        }
+
+    case 'user_update_profile':
+        $u = ks_require_user($ksPdo);
+        $uid = (int)$u['id'];
+        $displayName = mb_substr(trim((string)($in['display_name'] ?? '')), 0, 60);
+        if ($displayName === '') {
+            ks_json_out(['ok' => false, 'error' => 'Tên hiển thị không được để trống.'], 400);
+        }
+        $telegramHandle = mb_substr(trim((string)($in['telegram_handle'] ?? '')), 0, 60);
+        $bio = mb_substr(trim((string)($in['bio'] ?? '')), 0, 200);
+        $allowedColors = ['#0067c0', '#c42b1c', '#0f7b0f', '#7c3aed', '#b45309', '#0f766e'];
+        $avatarColor = strtolower(trim((string)($in['avatar_color'] ?? '#0067c0')));
+        if (!in_array($avatarColor, $allowedColors, true)) {
+            $avatarColor = '#0067c0';
+        }
+
+        $newPw = (string)($in['new_password'] ?? '');
+        $curPw = (string)($in['current_password'] ?? '');
+        if ($newPw !== '') {
+            if (!password_verify($curPw, (string)$u['password_hash'])) {
+                ks_json_out(['ok' => false, 'error' => 'Mật khẩu hiện tại không chính xác.'], 400);
+            }
+            if (strlen($newPw) < 6) {
+                ks_json_out(['ok' => false, 'error' => 'Mật khẩu mới phải từ 6 ký tự trở lên.'], 400);
+            }
+            $ksPdo->prepare('UPDATE users SET display_name = :dn, telegram_handle = :tg, bio = :bio, avatar_color = :ac, password_hash = :ph WHERE id = :id')
+                ->execute([
+                    ':dn'  => $displayName,
+                    ':tg'  => $telegramHandle,
+                    ':bio' => $bio,
+                    ':ac'  => $avatarColor,
+                    ':ph'  => password_hash($newPw, PASSWORD_DEFAULT),
+                    ':id'  => $uid,
+                ]);
+        } else {
+            $ksPdo->prepare('UPDATE users SET display_name = :dn, telegram_handle = :tg, bio = :bio, avatar_color = :ac WHERE id = :id')
+                ->execute([
+                    ':dn'  => $displayName,
+                    ':tg'  => $telegramHandle,
+                    ':bio' => $bio,
+                    ':ac'  => $avatarColor,
+                    ':id'  => $uid,
+                ]);
+        }
+
+        $sel = $ksPdo->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $sel->execute([':id' => $uid]);
+        $fresh = (array)$sel->fetch();
+        ks_json_out(['ok' => true, 'user' => ks_format_user_public($fresh)]);
+
     case 'sepay_webhook':
         $res = ks_process_sepay_webhook($ksPdo, $in, ks_extract_sepay_apikey());
         ks_json_out($res['body'], $res['http']);
@@ -477,7 +646,7 @@ switch ($action) {
         ];
 
         $logs = $ksPdo->query('SELECT * FROM verify_logs ORDER BY id DESC LIMIT 100')->fetchAll();
-        $usersRaw = $ksPdo->query('SELECT id, email, display_name, balance, terms_accepted, terms_accepted_at, is_banned, created_at, last_login_at FROM users ORDER BY id DESC LIMIT 200')->fetchAll();
+        $usersRaw = $ksPdo->query('SELECT id, email, display_name, telegram_handle, bio, avatar_color, balance, terms_accepted, terms_accepted_at, is_banned, created_at, last_login_at FROM users ORDER BY id DESC LIMIT 200')->fetchAll();
         $usersList = array_map('ks_format_user_public', $usersRaw);
 
         $topupsList = $ksPdo->query(
@@ -502,7 +671,7 @@ switch ($action) {
             'ok'                 => true,
             'stats'              => $stats,
             'keys'               => $keys,
-            'apps'               => ks_list_apps($ksPdo, false),
+            'apps'               => ks_list_apps($ksPdo, false, null, true),
             'packages'           => ks_list_packages($ksPdo, false),
             'users'              => $usersList,
             'topup_orders'       => $topupsList,
@@ -828,6 +997,8 @@ switch ($action) {
         $platform = mb_substr(trim((string)($in['platform'] ?? 'iOS · IPA')), 0, 40) ?: 'iOS · IPA';
         $version = mb_substr(trim((string)($in['version'] ?? '1.0')), 0, 30) ?: '1.0';
         $badge = mb_substr(trim((string)($in['badge'] ?? 'Dùng chung Key')), 0, 40) ?: 'Dùng chung Key';
+        $appMode = (($in['app_mode'] ?? 'key') === 'buy') ? 'buy' : 'key';
+        $priceVnd = max(0, min(100000000, (int)($in['price_vnd'] ?? 0)));
         $imageUrl = ks_validate_safe_url((string)($in['image_url'] ?? ''));
         $downloadUrl = ks_validate_safe_url((string)($in['download_url'] ?? ''));
         $getkeyUrl = ks_validate_safe_url((string)($in['getkey_url'] ?? ''));
@@ -843,8 +1014,8 @@ switch ($action) {
             }
             $upd = $ksPdo->prepare(
                 'UPDATE apps SET name = :n, subtitle = :sub, description = :dsc, platform = :pl, version = :ver,
-                 image_url = :img, download_url = :dl, getkey_url = :gk, badge = :bd, sort_order = :so,
-                 is_active = :act, updated_at = :ut WHERE id = :id'
+                 image_url = :img, download_url = :dl, getkey_url = :gk, badge = :bd, app_mode = :am, price_vnd = :pr,
+                 sort_order = :so, is_active = :act, updated_at = :ut WHERE id = :id'
             );
             $upd->execute([
                 ':n'   => $name,
@@ -856,6 +1027,8 @@ switch ($action) {
                 ':dl'  => $downloadUrl,
                 ':gk'  => $getkeyUrl,
                 ':bd'  => $badge,
+                ':am'  => $appMode,
+                ':pr'  => $priceVnd,
                 ':so'  => $sortOrder,
                 ':act' => $isActive,
                 ':ut'  => $now,
@@ -863,8 +1036,8 @@ switch ($action) {
             ]);
         } else {
             $ins = $ksPdo->prepare(
-                'INSERT INTO apps(name, subtitle, description, platform, version, image_url, download_url, getkey_url, badge, sort_order, is_active, created_at, updated_at)
-                 VALUES(:n, :sub, :dsc, :pl, :ver, :img, :dl, :gk, :bd, :so, :act, :ct, :ut)'
+                'INSERT INTO apps(name, subtitle, description, platform, version, image_url, download_url, getkey_url, badge, app_mode, price_vnd, sort_order, is_active, created_at, updated_at)
+                 VALUES(:n, :sub, :dsc, :pl, :ver, :img, :dl, :gk, :bd, :am, :pr, :so, :act, :ct, :ut)'
             );
             $ins->execute([
                 ':n'   => $name,
@@ -876,6 +1049,8 @@ switch ($action) {
                 ':dl'  => $downloadUrl,
                 ':gk'  => $getkeyUrl,
                 ':bd'  => $badge,
+                ':am'  => $appMode,
+                ':pr'  => $priceVnd,
                 ':so'  => $sortOrder,
                 ':act' => $isActive,
                 ':ct'  => $now,
@@ -886,7 +1061,7 @@ switch ($action) {
 
         $sel = $ksPdo->prepare('SELECT * FROM apps WHERE id = :id LIMIT 1');
         $sel->execute([':id' => $id]);
-        ks_json_out(['ok' => true, 'app' => ks_format_app_row((array)$sel->fetch())]);
+        ks_json_out(['ok' => true, 'app' => ks_format_app_row((array)$sel->fetch(), false, true)]);
 
     case 'admin_delete_app':
         ks_require_admin($ksPdo);

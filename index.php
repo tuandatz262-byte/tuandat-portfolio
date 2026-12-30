@@ -18,10 +18,10 @@ $noelNoticeBody = ks_get_setting($ksPdo, 'noel_notice_body', "Chào mừng bạn
 $sepayMinAmount = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
 $sepayBankSet = (trim(ks_get_setting($ksPdo, 'sepay_bank_code', '')) !== '' && trim(ks_get_setting($ksPdo, 'sepay_account_number', '')) !== '');
 $fp = ks_get_or_set_fingerprint();
-$appsList = ks_list_apps($ksPdo, true);
-$packagesList = ks_list_packages($ksPdo, true);
 $currentUserRow = ks_current_user($ksPdo);
 $currentUser = $currentUserRow !== null ? ks_format_user_public($currentUserRow) : null;
+$appsList = ks_list_apps($ksPdo, true, $currentUserRow !== null ? (int)$currentUserRow['id'] : null, false);
+$packagesList = ks_list_packages($ksPdo, true);
 
 $activeKey = null;
 $callbackError = '';
@@ -713,6 +713,59 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       padding: 12px 22px 18px; border-top: 1px solid var(--border); background: #f8fafc;
     }
 
+    /* Paid App Badge & 4-Tab Account Center */
+    .app-price-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; width: fit-content;
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800;
+      background: var(--noel-red-soft); color: var(--noel-red);
+      border: 1px solid rgba(196, 43, 28, 0.24);
+    }
+    .app-price-pill.owned {
+      background: var(--success-bg); color: var(--success); border-color: rgba(15, 123, 15, 0.26);
+    }
+    .acc-header-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px; border-radius: 14px; background: #f8fafc;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .acc-user-meta { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .acc-avatar {
+      width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+      display: grid; place-items: center; color: #fff;
+      font-size: 1.2rem; font-weight: 800; text-transform: uppercase;
+      background: #0067c0; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    }
+    .acc-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 4px;
+      border-radius: 12px; background: rgba(15, 23, 42, 0.06); margin-bottom: 14px;
+    }
+    .acc-tab-btn {
+      min-height: 36px; padding: 0 8px; border: none; box-shadow: none; background: transparent;
+      color: var(--fg-muted); font-size: 0.78rem; font-weight: 700; border-radius: 9px;
+      white-space: nowrap;
+    }
+    .acc-tab-btn.active {
+      background: #fff; color: var(--accent); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .color-swatches { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .color-swatch {
+      width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      cursor: pointer;
+    }
+    .color-swatch.active { outline: 2.5px solid var(--fg); outline-offset: 2px; }
+    .field textarea {
+      width: 100%; min-height: 70px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.92);
+      font: inherit; font-size: 0.88rem; color: var(--fg); resize: vertical;
+    }
+    .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.14); outline: none; }
+    .profile-divider {
+      margin: 14px 0 12px; padding-top: 12px; border-top: 1px dashed var(--border-strong);
+      font-size: 0.78rem; font-weight: 800; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
     /* Responsive Mobile & Tablet Layout */
     @media (max-width: 859px) {
       .noel-tele-banner { padding: 22px 16px 20px; border-radius: 18px; }
@@ -754,6 +807,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     @media (max-width: 560px) {
       .packages-grid, .apps-grid { grid-template-columns: 1fr; }
+      .acc-tabs { grid-template-columns: repeat(2, 1fr); }
       .modal-backdrop { align-items: flex-end; padding: 0; }
       .modal {
         border-radius: 20px 20px 0 0; max-width: 100%; max-height: 88vh;
@@ -1043,9 +1097,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <div>
           <h2 class="section-title">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f7b0f" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            Kho Ứng Dụng (Dùng Chung Key)
+            Kho Ứng Dụng (Dùng Key &amp; Mua App)
           </h2>
-          <p class="section-sub">Tất cả ứng dụng bên dưới đều dùng chung Key Free 24h hoặc Key VIP từ hệ thống này.</p>
+          <p class="section-sub">App dùng chung Key sẽ có nút Tải xuống &amp; Lấy Key. App bán riêng chỉ có 1 nút Mua — mua xong mở khoá tải xuống ngay.</p>
         </div>
         <span class="pill pill-ok"><?= count($appsList) ?> ứng dụng</span>
       </div>
@@ -1053,7 +1107,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <div class="apps-grid" id="appsShowcaseGrid">
         <?php if (empty($appsList)): ?>
           <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--fg-muted);">Hiện chưa có ứng dụng nào được đăng tải.</div>
-        <?php else: foreach ($appsList as $app): ?>
+        <?php else: foreach ($appsList as $app):
+          $isBuyMode = ($app['app_mode'] ?? 'key') === 'buy';
+          $isOwned = !empty($app['is_owned']);
+        ?>
           <article class="app-card" data-app-id="<?= (int)$app['id'] ?>">
             <div class="app-frame" role="button" tabindex="0" data-open-app="<?= (int)$app['id'] ?>">
               <?php if ($app['image_url'] !== ''): ?>
@@ -1063,19 +1120,34 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
                   <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
                 </div>
               <?php endif; ?>
-              <span class="app-badge"><?= $e($app['badge'] ?: 'Dùng chung Key') ?></span>
+              <span class="app-badge"><?= $e($isBuyMode ? ($isOwned ? 'Đã mở khoá' : ($app['badge'] ?: 'Mua mở khoá')) : ($app['badge'] ?: 'Dùng chung Key')) ?></span>
               <span class="app-ver">v<?= $e($app['version']) ?></span>
             </div>
             <div class="app-body">
               <h3 class="app-title" data-open-app="<?= (int)$app['id'] ?>"><?= $e($app['name']) ?></h3>
               <p class="app-sub"><?= $e($app['subtitle'] ?: $app['platform']) ?></p>
+              <?php if ($isBuyMode): ?>
+                <div class="app-price-pill <?= $isOwned ? 'owned' : '' ?>">
+                  <?= $isOwned ? 'Đã sở hữu · Tải vĩnh viễn' : $e($app['price_label'] ?? '0đ') ?>
+                </div>
+              <?php endif; ?>
               <div class="app-actions">
-                <?php if ($app['download_url'] !== ''): ?>
-                  <a class="btn btn-primary btn-sm" href="<?= $e($app['download_url']) ?>" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+                <?php if ($isBuyMode): ?>
+                  <?php if ($isOwned && $app['download_url'] !== ''): ?>
+                    <a class="btn btn-success btn-sm" href="<?= $e($app['download_url']) ?>" target="_blank" rel="noopener noreferrer">Tải xuống ngay (Đã mua)</a>
+                  <?php elseif ($isOwned): ?>
+                    <button type="button" class="btn btn-success btn-sm" data-open-app="<?= (int)$app['id'] ?>">Đã sở hữu</button>
+                  <?php else: ?>
+                    <button type="button" class="btn btn-noel btn-shimmer btn-sm buy-app-btn" data-buy-app="<?= (int)$app['id'] ?>">Mua ngay · <?= $e($app['price_label'] ?? '0đ') ?></button>
+                  <?php endif; ?>
                 <?php else: ?>
-                  <button type="button" class="btn btn-sm" data-open-app="<?= (int)$app['id'] ?>">Xem chi tiết</button>
+                  <?php if ($app['download_url'] !== ''): ?>
+                    <a class="btn btn-primary btn-sm" href="<?= $e($app['download_url']) ?>" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+                  <?php else: ?>
+                    <button type="button" class="btn btn-sm" data-open-app="<?= (int)$app['id'] ?>">Xem chi tiết</button>
+                  <?php endif; ?>
+                  <a class="btn btn-subtle btn-sm" href="<?= $e($app['getkey_url'] !== '' ? $app['getkey_url'] : '#getkey') ?>">Lấy Key</a>
                 <?php endif; ?>
-                <a class="btn btn-subtle btn-sm" href="<?= $e($app['getkey_url'] !== '' ? $app['getkey_url'] : '#getkey') ?>">Lấy Key</a>
               </div>
             </div>
           </article>
@@ -1247,35 +1319,97 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </div>
   </div>
 
-  <!-- Account Modal (Purchased Keys & Top-up History) -->
+  <!-- Account Modal (4-Tab User Center: App Purchases, Key Purchases, Top-ups, Profile) -->
   <div id="accountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
     <div class="modal modal-wide">
       <div class="modal-head">
         <h3 class="modal-title" id="accountModalTitle">Tài khoản của bạn</h3>
         <button type="button" class="modal-close" data-close-modal="accountModal" aria-label="Đóng">✕</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border-radius:14px;background:#f8fafc;border:1px solid var(--border);margin-bottom:14px;">
-        <div>
-          <div style="font-weight:800;" id="accEmail">—</div>
-          <div style="font-size:0.8rem;color:var(--fg-muted);">Số dư hiện tại: <strong class="mono" style="color:var(--noel-pine);" id="accBalance">0đ</strong></div>
+      <div class="acc-header-card">
+        <div class="acc-user-meta">
+          <div class="acc-avatar" id="accAvatarCircle">N</div>
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="accDisplayName">—</div>
+            <div style="font-size:0.8rem;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="accEmail">—</div>
+            <div style="font-size:0.78rem;color:var(--fg-muted);">Số dư: <strong class="mono" style="color:var(--noel-pine);" id="accBalance">0đ</strong> · <span id="accJoinedText">Thành viên mới</span></div>
+          </div>
         </div>
         <button type="button" class="btn btn-noel btn-sm" id="accOpenTopupBtn">+ Nạp tiền SePay</button>
       </div>
 
-      <h4 style="margin:0 0 8px;font-size:0.9rem;">Key VIP đã mua</h4>
-      <div style="overflow-x:auto;margin-bottom:16px;">
-        <table class="mini-table">
-          <thead><tr><th>Gói</th><th>Mã Key</th><th>Hết hạn</th><th></th></tr></thead>
-          <tbody id="accPurchasesBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có giao dịch mua Key nào.</td></tr></tbody>
-        </table>
+      <div class="acc-tabs" role="tablist" aria-label="Mục tài khoản">
+        <button type="button" class="acc-tab-btn active" id="accTabApps" data-acc-tab="apps">Lịch sử mua hàng</button>
+        <button type="button" class="acc-tab-btn" id="accTabKeys" data-acc-tab="keys">Lịch sử mua Key</button>
+        <button type="button" class="acc-tab-btn" id="accTabTopups" data-acc-tab="topups">Nạp tiền</button>
+        <button type="button" class="acc-tab-btn" id="accTabProfile" data-acc-tab="profile">Chỉnh Profile</button>
       </div>
 
-      <h4 style="margin:0 0 8px;font-size:0.9rem;">Lịch sử nạp tiền SePay</h4>
-      <div style="overflow-x:auto;">
-        <table class="mini-table">
-          <thead><tr><th>Mã đơn</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
-          <tbody id="accTopupsBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có đơn nạp tiền nào.</td></tr></tbody>
-        </table>
+      <div id="accPaneApps" class="acc-pane">
+        <div style="overflow-x:auto;">
+          <table class="mini-table">
+            <thead><tr><th>Ứng dụng</th><th>Giá mua</th><th>Thời gian</th><th>Tải xuống</th></tr></thead>
+            <tbody id="accAppPurchasesBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa mua ứng dụng nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="accPaneKeys" class="acc-pane hidden">
+        <div style="overflow-x:auto;">
+          <table class="mini-table">
+            <thead><tr><th>Gói</th><th>Mã Key</th><th>Hết hạn</th><th></th></tr></thead>
+            <tbody id="accPurchasesBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có giao dịch mua Key nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="accPaneTopups" class="acc-pane hidden">
+        <div style="overflow-x:auto;">
+          <table class="mini-table">
+            <thead><tr><th>Mã đơn</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+            <tbody id="accTopupsBody"><tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa có đơn nạp tiền nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="accPaneProfile" class="acc-pane hidden">
+        <form id="profileForm">
+          <div class="field">
+            <label>Màu ảnh đại diện</label>
+            <input type="hidden" id="profAvatarColor" value="#0067c0">
+            <div class="color-swatches" id="avatarColorSwatches">
+              <button type="button" class="color-swatch active" data-avatar-color="#0067c0" style="background:#0067c0;" aria-label="Xanh dương"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#c42b1c" style="background:#c42b1c;" aria-label="Đỏ Noel"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#0f7b0f" style="background:#0f7b0f;" aria-label="Xanh thông"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#7c3aed" style="background:#7c3aed;" aria-label="Tím"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#b45309" style="background:#b45309;" aria-label="Vàng cam"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#0f766e" style="background:#0f766e;" aria-label="Xanh ngọc"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="profDisplayName">Tên hiển thị *</label>
+            <input id="profDisplayName" type="text" required maxlength="60" placeholder="Nhập tên hiển thị">
+          </div>
+          <div class="field">
+            <label for="profTelegram">Telegram liên hệ (tuỳ chọn)</label>
+            <input id="profTelegram" type="text" maxlength="60" placeholder="@username">
+          </div>
+          <div class="field">
+            <label for="profBio">Giới thiệu ngắn (tuỳ chọn)</label>
+            <textarea id="profBio" maxlength="200" placeholder="Ví dụ: Thành viên VIP mùa Noel 2026"></textarea>
+          </div>
+          <div class="profile-divider">Đổi mật khẩu (bỏ trống nếu không đổi)</div>
+          <div class="field">
+            <label for="profCurPw">Mật khẩu hiện tại</label>
+            <input id="profCurPw" type="password" placeholder="Nhập mật khẩu cũ" autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label for="profNewPw">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+            <input id="profNewPw" type="password" minlength="6" placeholder="Nhập mật khẩu mới" autocomplete="new-password">
+          </div>
+          <div id="profileErrorBox" class="alert alert-danger hidden" style="margin-bottom:12px;"></div>
+          <button type="submit" class="btn btn-primary" id="saveProfileBtn" style="width:100%;">Lưu thay đổi Profile</button>
+        </form>
       </div>
     </div>
   </div>
@@ -1292,9 +1426,11 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <span class="pill pill-ok" id="appModalBadge">Dùng chung Key</span>
         <span class="pill" style="background:var(--accent-soft);color:var(--accent);" id="appModalPlatform">iOS</span>
         <span class="pill mono" style="background:#f1f5f9;color:#334155;" id="appModalVersion">v1.0</span>
+        <span class="pill mono hidden" style="background:var(--noel-red-soft);color:var(--noel-red);" id="appModalPrice">0đ</span>
       </div>
       <p id="appModalDesc" style="margin:0 0 18px;font-size:0.9rem;color:#364152;white-space:pre-line;"></p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="appModalBuyBtn" class="btn btn-noel btn-shimmer hidden" style="flex:1;">Mua ngay</button>
         <a id="appModalDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1;">Tải xuống ứng dụng</a>
         <a id="appModalGetKeyBtn" href="#getkey" class="btn btn-subtle" style="flex:1;">Lấy Key dùng chung</a>
       </div>
@@ -1352,7 +1488,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
-      const APPS = <?= json_encode($appsList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+      let APPS = <?= json_encode($appsList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+      let activeDetailAppId = null;
       const NOEL_NOTICE_ENABLED = <?= $noelNoticeEnabled ? 'true' : 'false' ?>;
       let CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
       let ACTIVE_KEY = <?= json_encode($activeKey, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
@@ -1548,6 +1685,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         CURRENT_USER = data.user;
         renderNavUser();
         closeModal('authModal');
+        syncAppsOwnership();
         toast('Đăng nhập thành công!');
       });
 
@@ -1578,6 +1716,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         CURRENT_USER = data.user;
         renderNavUser();
         closeModal('authModal');
+        syncAppsOwnership();
         fireConfetti();
         toast('Tạo tài khoản thành công!');
       });
@@ -1587,6 +1726,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         userToken = ''; localStorage.removeItem('ks_user_token');
         CURRENT_USER = null;
         renderNavUser();
+        syncAppsOwnership();
         toast('Đã đăng xuất.');
       });
 
@@ -1596,18 +1736,72 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         if (data.ok && data.authenticated && data.user) {
           CURRENT_USER = data.user;
           renderNavUser();
+          syncAppsOwnership();
         }
       })();
 
+      // Account Center Tabs & Profile Helpers
+      function switchAccountTab(tabKey) {
+        const map = { apps: 'accPaneApps', keys: 'accPaneKeys', topups: 'accPaneTopups', profile: 'accPaneProfile' };
+        document.querySelectorAll('.acc-tab-btn[data-acc-tab]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-acc-tab') === tabKey);
+        });
+        Object.entries(map).forEach(([k, id]) => {
+          $(id)?.classList.toggle('hidden', k !== tabKey);
+        });
+      }
+      document.querySelectorAll('.acc-tab-btn[data-acc-tab]').forEach((b) => {
+        b.addEventListener('click', () => switchAccountTab(b.getAttribute('data-acc-tab')));
+      });
+
+      function setAvatarColorUI(hex) {
+        const color = hex || '#0067c0';
+        $('profAvatarColor').value = color;
+        $('accAvatarCircle').style.background = color;
+        document.querySelectorAll('#avatarColorSwatches .color-swatch').forEach((s) => {
+          s.classList.toggle('active', s.getAttribute('data-avatar-color') === color);
+        });
+      }
+      document.querySelectorAll('#avatarColorSwatches .color-swatch').forEach((s) => {
+        s.addEventListener('click', () => setAvatarColorUI(s.getAttribute('data-avatar-color')));
+      });
+
+      function fillAccountHeader(user) {
+        const name = user.display_name || (user.email || '').split('@')[0] || 'U';
+        $('accDisplayName').textContent = name;
+        $('accEmail').textContent = user.email || '—';
+        $('accBalance').textContent = user.balance_vnd || formatVnd(user.balance);
+        $('accJoinedText').textContent = user.created_vn ? ('Tham gia: ' + user.created_vn) : 'Thành viên';
+        $('accAvatarCircle').textContent = name.trim().charAt(0).toUpperCase() || 'U';
+        setAvatarColorUI(user.avatar_color || '#0067c0');
+        $('profDisplayName').value = user.display_name || '';
+        $('profTelegram').value = user.telegram_handle || '';
+        $('profBio').value = user.bio || '';
+      }
+
       // Account Modal
-      async function openAccountModal() {
+      async function openAccountModal(initialTab = 'apps') {
         if (!CURRENT_USER) { switchAuthTab('login'); openModal('authModal'); return; }
+        switchAccountTab(initialTab);
         openModal('accountModal');
         const { data } = await apiFetch('user_me');
         if (!data.ok || !data.authenticated) return;
         CURRENT_USER = data.user; renderNavUser();
-        $('accEmail').textContent = data.user.email;
-        $('accBalance').textContent = data.user.balance_vnd;
+        fillAccountHeader(data.user);
+
+        const apBody = $('accAppPurchasesBody');
+        const appList = data.app_purchases || [];
+        if (!appList.length) {
+          apBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--fg-muted);">Chưa mua ứng dụng nào.</td></tr>';
+        } else {
+          apBody.innerHTML = appList.map((ap) => `
+            <tr>
+              <td><strong>${esc(ap.app_name)}</strong>${ap.version ? `<div style="font-size:0.74rem;color:var(--fg-muted);">${esc(ap.platform)} · v${esc(ap.version)}</div>` : ''}</td>
+              <td class="mono">${esc(ap.price_label)}</td>
+              <td>${esc(ap.created_vn)}</td>
+              <td>${ap.download_url ? `<a class="btn btn-success btn-sm" style="min-height:28px;padding:0 10px;" href="${esc(ap.download_url)}" target="_blank" rel="noopener noreferrer">Tải xuống</a>` : '—'}</td>
+            </tr>`).join('');
+        }
 
         const pBody = $('accPurchasesBody');
         if (!data.purchases || data.purchases.length === 0) {
@@ -1641,7 +1835,40 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           }).join('');
         }
       }
-      $('openAccountBtn').addEventListener('click', openAccountModal);
+      $('openAccountBtn').addEventListener('click', () => openAccountModal('apps'));
+
+      $('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('profileErrorBox').classList.add('hidden');
+        const btn = $('saveProfileBtn');
+        btn.disabled = true;
+        try {
+          const { data } = await apiFetch('user_update_profile', {
+            method: 'POST',
+            body: {
+              display_name: $('profDisplayName').value.trim(),
+              telegram_handle: $('profTelegram').value.trim(),
+              bio: $('profBio').value.trim(),
+              avatar_color: $('profAvatarColor').value,
+              current_password: $('profCurPw').value,
+              new_password: $('profNewPw').value,
+            },
+          });
+          if (!data.ok) {
+            $('profileErrorBox').textContent = data.error || 'Không thể cập nhật Profile.';
+            $('profileErrorBox').classList.remove('hidden');
+            return;
+          }
+          CURRENT_USER = data.user;
+          renderNavUser();
+          fillAccountHeader(data.user);
+          $('profCurPw').value = '';
+          $('profNewPw').value = '';
+          toast('Đã lưu thông tin Profile!');
+        } finally {
+          btn.disabled = false;
+        }
+      });
 
       // SePay Top-up Flow
       function stopTopupPolling() {
@@ -1761,28 +1988,164 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         });
       });
 
-      // App Detail Modal
+      // Apps Grid Rendering, Buy-to-Unlock Flow & App Detail Modal
+      function bindAppCardEvents(root = document) {
+        root.querySelectorAll('[data-open-app]').forEach((el) => {
+          el.addEventListener('click', () => openAppDetail(el.getAttribute('data-open-app')));
+          el.addEventListener('keydown', (e) => { if (e.key === 'Enter') openAppDetail(el.getAttribute('data-open-app')); });
+        });
+        root.querySelectorAll('[data-buy-app]').forEach((btn) => {
+          btn.addEventListener('click', () => handleBuyApp(Number(btn.getAttribute('data-buy-app')), btn));
+        });
+      }
+
+      function renderAppsGrid() {
+        const grid = $('appsShowcaseGrid');
+        if (!grid) return;
+        if (!APPS.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--fg-muted);">Hiện chưa có ứng dụng nào được đăng tải.</div>';
+          return;
+        }
+        grid.innerHTML = APPS.map((app) => {
+          const isBuy = app.app_mode === 'buy';
+          const isOwned = !!app.is_owned;
+          const badge = isBuy ? (isOwned ? 'Đã mở khoá' : (app.badge || 'Mua mở khoá')) : (app.badge || 'Dùng chung Key');
+          const priceLabel = app.price_label || formatVnd(app.price_vnd || 0);
+          let actionsHtml = '';
+          if (isBuy) {
+            if (isOwned && app.download_url) {
+              actionsHtml = `<a class="btn btn-success btn-sm" href="${esc(app.download_url)}" target="_blank" rel="noopener noreferrer">Tải xuống ngay (Đã mua)</a>`;
+            } else if (isOwned) {
+              actionsHtml = `<button type="button" class="btn btn-success btn-sm" data-open-app="${app.id}">Đã sở hữu</button>`;
+            } else {
+              actionsHtml = `<button type="button" class="btn btn-noel btn-shimmer btn-sm buy-app-btn" data-buy-app="${app.id}">Mua ngay · ${esc(priceLabel)}</button>`;
+            }
+          } else {
+            actionsHtml = (app.download_url
+              ? `<a class="btn btn-primary btn-sm" href="${esc(app.download_url)}" target="_blank" rel="noopener noreferrer">Tải xuống</a>`
+              : `<button type="button" class="btn btn-sm" data-open-app="${app.id}">Xem chi tiết</button>`)
+              + `<a class="btn btn-subtle btn-sm" href="${esc(app.getkey_url || '#getkey')}">Lấy Key</a>`;
+          }
+          return `<article class="app-card" data-app-id="${app.id}">
+            <div class="app-frame" role="button" tabindex="0" data-open-app="${app.id}">
+              ${app.image_url
+                ? `<img src="${esc(app.image_url)}" alt="${esc(app.name)}" loading="lazy">`
+                : `<div class="app-fallback"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>`}
+              <span class="app-badge">${esc(badge)}</span>
+              <span class="app-ver">v${esc(app.version || '1.0')}</span>
+            </div>
+            <div class="app-body">
+              <h3 class="app-title" data-open-app="${app.id}">${esc(app.name)}</h3>
+              <p class="app-sub">${esc(app.subtitle || app.platform)}</p>
+              ${isBuy ? `<div class="app-price-pill ${isOwned ? 'owned' : ''}">${isOwned ? 'Đã sở hữu · Tải vĩnh viễn' : esc(priceLabel)}</div>` : ''}
+              <div class="app-actions">${actionsHtml}</div>
+            </div>
+          </article>`;
+        }).join('');
+        bindAppCardEvents(grid);
+      }
+
+      async function syncAppsOwnership() {
+        const { data } = await apiFetch('apps');
+        if (data.ok && Array.isArray(data.apps)) {
+          APPS = data.apps;
+          renderAppsGrid();
+          if (activeDetailAppId && !$('appDetailModal').classList.contains('hidden')) {
+            openAppDetail(activeDetailAppId);
+          }
+        }
+      }
+
+      async function handleBuyApp(appId, triggerBtn = null) {
+        const app = APPS.find((a) => Number(a.id) === Number(appId));
+        if (!app) return;
+        if (!CURRENT_USER) {
+          toast('Vui lòng đăng nhập tài khoản để mua ứng dụng!', true);
+          switchAuthTab('login'); openModal('authModal'); return;
+        }
+        const priceLabel = app.price_label || formatVnd(app.price_vnd || 0);
+        if (!confirm(`Xác nhận mua "${app.name}" với giá ${priceLabel}? (Mở khoá tải xuống vĩnh viễn)`)) return;
+        if (triggerBtn) triggerBtn.disabled = true;
+        try {
+          const { data } = await apiFetch('buy_app', { method: 'POST', body: { app_id: appId } });
+          if (!data.ok) {
+            toast(data.error || 'Mua ứng dụng thất bại.', true);
+            if (data.code === 'insufficient_balance') {
+              openTopupModal(Math.max(10000, Math.ceil((data.shortfall || 10000) / 1000) * 1000));
+            }
+            return;
+          }
+          CURRENT_USER.balance = data.balance;
+          CURRENT_USER.balance_vnd = data.balance_vnd;
+          renderNavUser();
+          app.is_owned = true;
+          app.download_unlocked = true;
+          app.download_url = data.download_url || app.download_url || '';
+          renderAppsGrid();
+          if (activeDetailAppId === Number(appId) && !$('appDetailModal').classList.contains('hidden')) {
+            openAppDetail(appId);
+          }
+          fireConfetti();
+          toast(data.already_owned ? 'Bạn đã sở hữu ứng dụng này! Đã mở khoá tải xuống.' : 'Mua thành công! Đã mở khoá tải xuống.');
+        } finally {
+          if (triggerBtn) triggerBtn.disabled = false;
+        }
+      }
+
       function openAppDetail(id) {
         const app = APPS.find((a) => Number(a.id) === Number(id));
         if (!app) return;
+        activeDetailAppId = Number(app.id);
+        const isBuy = app.app_mode === 'buy';
+        const isOwned = !!app.is_owned;
+        const priceLabel = app.price_label || formatVnd(app.price_vnd || 0);
         $('appModalTitle').textContent = app.name;
-        $('appModalBadge').textContent = app.badge || 'Dùng chung Key';
+        $('appModalBadge').textContent = isBuy ? (isOwned ? 'Đã mở khoá' : (app.badge || 'Mua mở khoá')) : (app.badge || 'Dùng chung Key');
         $('appModalPlatform').textContent = app.platform || 'iOS';
         $('appModalVersion').textContent = 'v' + (app.version || '1.0');
-        $('appModalDesc').textContent = app.description || app.subtitle || 'Ứng dụng dùng chung License Key trên hệ thống.';
+        const priceEl = $('appModalPrice');
+        if (isBuy) {
+          priceEl.textContent = isOwned ? 'Đã mua' : priceLabel;
+          priceEl.classList.remove('hidden');
+        } else {
+          priceEl.classList.add('hidden');
+        }
+        $('appModalDesc').textContent = app.description || app.subtitle || 'Ứng dụng trên hệ thống Nexus.';
         $('appModalImageWrap').innerHTML = app.image_url
           ? `<img src="${esc(app.image_url)}" alt="${esc(app.name)}" style="width:100%;height:100%;object-fit:cover;">`
           : `<div class="app-fallback"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>`;
+        const buyBtn = $('appModalBuyBtn');
         const dlBtn = $('appModalDownloadBtn');
-        if (app.download_url) { dlBtn.href = app.download_url; dlBtn.classList.remove('hidden'); }
-        else { dlBtn.classList.add('hidden'); }
-        $('appModalGetKeyBtn').href = app.getkey_url || '#getkey';
+        const gkBtn = $('appModalGetKeyBtn');
+        if (isBuy) {
+          gkBtn.classList.add('hidden');
+          if (isOwned && app.download_url) {
+            buyBtn.classList.add('hidden');
+            dlBtn.href = app.download_url;
+            dlBtn.textContent = 'Tải xuống ngay (Đã mua)';
+            dlBtn.className = 'btn btn-success';
+            dlBtn.classList.remove('hidden');
+          } else {
+            dlBtn.classList.add('hidden');
+            buyBtn.textContent = isOwned ? 'Đã sở hữu (Chưa gắn link tải)' : `Mua ngay · ${priceLabel}`;
+            buyBtn.disabled = isOwned;
+            buyBtn.classList.remove('hidden');
+          }
+        } else {
+          buyBtn.classList.add('hidden');
+          gkBtn.classList.remove('hidden');
+          dlBtn.textContent = 'Tải xuống ứng dụng';
+          dlBtn.className = 'btn btn-primary';
+          if (app.download_url) { dlBtn.href = app.download_url; dlBtn.classList.remove('hidden'); }
+          else { dlBtn.classList.add('hidden'); }
+          gkBtn.href = app.getkey_url || '#getkey';
+        }
         openModal('appDetailModal');
       }
-      document.querySelectorAll('[data-open-app]').forEach((el) => {
-        el.addEventListener('click', () => openAppDetail(el.getAttribute('data-open-app')));
-        el.addEventListener('keydown', (e) => { if (e.key === 'Enter') openAppDetail(el.getAttribute('data-open-app')); });
+      $('appModalBuyBtn')?.addEventListener('click', () => {
+        if (activeDetailAppId) handleBuyApp(activeDetailAppId, $('appModalBuyBtn'));
       });
+      bindAppCardEvents(document);
 
       // Automatic Multi-Layer Snowfall Canvas (No Toggle Clutter on Taskbar)
       const snowCanvas = $('snowCanvas');
