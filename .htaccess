@@ -42,6 +42,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
     RewriteRule ^admin/?$ admin.php [L,QSA]
     RewriteRule ^(api-server|api-key|api-docs)/?$ api-server.php [L,QSA]
     RewriteRule ^verify/?$ verify.php [L,QSA]
+    RewriteRule ^promo/?$ promo.php [L,QSA]
     RewriteRule ^download-dylib/?$ download.php?file=dylib [L,QSA]
 </IfModule>
 

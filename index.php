@@ -1400,6 +1400,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <footer class="footer">
     <div>© 2026 <strong><?= $e($siteName) ?></strong> · Chúc bạn mùa Giáng Sinh an lành!</div>
     <div class="footer-links">
+      <a href="promo.php">Video Giới Thiệu</a>
       <button type="button" class="link-btn" id="reopenNoelNoticeBtn">Thông báo Noel</button>
       <a href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">Nhóm Share Free (<?= $e($telegramGroupHandle) ?>)</a>
       <button type="button" class="link-btn" id="openTermsFooterBtn">Điều khoản sử dụng hợp pháp</button>

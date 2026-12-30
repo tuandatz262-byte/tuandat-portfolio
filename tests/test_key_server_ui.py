@@ -25,6 +25,7 @@ required_files = [
     "sepay_webhook.php",
     "cron_sepay.php",
     "cron1s.php",
+    "promo.php",
 ]
 contents = {}
 for fn in required_files:
@@ -342,5 +343,14 @@ for marker in (
 for marker in ("animateNumber", "barGrow", "fx-ripple"):
     if marker not in contents["admin.php"]:
         fail(f"admin.php missing Fluent motion marker: {marker}")
+
+for marker in ("ks_send_security_headers(true)", "nexus_apple_16x9.mp4", "nexus_apple_9x16.mp4", "prefers-reduced-motion", ":focus-visible"):
+    if marker not in contents["promo.php"]:
+        fail(f"promo.php missing required marker: {marker}")
+
+for mp4_rel in ("assets/promo/nexus_apple_16x9.mp4", "assets/promo/nexus_apple_9x16.mp4"):
+    mp4_p = ROOT / mp4_rel
+    if not mp4_p.exists() or mp4_p.stat().st_size < 500_000:
+        fail(f"Missing or invalid rendered promo video: {mp4_rel}")
 
 print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")

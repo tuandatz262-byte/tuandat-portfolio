@@ -133,7 +133,7 @@ jobs:
       - name: Run PHP Syntax Checks, 10 Backend TDD Suites & UI Security Contract
         run: |
           test -s downloads/NexusKeyAuth.dylib && test -s downloads/NexusKeyAuth_Source.zip && test -s downloads/dylib_meta.json
-          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php media.php sepay_webhook.php cron_sepay.php cron1s.php; do
+          for f in core.php api.php index.php admin.php api-server.php verify.php getkey.php download.php media.php sepay_webhook.php cron_sepay.php cron1s.php promo.php; do
             php -l "$f"
           done
           php tests/test_key_server_api.php
@@ -302,7 +302,10 @@ jobs:
               "sepay_webhook.php",
               "cron_sepay.php",
               "cron1s.php",
+              "promo.php",
               "core.php",
+              "assets/promo/nexus_apple_16x9.mp4",
+              "assets/promo/nexus_apple_9x16.mp4",
               "data/env.php",
               "downloads/NexusKeyAuth.dylib",
               "downloads/NexusKeyAuth_Source.zip",
