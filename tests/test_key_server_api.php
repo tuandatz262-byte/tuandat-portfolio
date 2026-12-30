@@ -1035,4 +1035,27 @@ assert_true(
     'Suite 10f: bulk creation of 120 keys returns 120 unique lines in keys_text'
 );
 
+$pkgBefore10g = req("$api?action=packages");
+assert_true(
+    $pkgBefore10g['code'] === 200
+    && ($pkgBefore10g['json']['telegram_group_url'] ?? '') === 'https://t.me/apexchat3'
+    && ($pkgBefore10g['json']['noel_notice_enabled'] ?? false) === true,
+    'Suite 10g-1: packages returns default telegram_group_url and noel_notice_enabled=true'
+);
+$saveNoel = req("$api?action=admin_save_settings", 'POST', [
+    'telegram_group_url'  => 't.me/apexchat3',
+    'noel_notice_enabled' => true,
+    'noel_notice_title'   => 'Noel Test 2026',
+    'noel_notice_body'    => 'Share đồ free mỗi ngày!',
+], $authHdr);
+$pkgAfter10g = req("$api?action=packages");
+$dash10g = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+assert_true(
+    $saveNoel['code'] === 200
+    && ($pkgAfter10g['json']['telegram_group_url'] ?? '') === 'https://t.me/apexchat3'
+    && ($pkgAfter10g['json']['noel_notice_title'] ?? '') === 'Noel Test 2026'
+    && ($dash10g['json']['settings']['noel_notice_body'] ?? '') === 'Share đồ free mỗi ngày!',
+    'Suite 10g-2: admin_save_settings persists normalized telegram_group_url and Noel notice fields'
+);
+
 echo "ALL 10 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

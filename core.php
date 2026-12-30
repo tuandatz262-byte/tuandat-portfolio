@@ -230,6 +230,10 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'sepay_min_amount'     => '10000',
         'support_gmail'            => 'support@nexusaivn.site',
         'support_telegram'         => 'https://t.me/tuandatz168',
+        'telegram_group_url'       => 'https://t.me/apexchat3',
+        'noel_notice_enabled'      => '1',
+        'noel_notice_title'        => 'Thông Báo Giáng Sinh 2026',
+        'noel_notice_body'         => "Chào mừng bạn đến với hệ thống Key tự động!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.",
         'auto_purge_expired_days'  => '1',
         'auto_purge_total_deleted' => '0',
     ];

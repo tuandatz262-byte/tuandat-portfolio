@@ -726,6 +726,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="sepayMinAmount">Số tiền nạp tối thiểu (VNĐ)</label><input id="sepayMinAmount" type="number" min="1000" value="10000"></div>
               <div class="field"><label for="supportGmailInput">Email hỗ trợ khách hàng</label><input id="supportGmailInput" type="email" placeholder="support@nexusaivn.site"></div>
               <div class="field"><label for="supportTelegramInput">Link hỗ trợ Telegram</label><input id="supportTelegramInput" type="text" placeholder="https://t.me/tuandatz168"></div>
+              <div class="field"><label for="telegramGroupInput">Link Nhóm Telegram Share Đồ Free</label><input id="telegramGroupInput" type="text" placeholder="https://t.me/apexchat3"></div>
             </div>
             <label style="display:flex;align-items:center;gap:7px;font-size:0.84rem;margin-top:12px;cursor:pointer;">
               <input id="sepayCronEnabled" type="checkbox" checked> Bật SePay Cron1s &amp; tự đồng bộ khi khách mở QR
@@ -748,9 +749,17 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="autoPurgeDaysInput">Tự xoá Key Free &amp; VIP hết hạn quá (ngày, 0 = tắt)</label><input id="autoPurgeDaysInput" type="number" min="0" max="365" value="1"></div>
               <div class="field"><label for="decryptKeyInput">Decrypt Key (nội bộ)</label><input id="decryptKeyInput" type="text" class="mono"></div>
               <div class="field"><label for="newAdminPw">Đổi mật khẩu Admin mới (để trống nếu giữ nguyên)</label><input id="newAdminPw" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+              <div class="field"><label for="noelNoticeTitleInput">Tiêu đề thông báo nổi Noel</label><input id="noelNoticeTitleInput" type="text" maxlength="120" placeholder="Thông Báo Giáng Sinh 2026"></div>
+            </div>
+            <div class="field" style="margin-top:12px;">
+              <label for="noelNoticeBodyInput">Nội dung thông báo nổi Noel</label>
+              <textarea id="noelNoticeBodyInput" rows="3" maxlength="600" placeholder="Nội dung thông báo nổi trang chủ..."></textarea>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="freeEnabledInput" type="checkbox" checked> Mở tính năng lấy Key Free 24h</label>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="freeEnabledInput" type="checkbox" checked> Mở tính năng lấy Key Free 24h</label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="noelNoticeEnabledInput" type="checkbox" checked> Hiển thị thông báo nổi Noel khi khách vào trang</label>
+              </div>
               <button type="submit" class="btn btn-primary">Lưu toàn bộ cấu hình</button>
             </div>
           </div>
@@ -977,6 +986,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('sepayMinAmount').value = cfg.sepay_min_amount || 10000;
         $('supportGmailInput').value = cfg.support_gmail || 'support@nexusaivn.site';
         $('supportTelegramInput').value = cfg.support_telegram || 'https://t.me/tuandatz168';
+        $('telegramGroupInput').value = cfg.telegram_group_url || 'https://t.me/apexchat3';
+        $('noelNoticeTitleInput').value = cfg.noel_notice_title || 'Thông Báo Giáng Sinh 2026';
+        $('noelNoticeBodyInput').value = cfg.noel_notice_body || '';
+        $('noelNoticeEnabledInput').checked = cfg.noel_notice_enabled !== false;
         if (cfg.sepay_webhook_url) $('webhookUrlText').textContent = cfg.sepay_webhook_url;
         if (cfg.sepay_cron_url) $('cronUrlText').textContent = cfg.sepay_cron_url;
         const cLast = cfg.sepay_cron_last_run_vn ? `Chạy gần nhất: ${cfg.sepay_cron_last_run_vn}` : 'Chưa chạy lần nào';
@@ -1393,6 +1406,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             sepay_min_amount: Number($('sepayMinAmount').value || 10000),
             support_gmail: $('supportGmailInput').value.trim(),
             support_telegram: $('supportTelegramInput').value.trim(),
+            telegram_group_url: $('telegramGroupInput').value.trim(),
+            noel_notice_title: $('noelNoticeTitleInput').value.trim(),
+            noel_notice_body: $('noelNoticeBodyInput').value.trim(),
+            noel_notice_enabled: $('noelNoticeEnabledInput').checked,
           },
         });
         if (!data.ok) { toast(data.error || 'Lỗi lưu cấu hình.', true); return; }

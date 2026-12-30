@@ -92,8 +92,12 @@ switch ($action) {
             'sepay_ready'      => ($bankCode !== '' && $accNo !== '' && ($sepayKey !== '' || $sepayToken !== '')),
             'sepay_bank_set'   => ($bankCode !== '' && $accNo !== ''),
             'sepay_min_amount' => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
-            'support_gmail'    => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
-            'support_telegram' => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
+            'support_gmail'       => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
+            'support_telegram'    => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
+            'telegram_group_url'  => ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/apexchat3'),
+            'noel_notice_enabled' => ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1',
+            'noel_notice_title'   => ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026'),
+            'noel_notice_body'    => ks_get_setting($ksPdo, 'noel_notice_body', ''),
         ]);
 
     // =========================================================================
@@ -540,6 +544,10 @@ switch ($action) {
                 'sepay_min_amount'      => max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000')),
                 'support_gmail'         => ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site'),
                 'support_telegram'      => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
+                'telegram_group_url'    => ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/apexchat3'),
+                'noel_notice_enabled'   => ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1',
+                'noel_notice_title'     => ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026'),
+                'noel_notice_body'      => ks_get_setting($ksPdo, 'noel_notice_body', ''),
                 'sepay_webhook_url'     => ks_base_url() . '/sepay_webhook.php',
                 'base_url'              => ks_base_url(),
             ],
@@ -759,6 +767,25 @@ switch ($action) {
             if ($safeTg !== '') {
                 ks_set_setting($ksPdo, 'support_telegram', $safeTg);
             }
+        }
+        if (isset($in['telegram_group_url'])) {
+            $tgGrp = trim((string)$in['telegram_group_url']);
+            if ($tgGrp !== '' && preg_match('#^t\.me/#i', $tgGrp)) {
+                $tgGrp = 'https://' . $tgGrp;
+            }
+            $safeTgGrp = ks_validate_safe_url($tgGrp);
+            if ($safeTgGrp !== '') {
+                ks_set_setting($ksPdo, 'telegram_group_url', $safeTgGrp);
+            }
+        }
+        if (isset($in['noel_notice_enabled'])) {
+            ks_set_setting($ksPdo, 'noel_notice_enabled', !empty($in['noel_notice_enabled']) ? '1' : '0');
+        }
+        if (isset($in['noel_notice_title'])) {
+            ks_set_setting($ksPdo, 'noel_notice_title', mb_substr(trim((string)$in['noel_notice_title']), 0, 120));
+        }
+        if (isset($in['noel_notice_body'])) {
+            ks_set_setting($ksPdo, 'noel_notice_body', mb_substr(trim((string)$in['noel_notice_body']), 0, 600));
         }
         if (isset($in['auto_purge_expired_days'])) {
             ks_set_setting($ksPdo, 'auto_purge_expired_days', (string)max(0, min(365, (int)$in['auto_purge_expired_days'])));

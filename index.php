@@ -9,6 +9,12 @@ $link4mReady = ks_get_setting($ksPdo, 'link4m_api_token') !== '';
 $minWait = max(0, (int)ks_get_setting($ksPdo, 'min_bypass_seconds', '15'));
 $supportGmail = ks_get_setting($ksPdo, 'support_gmail', 'support@nexusaivn.site');
 $supportTelegram = ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168');
+$telegramGroupUrl = ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/apexchat3');
+$telegramGroupPath = trim((string)(parse_url($telegramGroupUrl, PHP_URL_PATH) ?: 'apexchat3'), '/');
+$telegramGroupHandle = $telegramGroupPath !== '' ? ('@' . $telegramGroupPath) : '@apexchat3';
+$noelNoticeEnabled = ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1';
+$noelNoticeTitle = ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026');
+$noelNoticeBody = ks_get_setting($ksPdo, 'noel_notice_body', "Chào mừng bạn đến với hệ thống Key tự động!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.");
 $sepayMinAmount = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
 $sepayBankSet = (trim(ks_get_setting($ksPdo, 'sepay_bank_code', '')) !== '' && trim(ks_get_setting($ksPdo, 'sepay_account_number', '')) !== '');
 $fp = ks_get_or_set_fingerprint();
@@ -543,8 +549,178 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .mbn-item:hover, .mbn-item:active { background: var(--accent-soft); color: var(--accent); text-decoration: none; box-shadow: none; border: none; }
 
+    /* Special Noel Giant Telegram Group Banner */
+    @keyframes noelGoldPulse {
+      0%, 100% { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(253, 224, 71, 0.55); }
+      50%      { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34), 0 0 0 10px rgba(253, 224, 71, 0); }
+    }
+    .noel-tele-banner {
+      position: relative; overflow: hidden; border-radius: 22px;
+      padding: 28px 26px 26px; margin-bottom: 24px; color: #fff;
+      background:
+        radial-gradient(420px 260px at 88% 15%, rgba(253, 224, 71, 0.28), transparent 65%),
+        radial-gradient(380px 260px at 10% 90%, rgba(34, 197, 94, 0.28), transparent 68%),
+        linear-gradient(135deg, #881317 0%, #c42b1c 44%, #0f5132 100%);
+      border: 1.5px solid rgba(254, 240, 138, 0.58);
+      box-shadow: 0 18px 46px rgba(153, 27, 27, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      animation: winEnter 500ms var(--ease-win) both;
+    }
+    .noel-mini-lights {
+      position: absolute; top: 0; left: 0; right: 0; height: 14px;
+      display: flex; align-items: flex-start; justify-content: space-around;
+      pointer-events: none; z-index: 2;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), transparent);
+    }
+    .noel-corner-deco {
+      position: absolute; pointer-events: none; opacity: 0.16; color: #fef08a; z-index: 1;
+    }
+    .noel-corner-deco.tl { top: 14px; left: 10px; }
+    .noel-corner-deco.br { bottom: -14px; right: 14px; }
+    .noel-tele-inner {
+      position: relative; z-index: 3;
+      display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap;
+    }
+    .noel-tele-left {
+      display: flex; align-items: flex-start; gap: 16px; flex: 1; min-width: 260px;
+    }
+    .noel-tele-emblem {
+      position: relative; width: 64px; height: 64px; border-radius: 18px; flex-shrink: 0;
+      display: grid; place-items: center; color: #fff;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.95), rgba(2, 132, 199, 0.95));
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 26px rgba(2, 132, 199, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      animation: gentleFloat 4s ease-in-out infinite;
+    }
+    .noel-tele-emblem .santa-hat {
+      width: 38px; height: 30px; top: -17px; left: -10px;
+    }
+    .noel-tele-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; margin-bottom: 8px;
+      background: rgba(254, 240, 138, 0.20); border: 1px solid rgba(254, 240, 138, 0.58);
+      color: #fef08a; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .noel-tele-title {
+      margin: 0 0 6px; font-size: clamp(1.42rem, 3.2vw, 2.02rem); font-weight: 800;
+      line-height: 1.15; letter-spacing: -0.02em; color: #fffdf5;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+    .noel-tele-desc {
+      margin: 0 0 12px; font-size: 0.93rem; color: rgba(255, 252, 240, 0.92); max-width: 560px;
+    }
+    .noel-tele-perks {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .noel-tele-perk {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.26);
+      font-size: 0.75rem; font-weight: 700; color: #fff;
+      backdrop-filter: blur(8px);
+    }
+    .noel-tele-cta-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .noel-tele-cta {
+      min-height: 62px; padding: 12px 28px; border-radius: 16px;
+      font-size: 1.06rem; font-weight: 800; letter-spacing: -0.01em;
+      color: #7c1d12;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde68a 52%, #f59e0b 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      animation: noelGoldPulse 2.8s ease-in-out infinite;
+    }
+    .noel-tele-cta:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 52%, #fbbf24 100%);
+      color: #7c1d12; transform: translateY(-2px) scale(1.02);
+    }
+    .noel-tele-handle {
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+      color: #fef08a; letter-spacing: 0.02em;
+    }
+
+    /* Noel Floating Announcement Modal */
+    .noel-notice-modal {
+      max-width: 530px; padding: 0; overflow: hidden;
+      border: 1.5px solid rgba(254, 215, 170, 0.78);
+      box-shadow: 0 30px 70px rgba(127, 29, 29, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .noel-notice-head {
+      position: relative; padding: 26px 22px 20px; color: #fff; text-align: center;
+      background:
+        radial-gradient(280px 180px at 85% 20%, rgba(253, 224, 71, 0.26), transparent 65%),
+        linear-gradient(135deg, #991b1b 0%, #c42b1c 52%, #0f5132 100%);
+    }
+    .noel-notice-close {
+      position: absolute; top: 14px; right: 14px; z-index: 4;
+      width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff; box-shadow: none;
+    }
+    .noel-notice-close:hover { background: rgba(255, 255, 255, 0.30); color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+    .noel-notice-badge-icon {
+      position: relative; width: 56px; height: 56px; border-radius: 16px;
+      margin: 4px auto 10px; display: grid; place-items: center; color: #fef08a;
+      background: rgba(255, 255, 255, 0.16); border: 1.5px solid rgba(254, 240, 138, 0.58);
+      backdrop-filter: blur(10px);
+    }
+    .noel-notice-badge-icon .santa-hat { width: 32px; height: 25px; top: -14px; left: -8px; }
+    .noel-notice-kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+      background: rgba(254, 240, 138, 0.22); border: 1px solid rgba(254, 240, 138, 0.55);
+      color: #fef08a; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .noel-notice-title {
+      margin: 0; font-size: 1.32rem; font-weight: 800; line-height: 1.25; color: #fff;
+    }
+    .noel-notice-body { padding: 18px 22px 20px; }
+    .noel-notice-text {
+      margin: 0 0 16px; font-size: 0.92rem; line-height: 1.6; color: #2d3748;
+      white-space: pre-line; text-align: center;
+    }
+    .noel-notice-tele-card {
+      position: relative; overflow: hidden; padding: 16px; border-radius: 16px;
+      background:
+        radial-gradient(240px 140px at 90% 10%, rgba(253, 224, 71, 0.25), transparent 65%),
+        linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #14532d 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.65);
+      box-shadow: 0 10px 26px rgba(153, 27, 27, 0.20);
+      text-align: center; color: #fff;
+    }
+    .noel-notice-tele-label {
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      color: #fef08a; margin-bottom: 4px;
+    }
+    .noel-notice-tele-name {
+      font-size: 1.12rem; font-weight: 800; margin-bottom: 12px; color: #fff;
+    }
+    .noel-notice-tele-btn {
+      width: 100%; min-height: 56px; padding: 10px 18px; border-radius: 14px;
+      font-size: 1.04rem; font-weight: 800; color: #7c1d12;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde68a 52%, #f59e0b 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+      animation: noelGoldPulse 2.8s ease-in-out infinite;
+    }
+    .noel-notice-tele-btn:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 52%, #fbbf24 100%);
+      color: #7c1d12;
+    }
+    .noel-notice-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 22px 18px; border-top: 1px solid var(--border); background: #f8fafc;
+    }
+
     /* Responsive Mobile & Tablet Layout */
     @media (max-width: 859px) {
+      .noel-tele-banner { padding: 22px 16px 20px; border-radius: 18px; }
+      .noel-tele-inner { flex-direction: column; align-items: stretch; text-align: center; gap: 16px; }
+      .noel-tele-left { flex-direction: column; align-items: center; min-width: 0; }
+      .noel-tele-perks { justify-content: center; }
+      .noel-tele-cta-wrap { width: 100%; }
+      .noel-tele-cta { width: 100%; min-height: 56px; font-size: 0.98rem; padding: 10px 16px; }
       .topbar-inner {
         display: flex; align-items: center; justify-content: space-between;
         flex-wrap: nowrap; gap: 8px; padding: 9px 12px;
@@ -582,6 +758,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       .modal {
         border-radius: 20px 20px 0 0; max-width: 100%; max-height: 88vh;
         padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+      }
+      #noelNoticeModal.modal-backdrop { align-items: center; padding: 14px; }
+      #noelNoticeModal .modal {
+        border-radius: 20px; max-height: 90dvh; padding: 0;
       }
     }
     @media (max-width: 480px) {
@@ -686,6 +866,59 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           Nạp tiền SePay
         </button>
+      </div>
+    </section>
+
+    <!-- Special Noel Giant Telegram Share Free Group Banner -->
+    <section id="noelTeleGroupBanner" class="noel-tele-banner" aria-label="Nhóm Telegram Share Đồ Free">
+      <div class="noel-mini-lights" aria-hidden="true">
+        <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+        <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+        <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+        <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+      </div>
+      <svg class="noel-corner-deco tl" width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/>
+        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+      </svg>
+      <svg class="noel-corner-deco br" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+        <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+      </svg>
+      <div class="noel-tele-inner">
+        <div class="noel-tele-left">
+          <div class="noel-tele-emblem" aria-hidden="true">
+            <svg class="santa-hat" viewBox="0 0 36 28" fill="none">
+              <path d="M5 21C7 10 15 3 25 5C29 6 32 10 33 15L26 14C24 10 20 9 16 11C12 13 10 17 9 21H5Z" fill="#dc2626"/>
+              <rect x="3" y="19" width="22" height="5.5" rx="2.75" fill="#fff"/>
+              <circle cx="32.5" cy="16" r="3.5" fill="#fff"/>
+            </svg>
+            <svg width="31" height="31" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21.94 4.32c.24-.95-.36-1.32-1.08-1.05L2.76 10.2c-.94.37-.92.9-.16 1.14l4.63 1.44 10.75-6.77c.51-.31.97-.14.59.2L9.86 14.08l-.33 4.86c.48 0 .7-.22.97-.48l2.33-2.26 4.84 3.57c.89.49 1.53.24 1.75-.82l3.18-14.63z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="noel-tele-tag">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>
+              Đặc biệt mùa Noel 2026 · Miễn phí 100%
+            </div>
+            <h2 class="noel-tele-title">Nhóm Telegram Share Đồ Free</h2>
+            <p class="noel-tele-desc">Vào ngay cộng đồng để nhận <strong>IPA, Tool, Config, Key Free</strong> và quà Giáng Sinh được chia sẻ miễn phí mỗi ngày!</p>
+            <div class="noel-tele-perks">
+              <span class="noel-tele-perk">Share Free hằng ngày</span>
+              <span class="noel-tele-perk">Cập nhật bản mới sớm nhất</span>
+              <span class="noel-tele-perk">Giao lưu &amp; hỗ trợ nhanh</span>
+            </div>
+          </div>
+        </div>
+        <div class="noel-tele-cta-wrap">
+          <a id="noelTeleGroupCta" class="btn noel-tele-cta btn-shimmer" href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M21.94 4.32c.24-.95-.36-1.32-1.08-1.05L2.76 10.2c-.94.37-.92.9-.16 1.14l4.63 1.44 10.75-6.77c.51-.31.97-.14.59.2L9.86 14.08l-.33 4.86c.48 0 .7-.22.97-.48l2.33-2.26 4.84 3.57c.89.49 1.53.24 1.75-.82l3.18-14.63z"/>
+            </svg>
+            Tham gia Nhóm Share Đồ Free
+          </a>
+          <span class="noel-tele-handle"><?= $e($telegramGroupHandle) ?> · <?= $e(preg_replace('#^https?://#i', '', $telegramGroupUrl)) ?></span>
+        </div>
       </div>
     </section>
 
@@ -854,6 +1087,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   <footer class="footer">
     <div>© 2026 <strong><?= $e($siteName) ?></strong> · Chúc bạn mùa Giáng Sinh an lành!</div>
     <div class="footer-links">
+      <button type="button" class="link-btn" id="reopenNoelNoticeBtn">Thông báo Noel</button>
+      <a href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">Nhóm Share Free (<?= $e($telegramGroupHandle) ?>)</a>
       <button type="button" class="link-btn" id="openTermsFooterBtn">Điều khoản sử dụng hợp pháp</button>
       <span>Telegram: <a href="<?= $e($supportTelegram) ?>" target="_blank" rel="noopener noreferrer">@tuandatz168</a></span>
       <span>Hỗ trợ: <a href="mailto:<?= $e($supportGmail) ?>"><?= $e($supportGmail) ?></a></span>
@@ -1066,12 +1301,59 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </div>
   </div>
 
+  <!-- Noel Floating Announcement Modal -->
+  <div id="noelNoticeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="noelNoticeTitle">
+    <div class="modal noel-notice-modal">
+      <div class="noel-notice-head">
+        <div class="noel-mini-lights" aria-hidden="true">
+          <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+          <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+        </div>
+        <button type="button" class="noel-notice-close" data-close-modal="noelNoticeModal" aria-label="Đóng thông báo">✕</button>
+        <div class="noel-notice-badge-icon" aria-hidden="true">
+          <svg class="santa-hat" viewBox="0 0 36 28" fill="none">
+            <path d="M5 21C7 10 15 3 25 5C29 6 32 10 33 15L26 14C24 10 20 9 16 11C12 13 10 17 9 21H5Z" fill="#dc2626"/>
+            <rect x="3" y="19" width="22" height="5.5" rx="2.75" fill="#fff"/>
+            <circle cx="32.5" cy="16" r="3.5" fill="#fff"/>
+          </svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+        </div>
+        <div class="noel-notice-kicker">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>
+          Merry Christmas 2026
+        </div>
+        <h3 class="noel-notice-title" id="noelNoticeTitle"><?= $e($noelNoticeTitle) ?></h3>
+      </div>
+      <div class="noel-notice-body">
+        <p class="noel-notice-text"><?= $e($noelNoticeBody) ?></p>
+        <div class="noel-notice-tele-card">
+          <div class="noel-notice-tele-label">Ưu đãi đặc biệt mùa Noel · Miễn phí</div>
+          <div class="noel-notice-tele-name">Nhóm Telegram Share Đồ Free (<?= $e($telegramGroupHandle) ?>)</div>
+          <a id="noelNoticeTeleBtn" class="btn noel-notice-tele-btn btn-shimmer" href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M21.94 4.32c.24-.95-.36-1.32-1.08-1.05L2.76 10.2c-.94.37-.92.9-.16 1.14l4.63 1.44 10.75-6.77c.51-.31.97-.14.59.2L9.86 14.08l-.33 4.86c.48 0 .7-.22.97-.48l2.33-2.26 4.84 3.57c.89.49 1.53.24 1.75-.82l3.18-14.63z"/>
+            </svg>
+            Vào Nhóm Share Đồ Free Ngay
+          </a>
+        </div>
+      </div>
+      <div class="noel-notice-foot">
+        <button type="button" class="btn btn-sm" id="muteNoelNoticeBtn">Ẩn trong 2 giờ</button>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="noelNoticeModal">Đóng thông báo</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
       const APPS = <?= json_encode($appsList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+      const NOEL_NOTICE_ENABLED = <?= $noelNoticeEnabled ? 'true' : 'false' ?>;
       let CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
       let ACTIVE_KEY = <?= json_encode($activeKey, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
       let userToken = localStorage.getItem('ks_user_token') || '';
@@ -1540,6 +1822,22 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         resizeSnow();
         window.addEventListener('resize', resizeSnow);
         drawSnow();
+      }
+
+      // Noel Floating Announcement Popup (auto-open with 2h mute)
+      const NOEL_MUTE_KEY = 'ks_noel_notice_mute_until';
+      $('reopenNoelNoticeBtn')?.addEventListener('click', () => openModal('noelNoticeModal'));
+      $('muteNoelNoticeBtn')?.addEventListener('click', () => {
+        try { localStorage.setItem(NOEL_MUTE_KEY, String(Date.now() + 2 * 3600 * 1000)); } catch (_) {}
+        closeModal('noelNoticeModal');
+        toast('Đã ẩn thông báo Noel trong 2 giờ.');
+      });
+      if (NOEL_NOTICE_ENABLED && new URLSearchParams(location.search).get('step') !== 'verify') {
+        let mutedUntil = 0;
+        try { mutedUntil = Number(localStorage.getItem(NOEL_MUTE_KEY) || 0); } catch (_) {}
+        if (mutedUntil <= Date.now()) {
+          setTimeout(() => openModal('noelNoticeModal'), 350);
+        }
       }
     })();
   </script>
