@@ -297,9 +297,23 @@ for marker in ("ks_send_security_headers", "ks_rate_limit_hit", "ks_antiddos_gua
     if marker not in contents["core.php"]:
         fail(f"core.php missing security marker: {marker}")
 
-for marker in ('id="blockedIpsBody"', 'id="securityEventsBody"', "admin_unblock_ip", 'id="antiddosRpmInput"'):
+for marker in (
+    'id="blockedIpsBody"',
+    'id="securityEventsBody"',
+    "admin_unblock_ip",
+    'id="antiddosRpmInput"',
+    'id="tabOverview"',
+    'id="overview7dChart"',
+    'id="exportUnusedKeysCard"',
+    'id="exportUnusedOutput"',
+    'id="copyUnusedKeysBtn"',
+    'id="downloadUnusedTxtBtn"',
+    'id="downloadUnusedCsvBtn"',
+    'id="filterKeySource"',
+    "admin_export_unused_admin_keys",
+):
     if marker not in contents["admin.php"]:
-        fail(f"admin.php missing firewall marker: {marker}")
+        fail(f"admin.php missing firewall/overview/export marker: {marker}")
 
 for marker in ("contextmenu", "F12", "user-select: none"):
     if marker not in contents["index.php"]:

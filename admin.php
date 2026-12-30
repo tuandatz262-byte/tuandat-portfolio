@@ -253,6 +253,58 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.14); outline: none;
     }
 
+    /* Master Overview Board & Export Unused Admin Keys */
+    .ov-highlight {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 18px 20px; border-radius: 15px; margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(235, 245, 255, 0.92), rgba(223, 246, 221, 0.78));
+      border: 1px solid rgba(0, 103, 192, 0.24); box-shadow: var(--shadow-card);
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
+    }
+    .overview-grid .card { margin-bottom: 0; }
+    .stat-rows { display: flex; flex-direction: column; gap: 2px; }
+    .stat-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-bottom: 1px dashed rgba(15, 23, 42, 0.08); font-size: 0.85rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row strong { font-family: var(--font-mono); font-weight: 800; }
+    .dist-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .dist-bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; margin-bottom: 4px; }
+    .dist-bar-track { height: 9px; border-radius: 999px; background: rgba(15, 23, 42, 0.07); overflow: hidden; }
+    .dist-bar-fill { height: 100%; border-radius: 999px; transition: width 360ms var(--ease-win); min-width: 2px; }
+    .dist-bar-fill.admin-unused { background: linear-gradient(90deg, #0f7b0f, #22c55e); }
+    .dist-bar-fill.admin-used { background: linear-gradient(90deg, #0067c0, #38bdf8); }
+    .dist-bar-fill.web-buy { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+    .dist-bar-fill.link4m { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+    .mini-chart {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px;
+      align-items: end; height: 165px; padding: 14px 8px 4px;
+      border-radius: 12px; background: rgba(248, 250, 252, 0.9); border: 1px solid var(--border);
+    }
+    .mini-bar-col { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; min-width: 0; }
+    .mini-bar-val { font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); color: var(--fg-muted); white-space: nowrap; }
+    .mini-bar-wrap { width: 100%; max-width: 44px; flex: 1; display: flex; align-items: flex-end; }
+    .mini-bar {
+      width: 100%; min-height: 6px; border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, #0b73d1 0%, #005a9e 100%);
+      transition: height 320ms var(--ease-win);
+    }
+    .mini-bar-label { font-size: 0.72rem; font-weight: 700; color: var(--fg-muted); font-family: var(--font-mono); }
+    .mini-bar-sub { font-size: 0.66rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+    .export-box {
+      border: 1px solid rgba(15, 123, 15, 0.25);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(223, 246, 221, 0.35));
+    }
+    .export-filter-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;
+      align-items: end; margin-bottom: 12px;
+    }
+
     #toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 95;
       padding: 11px 16px; border-radius: 11px; max-width: min(92vw, 380px);
@@ -295,11 +347,14 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       .card-title { font-size: 0.96rem; }
       .field input, .field select, .field textarea, #searchKeyInput { font-size: 16px; min-height: 42px; }
       .created-keys-textarea { font-size: 15px; }
-      #searchKeyInput { width: 100% !important; min-width: 0 !important; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .mini-chart { gap: 5px; height: 150px; padding: 12px 4px 4px; }
+      .mini-bar-val, .mini-bar-sub { font-size: 0.61rem; }
+      #searchKeyInput, #filterKeySource { width: 100% !important; min-width: 0 !important; }
       #toast { top: 62px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); text-align: center; }
     }
     @media (max-width: 680px) {
-      .bulk-grid, .form-grid, .apps-admin-grid { grid-template-columns: 1fr; }
+      .bulk-grid, .form-grid, .apps-admin-grid, .export-filter-row { grid-template-columns: 1fr; }
       .created-keys-actions { width: 100%; }
       .created-keys-actions .btn { flex: 1; }
       .webhook-box { flex-direction: column; align-items: flex-start; }
@@ -385,9 +440,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <div>
         <div class="side-group-label">Điều hành</div>
         <nav class="side-nav" aria-label="Menu quản trị">
-          <button type="button" class="side-item active" data-tab="tabKeys">
+          <button type="button" class="side-item active" data-tab="tabOverview">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Bản dữ liệu tổng
+          </button>
+          <button type="button" class="side-item" data-tab="tabKeys">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3"/></svg>
-            Tổng quan &amp; Key
+            Quản lý &amp; Xuất Key
           </button>
           <button type="button" class="side-item" data-tab="tabPackages">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -437,7 +496,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     <main class="workspace">
       <div class="ws-head">
         <div>
-          <h1 class="ws-title" id="wsTitle">Tổng quan &amp; Quản lý License Key</h1>
+          <h1 class="ws-title" id="wsTitle">Bản Dữ Liệu Tổng Hệ Thống</h1>
           <p class="ws-sub">Chính sách: <strong>1 Key = 1 Thiết bị</strong> · Tự động xoá Key Free &amp; VIP hết hạn quá <strong id="autoPurgeBadge">1</strong> ngày.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -449,15 +508,118 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       <!-- KPI Strip -->
       <section class="kpi-grid">
         <div class="kpi"><div class="kpi-label">Key đang hoạt động</div><div class="kpi-val ok" id="kpiActiveKeys">0</div></div>
-        <div class="kpi"><div class="kpi-label">Tổng Key đã tạo</div><div class="kpi-val accent" id="kpiTotalKeys">0</div></div>
+        <div class="kpi"><div class="kpi-label">Admin tạo chưa dùng</div><div class="kpi-val accent" id="kpiAdminUnused">0</div></div>
+        <div class="kpi"><div class="kpi-label">Tổng Key trên DB</div><div class="kpi-val" id="kpiTotalKeys">0</div></div>
         <div class="kpi"><div class="kpi-label">Thành viên</div><div class="kpi-val" id="kpiTotalUsers">0</div></div>
         <div class="kpi"><div class="kpi-label">Doanh thu SePay</div><div class="kpi-val ok" id="kpiRevenue">0đ</div></div>
-        <div class="kpi"><div class="kpi-label">Đơn chờ CK</div><div class="kpi-val warn" id="kpiPendingTopups">0</div></div>
-        <div class="kpi"><div class="kpi-label">Key VIP đã bán</div><div class="kpi-val accent" id="kpiPurchases">0</div></div>
+        <div class="kpi"><div class="kpi-label">Key / App đã bán</div><div class="kpi-val accent" id="kpiPurchases">0</div></div>
+      </section>
+
+      <!-- TAB 0: MASTER OVERVIEW BOARD -->
+      <section id="tabOverview" class="tab-pane">
+        <div class="ov-highlight">
+          <div>
+            <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Kho Key tự tạo sẵn sàng phát / bán lẻ</div>
+            <div style="font-size:1.05rem;font-weight:800;margin-top:2px;">
+              Hiện có <span class="mono" style="color:var(--success);font-size:1.25rem;" id="ovAdminUnusedHighlight">0</span> Key chưa sử dụng do Admin tự tạo
+              <span style="font-size:0.8rem;font-weight:600;color:var(--fg-muted);">(không tính Key Web bán VIP &amp; Link4m Free)</span>
+            </div>
+          </div>
+          <button type="button" id="jumpExportUnusedBtn" class="btn btn-primary">Xuất danh sách Key Admin chưa dùng →</button>
+        </div>
+
+        <div class="overview-grid">
+          <div class="card">
+            <h2 class="card-title">Phân bổ Nguồn &amp; Trạng thái Key</h2>
+            <div class="dist-list" id="ovKeyDistBars"></div>
+            <div class="stat-rows" id="ovKeyStatsRows"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Tổng hợp Doanh thu &amp; Ví Thành viên</h2>
+            <div class="stat-rows" id="ovRevenueRows"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Biểu đồ hoạt động 7 ngày gần nhất (Giờ VN)</span>
+            <span class="pill pill-blue">Doanh thu SePay &amp; Key tạo mới</span>
+          </h2>
+          <div class="mini-chart" id="overview7dChart"></div>
+        </div>
+
+        <div class="overview-grid">
+          <div class="card">
+            <h2 class="card-title">Top Gói Key &amp; App bán chạy</h2>
+            <div style="font-size:0.76rem;font-weight:800;color:var(--fg-muted);text-transform:uppercase;margin-bottom:6px;">Gói Key VIP</div>
+            <div class="table-wrap" style="margin-bottom:12px;">
+              <table class="mobile-cards">
+                <thead><tr><th>Gói Key</th><th>Số lượt</th><th>Doanh thu</th></tr></thead>
+                <tbody id="ovTopPackagesBody"></tbody>
+              </table>
+            </div>
+            <div style="font-size:0.76rem;font-weight:800;color:var(--fg-muted);text-transform:uppercase;margin-bottom:6px;">Ứng dụng bán riêng</div>
+            <div class="table-wrap">
+              <table class="mobile-cards">
+                <thead><tr><th>Ứng dụng</th><th>Số lượt</th><th>Doanh thu</th></tr></thead>
+                <tbody id="ovTopAppsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Sức khoẻ Hệ thống &amp; Bảo mật 24h</h2>
+            <div class="stat-rows" id="ovSystemRows"></div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 1: KEYS -->
-      <section id="tabKeys" class="tab-pane">
+      <section id="tabKeys" class="tab-pane hidden">
+        <div class="card export-box" id="exportUnusedKeysCard">
+          <h2 class="card-title">
+            <span>Xuất danh sách Key chưa sử dụng (Chỉ Admin tự tạo)</span>
+            <span class="pill pill-ok">Đã loại trừ Key Web bán &amp; Link4m Free</span>
+          </h2>
+          <p style="margin:0 0 12px;font-size:0.83rem;color:var(--fg-muted);">
+            Chỉ lấy các mã Key <strong>do Admin tự tạo</strong>, còn hạn/chờ kích hoạt, chưa khoá, chưa gắn thiết bị và <code>verify_count = 0</code>. Tuyệt đối <strong>không bao gồm</strong> Key khách mua trên web hay Key Free từ Link4m.
+          </p>
+          <div class="export-filter-row">
+            <div class="field">
+              <label for="exportKeyType">Loại Key</label>
+              <select id="exportKeyType">
+                <option value="all">Tất cả (VIP + Free Admin tạo)</option>
+                <option value="vip">Chỉ Key VIP</option>
+                <option value="free">Chỉ Key Free Admin tạo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportDurFilter">Kiểu thời hạn</label>
+              <select id="exportDurFilter">
+                <option value="all">Mọi thời hạn</option>
+                <option value="pending">Chờ kích hoạt lần đầu</option>
+                <option value="timed">Đang tính hạn sẵn</option>
+                <option value="lifetime">Vĩnh viễn</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportSearchInput">Lọc Prefix / Ghi chú</label>
+              <input id="exportSearchInput" type="search" placeholder="Ví dụ: VIP- hoặc tên lô">
+            </div>
+            <button type="button" id="loadUnusedKeysBtn" class="btn btn-primary" style="min-height:39px;">Tải / Lọc Key chưa dùng</button>
+          </div>
+          <div class="created-keys-head">
+            <span>Tìm thấy <strong id="exportUnusedCount">0</strong> Key chưa dùng do Admin tự tạo</span>
+            <div class="created-keys-actions">
+              <button type="button" id="copyUnusedKeysBtn" class="btn btn-primary btn-xs">Copy toàn bộ (mỗi dòng 1 Key)</button>
+              <button type="button" id="downloadUnusedTxtBtn" class="btn btn-subtle btn-xs">Tải .txt</button>
+              <button type="button" id="downloadUnusedCsvBtn" class="btn btn-success btn-xs">Tải .csv chi tiết</button>
+            </div>
+          </div>
+          <textarea id="exportUnusedOutput" class="created-keys-textarea" readonly spellcheck="false" rows="7" placeholder="Bấm 'Tải / Lọc Key chưa dùng' để xuất danh sách..."></textarea>
+        </div>
+
         <div class="card" id="bulkExtendCard">
           <h2 class="card-title">
             <span>Cộng ngày hàng loạt cho Key</span>
@@ -537,14 +699,20 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           <div class="card-title">
             <span>Danh sách Key</span>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;">
-              <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:220px;">
+              <select id="filterKeySource" style="min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;">
+                <option value="all">Tất cả nguồn</option>
+                <option value="admin">Chỉ Admin tạo</option>
+                <option value="purchase">Web bán VIP</option>
+                <option value="link4m">Link4m Free</option>
+              </select>
+              <input id="searchKeyInput" type="search" placeholder="Tìm mã Key hoặc ghi chú..." style="min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;font-size:0.82rem;min-width:200px;">
               <button type="button" id="copyFilteredKeysBtn" class="btn btn-subtle btn-xs">Copy DS đang lọc</button>
             </div>
           </div>
           <div class="table-wrap">
             <table class="mobile-cards">
-              <thead><tr><th>Mã Key</th><th>Loại</th><th>Trạng thái</th><th>Thiết bị (1/1)</th><th>Hết hạn (VN)</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
-              <tbody id="keysTableBody"><tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Đang tải...</td></tr></tbody>
+              <thead><tr><th>Mã Key</th><th>Nguồn</th><th>Loại</th><th>Trạng thái</th><th>Thiết bị (1/1)</th><th>Hết hạn (VN)</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+              <tbody id="keysTableBody"><tr><td colspan="8" style="text-align:center;color:var(--fg-muted);">Đang tải...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -832,11 +1000,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     (() => {
       const $ = (id) => document.getElementById(id);
       let token = localStorage.getItem('ks_admin_token') || '';
-      let state = { keys: [], apps: [], packages: [], users: [], topup_orders: [], sepay_transactions: [], verify_logs: [] };
+      let state = { keys: [], apps: [], packages: [], users: [], topup_orders: [], sepay_transactions: [], verify_logs: [], overview: null };
+      let unusedExportCache = { keys_text: '', csv_text: '', total: 0 };
       let toastTimer = null;
 
       const TAB_TITLES = {
-        tabKeys: 'Tổng quan & Quản lý License Key',
+        tabOverview: 'Bản Dữ Liệu Tổng Hệ Thống',
+        tabKeys: 'Quản lý, Tạo & Xuất License Key',
         tabPackages: 'Quản lý Gói Key & Giá bán',
         tabFinance: 'Thành viên, Đơn nạp & Webhook SePay',
         tabApps: 'Quản lý Kho Ứng Dụng (Dùng chung Key)',
@@ -929,16 +1099,24 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       $('sidebarBackdrop')?.addEventListener('click', closeDrawer);
       $('mobileRefreshBtn')?.addEventListener('click', () => { loadDashboard(); toast('Đã làm mới!'); });
 
-      document.querySelectorAll('.side-item[data-tab]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-tab');
-          document.querySelectorAll('.side-item[data-tab]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
-          $(target)?.classList.remove('hidden');
-          $('wsTitle').textContent = TAB_TITLES[target] || 'Admin Console';
-          closeDrawer();
+      function switchAdminTab(target) {
+        if (!target || !$(target)) return;
+        document.querySelectorAll('.side-item[data-tab]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === target);
         });
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+        $(target)?.classList.remove('hidden');
+        $('wsTitle').textContent = TAB_TITLES[target] || 'Admin Console';
+        closeDrawer();
+      }
+      document.querySelectorAll('.side-item[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchAdminTab(btn.getAttribute('data-tab')));
+      });
+      $('jumpExportUnusedBtn')?.addEventListener('click', () => {
+        switchAdminTab('tabKeys');
+        const card = $('exportUnusedKeysCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        loadUnusedAdminKeys(false);
       });
 
       // Bulk Extend Keys (2 scopes: vip_only vs all_active)
@@ -990,14 +1168,17 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('kpiTotalKeys').textContent = st.total_keys ?? 0;
         $('kpiTotalUsers').textContent = st.total_users ?? 0;
         $('kpiRevenue').textContent = fmtVnd(st.total_revenue_vnd ?? 0);
-        $('kpiPendingTopups').textContent = st.pending_topups ?? 0;
-        $('kpiPurchases').textContent = st.total_purchases ?? 0;
+        if ($('kpiAdminUnused')) $('kpiAdminUnused').textContent = st.admin_unused_keys ?? 0;
+        if ($('kpiPendingTopups')) $('kpiPendingTopups').textContent = st.pending_topups ?? 0;
+        $('kpiPurchases').textContent = (Number(st.total_purchases ?? 0) + Number(st.app_sales_count ?? 0));
 
+        renderOverview();
         renderKeys();
         renderPackages();
         renderFinance();
         renderApps();
         renderLogs();
+        loadUnusedAdminKeys(true);
 
         const dm = data.dylib_meta || null;
         $('dylibSizeMeta').textContent = dm && dm.size_bytes ? (dm.size_bytes / 1024).toFixed(1) + ' KB' : 'Chưa có';
@@ -1040,19 +1221,227 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('cronStatusText').textContent = `${cLast} · Tổng lượt: ${cfg.sepay_cron_run_count || 0}${cStat}`;
       }
 
+      function fmtBytes(bytes) {
+        const b = Number(bytes || 0);
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function renderStatRows(items) {
+        return items.map(([label, val, cls]) => `<div class="stat-row"><span>${esc(label)}</span><strong${cls ? ` class="${cls}"` : ''}>${esc(val)}</strong></div>`).join('');
+      }
+
+      // Render Master Data Summary Board
+      function renderOverview() {
+        const ov = state.overview || {};
+        const ks = ov.keys_summary || {};
+        const rv = ov.revenue_summary || {};
+        const sy = ov.system_summary || {};
+        const tp = ov.top_products || {};
+        const daily = Array.isArray(ov.daily_7d) ? ov.daily_7d : [];
+
+        if ($('ovAdminUnusedHighlight')) $('ovAdminUnusedHighlight').textContent = ks.admin_unused ?? 0;
+
+        if ($('ovKeyDistBars')) {
+          const denom = Math.max(1, Number(ks.total || 0));
+          const bars = [
+            { label: 'Admin tạo (chưa sử dụng)', count: Number(ks.admin_unused || 0), cls: 'admin-unused' },
+            { label: 'Admin tạo (đã dùng / gắn máy)', count: Number(ks.admin_used || 0), cls: 'admin-used' },
+            { label: 'Web bán VIP (khách mua)', count: Number(ks.web_purchased || 0), cls: 'web-buy' },
+            { label: 'Link4m Free (vượt link)', count: Number(ks.link4m_free || 0), cls: 'link4m' },
+          ];
+          $('ovKeyDistBars').innerHTML = bars.map((b) => {
+            const pct = ks.total ? Math.round((b.count / denom) * 100) : 0;
+            return `<div>
+              <div class="dist-bar-head"><span>${esc(b.label)}</span><strong class="mono">${b.count} (${pct}%)</strong></div>
+              <div class="dist-bar-track"><div class="dist-bar-fill ${b.cls}" style="width:${Math.min(100, pct)}%;"></div></div>
+            </div>`;
+          }).join('');
+        }
+
+        if ($('ovKeyStatsRows')) {
+          $('ovKeyStatsRows').innerHTML = renderStatRows([
+            ['Tổng số Key trong DB', ks.total ?? 0, ''],
+            ['Đang hoạt động', ks.active ?? 0, ''],
+            ['Admin tự tạo (tổng)', ks.admin_total ?? 0, ''],
+            ['Đã gắn thiết bị (1/1)', ks.device_bound ?? 0, ''],
+            ['Chờ kích hoạt lần đầu', ks.pending_first_use ?? 0, ''],
+            ['Key vĩnh viễn', ks.lifetime ?? 0, ''],
+            ['Đang khoá', ks.locked ?? 0, ''],
+            ['Hết hạn', ks.expired ?? 0, ''],
+            ['Đã tự xoá (quá hạn)', ks.auto_purged_total ?? 0, ''],
+          ]);
+        }
+
+        if ($('ovRevenueRows')) {
+          $('ovRevenueRows').innerHTML = renderStatRows([
+            ['SePay Hôm nay (VN)', fmtVnd(rv.sepay_today_vnd ?? 0)],
+            ['SePay 7 ngày', fmtVnd(rv.sepay_7d_vnd ?? 0)],
+            ['SePay 30 ngày', fmtVnd(rv.sepay_30d_vnd ?? 0)],
+            ['Tổng nạp SePay', fmtVnd(rv.sepay_total_vnd ?? 0)],
+            [`Bán Key VIP (${rv.key_sales_count ?? 0} lượt)`, fmtVnd(rv.key_sales_vnd ?? 0)],
+            [`Bán App riêng (${rv.app_sales_count ?? 0} lượt)`, fmtVnd(rv.app_sales_vnd ?? 0)],
+            ['Tổng số dư ví khách', fmtVnd(rv.users_wallet_total_vnd ?? 0)],
+            ['Thành viên mới 7 ngày', rv.users_new_7d ?? 0],
+            ['Tài khoản bị khoá', rv.users_banned ?? 0],
+          ]);
+        }
+
+        if ($('overview7dChart')) {
+          if (!daily.length) {
+            $('overview7dChart').innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--fg-muted);align-self:center;font-size:0.84rem;">Chưa có dữ liệu 7 ngày.</div>';
+          } else {
+            const maxRev = Math.max(1, ...daily.map((d) => Number(d.revenue_vnd || 0)));
+            const maxKeys = Math.max(1, ...daily.map((d) => Number(d.keys_created || 0)));
+            const useRevScale = daily.some((d) => Number(d.revenue_vnd || 0) > 0);
+            $('overview7dChart').innerHTML = daily.map((d) => {
+              const rev = Number(d.revenue_vnd || 0);
+              const kc = Number(d.keys_created || 0);
+              const oc = Number(d.orders_count || 0);
+              const ratio = useRevScale ? (rev / maxRev) : (kc / maxKeys);
+              const hPct = Math.max(8, Math.round(ratio * 100));
+              const topLbl = rev > 0 ? (rev >= 1000 ? Math.round(rev / 1000) + 'k' : rev + 'đ') : '0đ';
+              return `<div class="mini-bar-col" title="${esc(d.label)}: Nạp ${fmtVnd(rev)} · ${kc} Key tạo · ${oc} đơn">
+                <div class="mini-bar-val">${esc(topLbl)}</div>
+                <div class="mini-bar-wrap"><div class="mini-bar" style="height:${hPct}%;"></div></div>
+                <div class="mini-bar-label">${esc(d.label)}</div>
+                <div class="mini-bar-sub">+${kc} key</div>
+              </div>`;
+            }).join('');
+          }
+        }
+
+        if ($('ovTopPackagesBody')) {
+          const pkgs = Array.isArray(tp.packages) ? tp.packages : [];
+          $('ovTopPackagesBody').innerHTML = pkgs.length
+            ? pkgs.map((p) => `<tr>
+                <td data-label="Gói Key"><strong>${esc(p.name || '—')}</strong></td>
+                <td data-label="Số lượt" class="mono">${Number(p.sales_count || 0)}</td>
+                <td data-label="Doanh thu" class="mono">${fmtVnd(p.revenue_vnd || 0)}</td>
+              </tr>`).join('')
+            : '<tr><td colspan="3" style="text-align:center;color:var(--fg-muted);">Chưa có lượt mua gói Key.</td></tr>';
+        }
+
+        if ($('ovTopAppsBody')) {
+          const apps = Array.isArray(tp.apps) ? tp.apps : [];
+          $('ovTopAppsBody').innerHTML = apps.length
+            ? apps.map((a) => `<tr>
+                <td data-label="Ứng dụng"><strong>${esc(a.name || '—')}</strong></td>
+                <td data-label="Số lượt" class="mono">${Number(a.sales_count || 0)}</td>
+                <td data-label="Doanh thu" class="mono">${fmtVnd(a.revenue_vnd || 0)}</td>
+              </tr>`).join('')
+            : '<tr><td colspan="3" style="text-align:center;color:var(--fg-muted);">Chưa có lượt mua App riêng.</td></tr>';
+        }
+
+        if ($('ovSystemRows')) {
+          $('ovSystemRows').innerHTML = renderStatRows([
+            ['Dung lượng DB SQLite', fmtBytes(sy.db_size_bytes ?? 0)],
+            ['Số App (Key / Bán riêng)', `${sy.apps_total ?? 0} (${sy.apps_key ?? 0} / ${sy.apps_paid ?? 0})`],
+            ['Xác thực hợp lệ (24h)', sy.verify_valid_24h ?? 0],
+            ['Xác thực lỗi (24h)', sy.verify_fail_24h ?? 0],
+            ['IP đang bị tường lửa chặn', sy.blocked_ips_count ?? 0],
+            ['Giờ máy chủ (VN)', sy.server_time_vn || '—'],
+          ]);
+        }
+      }
+
+      // Export Unused Admin-Created Keys ONLY (excludes Web-purchased VIP & Link4m Free)
+      async function loadUnusedAdminKeys(silent = false) {
+        const out = $('exportUnusedOutput');
+        const cntEl = $('exportUnusedCount');
+        if (!out || !cntEl) return;
+        const { data } = await api('admin_export_unused_admin_keys', {
+          method: 'POST',
+          body: {
+            key_type: $('exportKeyType')?.value || 'all',
+            duration_filter: $('exportDurFilter')?.value || 'all',
+            search: ($('exportSearchInput')?.value || '').trim(),
+          },
+        });
+        if (!data.ok) {
+          if (!silent) toast(data.error || 'Không tải được danh sách Key chưa dùng.', true);
+          return;
+        }
+        const total = Number(data.total || 0);
+        unusedExportCache = {
+          keys_text: String(data.keys_text || ''),
+          csv_text: String(data.csv_text || ''),
+          total,
+        };
+        cntEl.textContent = String(total);
+        out.value = unusedExportCache.keys_text;
+        out.rows = Math.min(14, Math.max(5, total || 5));
+        if (!silent) toast(`Đã tải ${total} Key chưa dùng do Admin tự tạo.`);
+      }
+
+      function triggerDownloadText(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      $('loadUnusedKeysBtn')?.addEventListener('click', () => loadUnusedAdminKeys(false));
+      $('exportKeyType')?.addEventListener('change', () => loadUnusedAdminKeys(false));
+      $('exportDurFilter')?.addEventListener('change', () => loadUnusedAdminKeys(false));
+      $('exportSearchInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); loadUnusedAdminKeys(false); }
+      });
+      $('copyUnusedKeysBtn')?.addEventListener('click', async () => {
+        const out = $('exportUnusedOutput');
+        const text = unusedExportCache.keys_text || (out ? out.value : '');
+        const total = unusedExportCache.total || (text ? text.split('\n').filter(Boolean).length : 0);
+        await copyText(text, `Đã copy ${total} Key Admin chưa dùng (mỗi dòng 1 Key)!`, out);
+      });
+      $('downloadUnusedTxtBtn')?.addEventListener('click', () => {
+        const text = unusedExportCache.keys_text || '';
+        if (!text) { toast('Không có Key Admin chưa dùng để tải.', true); return; }
+        const count = unusedExportCache.total || text.split('\n').filter(Boolean).length;
+        const fname = `nexus_unused_admin_keys_${count}.txt`;
+        triggerDownloadText(fname, text + '\n', 'text/plain;charset=utf-8');
+        toast(`Đã tải ${fname}`);
+      });
+      $('downloadUnusedCsvBtn')?.addEventListener('click', () => {
+        const csv = unusedExportCache.csv_text || '';
+        if (!csv || !unusedExportCache.total) { toast('Không có Key Admin chưa dùng để xuất CSV.', true); return; }
+        const fname = `nexus_unused_admin_keys_${unusedExportCache.total}.csv`;
+        triggerDownloadText(fname, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        toast(`Đã tải ${fname}`);
+      });
+
+      function getFilteredKeys() {
+        const q = ($('searchKeyInput').value || '').trim().toLowerCase();
+        const src = $('filterKeySource')?.value || 'all';
+        return (state.keys || []).filter((k) => {
+          const kSrc = k.created_source || 'admin';
+          if (src !== 'all' && kSrc !== src) return false;
+          if (!q) return true;
+          return k.key_code.toLowerCase().includes(q) || (k.note || '').toLowerCase().includes(q);
+        });
+      }
+
       // Render Keys
       function renderKeys() {
-        const q = ($('searchKeyInput').value || '').trim().toLowerCase();
-        const rows = (state.keys || []).filter((k) => !q || k.key_code.toLowerCase().includes(q) || (k.note || '').toLowerCase().includes(q));
+        const rows = getFilteredKeys();
         const tbody = $('keysTableBody');
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted);">Chưa có Key phù hợp.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--fg-muted);">Chưa có Key phù hợp.</td></tr>';
           return;
         }
         tbody.innerHTML = rows.map((k) => {
           const stCls = k.state === 'active' || k.state === 'pending' ? 'pill-ok' : (k.state === 'locked' ? 'pill-bad' : 'pill-warn');
+          const kSrc = k.created_source || 'admin';
+          const srcCls = kSrc === 'purchase' ? 'pill-blue' : (kSrc === 'link4m' ? 'pill-warn' : 'pill-ok');
+          const srcLbl = k.source_label || (kSrc === 'purchase' ? 'Web bán VIP' : (kSrc === 'link4m' ? 'Link4m Free' : 'Admin tạo'));
           return `<tr>
             <td data-label="Mã Key" class="mono"><strong>${esc(k.key_code)}</strong></td>
+            <td data-label="Nguồn"><span class="pill ${srcCls}">${esc(srcLbl)}</span></td>
             <td data-label="Loại"><span class="pill ${k.key_type === 'vip' ? 'pill-blue' : 'pill-ok'}">${esc(k.key_type.toUpperCase())}</span></td>
             <td data-label="Trạng thái"><span class="pill ${stCls}">${esc(k.state)}</span></td>
             <td data-label="Thiết bị">${k.device_bound ? `<span class="pill pill-warn" title="${esc(k.device_id)}">1/1 đã khoá</span>` : '<span class="pill">Chưa gắn</span>'}</td>
@@ -1086,10 +1475,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           });
         });
       }
+      $('filterKeySource')?.addEventListener('change', renderKeys);
       $('searchKeyInput').addEventListener('input', renderKeys);
       $('copyFilteredKeysBtn')?.addEventListener('click', async () => {
-        const q = ($('searchKeyInput').value || '').trim().toLowerCase();
-        const rows = (state.keys || []).filter((k) => !q || k.key_code.toLowerCase().includes(q) || (k.note || '').toLowerCase().includes(q));
+        const rows = getFilteredKeys();
         if (!rows.length) { toast('Không có Key nào trong danh sách đang lọc.', true); return; }
         const text = rows.map((k) => k.key_code).join('\n');
         await copyText(text, `Đã copy ${rows.length} Key đang lọc (mỗi dòng 1 Key)!`);

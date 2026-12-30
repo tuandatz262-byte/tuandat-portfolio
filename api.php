@@ -436,8 +436,8 @@ switch ($action) {
             $note = mb_substr('Mua bởi ' . (string)$uRow['email'] . ' (' . (string)$pkg['name'] . ')', 0, 120);
 
             $ksPdo->prepare(
-                "INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at)
-                 VALUES(:kc, 'vip', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)"
+                "INSERT INTO license_keys(key_code, key_type, created_source, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at)
+                 VALUES(:kc, 'vip', 'purchase', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)"
             )->execute([
                 ':kc'  => $keyCode,
                 ':nt'  => $note,
@@ -703,18 +703,122 @@ switch ($action) {
         $allKeysRaw = $ksPdo->query('SELECT * FROM license_keys ORDER BY id DESC LIMIT 500')->fetchAll();
         $keys = array_map(fn($r) => ks_format_key_public($r, false), $allKeysRaw);
 
+        $unusedAdminWhere = "created_source = 'admin' AND COALESCE(owner_fingerprint, '') = '' AND id NOT IN (SELECT key_id FROM key_purchases) AND verify_count = 0 AND last_verified_at = 0 AND COALESCE(hwid, '') = '' AND COALESCE(bound_hwids, '[]') IN ('', '[]') AND is_locked = 0 AND (expires_at = 0 OR expires_at > {$now})";
+
+        $tzOffset = 7 * 3600;
+        $vnTodayStart = (int)(floor(($now + $tzOffset) / 86400) * 86400 - $tzOffset);
+        $vn7dStart = $vnTodayStart - 6 * 86400;
+        $vn30dStart = $vnTodayStart - 29 * 86400;
+        $ago24h = $now - 86400;
+
+        $adminTotalKeys = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE created_source = 'admin' AND COALESCE(owner_fingerprint, '') = '' AND id NOT IN (SELECT key_id FROM key_purchases)")->fetchColumn();
+        $adminUnusedKeys = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE {$unusedAdminWhere}")->fetchColumn();
+        $adminUsedKeys = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE created_source = 'admin' AND COALESCE(owner_fingerprint, '') = '' AND id NOT IN (SELECT key_id FROM key_purchases) AND (verify_count > 0 OR last_verified_at > 0 OR COALESCE(hwid, '') != '' OR COALESCE(bound_hwids, '[]') NOT IN ('', '[]'))")->fetchColumn();
+        $webPurchasedKeys = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE created_source = 'purchase' OR owner_fingerprint LIKE 'user:%' OR id IN (SELECT key_id FROM key_purchases)")->fetchColumn();
+        $link4mFreeKeys = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE created_source = 'link4m'")->fetchColumn();
+        $boundKeysCount = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE COALESCE(hwid, '') != '' OR COALESCE(bound_hwids, '[]') NOT IN ('', '[]')")->fetchColumn();
+        $pendingKeysCount = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE activate_on_first_use = 1 AND expires_at = 0 AND is_locked = 0")->fetchColumn();
+        $lifetimeKeysCount = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE duration_seconds = 0 AND expires_at = 0")->fetchColumn();
+
+        $sepayTotalVnd = (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid'")->fetchColumn();
+        $sepayTodayVnd = (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid' AND paid_at >= {$vnTodayStart}")->fetchColumn();
+        $sepay7dVnd = (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid' AND paid_at >= {$vn7dStart}")->fetchColumn();
+        $sepay30dVnd = (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid' AND paid_at >= {$vn30dStart}")->fetchColumn();
+        $keySalesVnd = (int)$ksPdo->query('SELECT COALESCE(SUM(price_vnd), 0) FROM key_purchases')->fetchColumn();
+        $keySalesCount = (int)$ksPdo->query('SELECT COUNT(*) FROM key_purchases')->fetchColumn();
+        $appSalesVnd = (int)$ksPdo->query('SELECT COALESCE(SUM(price_vnd), 0) FROM app_purchases')->fetchColumn();
+        $appSalesCount = (int)$ksPdo->query('SELECT COUNT(*) FROM app_purchases')->fetchColumn();
+        $usersWalletTotal = (int)$ksPdo->query('SELECT COALESCE(SUM(balance), 0) FROM users')->fetchColumn();
+        $usersNew7d = (int)$ksPdo->query("SELECT COUNT(*) FROM users WHERE created_at >= {$vn7dStart}")->fetchColumn();
+        $usersBanned = (int)$ksPdo->query('SELECT COUNT(*) FROM users WHERE is_banned = 1')->fetchColumn();
+
+        $daily7d = [];
+        for ($d = 6; $d >= 0; $d--) {
+            $ds = $vnTodayStart - $d * 86400;
+            $de = $ds + 86400;
+            $rev = (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid' AND paid_at >= {$ds} AND paid_at < {$de}")->fetchColumn();
+            $kc = (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE created_at >= {$ds} AND created_at < {$de}")->fetchColumn();
+            $oc = (int)$ksPdo->query("SELECT COUNT(*) FROM key_purchases WHERE created_at >= {$ds} AND created_at < {$de}")->fetchColumn()
+                + (int)$ksPdo->query("SELECT COUNT(*) FROM app_purchases WHERE created_at >= {$ds} AND created_at < {$de}")->fetchColumn();
+            $daily7d[] = [
+                'label'        => gmdate('d/m', $ds + $tzOffset),
+                'revenue_vnd'  => $rev,
+                'keys_created' => $kc,
+                'orders_count' => $oc,
+            ];
+        }
+
+        $topPackages = $ksPdo->query('SELECT package_name AS name, COUNT(*) AS sales_count, COALESCE(SUM(price_vnd), 0) AS revenue_vnd FROM key_purchases GROUP BY package_name ORDER BY revenue_vnd DESC LIMIT 5')->fetchAll();
+        $topApps = $ksPdo->query('SELECT app_name AS name, COUNT(*) AS sales_count, COALESCE(SUM(price_vnd), 0) AS revenue_vnd FROM app_purchases GROUP BY app_name ORDER BY revenue_vnd DESC LIMIT 5')->fetchAll();
+
+        $dbPath = ($GLOBALS['ksDataDir'] ?? (__DIR__ . '/data')) . '/keys.sqlite';
+        $dbSizeBytes = is_file($dbPath) ? (int)@filesize($dbPath) : 0;
+        $appsTotal = (int)$ksPdo->query('SELECT COUNT(*) FROM apps')->fetchColumn();
+        $appsPaid = (int)$ksPdo->query("SELECT COUNT(*) FROM apps WHERE app_mode = 'buy'")->fetchColumn();
+        $verifyValid24h = (int)$ksPdo->query("SELECT COUNT(*) FROM verify_logs WHERE result = 'valid' AND created_at >= {$ago24h}")->fetchColumn();
+        $verifyFail24h = (int)$ksPdo->query("SELECT COUNT(*) FROM verify_logs WHERE result != 'valid' AND created_at >= {$ago24h}")->fetchColumn();
+        $blockedIpsCount = (int)$ksPdo->query("SELECT COUNT(*) FROM ip_blocks WHERE blocked_until > {$now}")->fetchColumn();
+
         $stats = [
             'total_keys'        => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys')->fetchColumn(),
             'active_keys'       => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE is_locked = 0 AND (expires_at = 0 OR expires_at > {$now})")->fetchColumn(),
+            'admin_unused_keys' => $adminUnusedKeys,
             'free_keys'         => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'free'")->fetchColumn(),
             'vip_keys'          => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE key_type = 'vip'")->fetchColumn(),
             'locked_keys'       => (int)$ksPdo->query('SELECT COUNT(*) FROM license_keys WHERE is_locked = 1')->fetchColumn(),
             'expired_keys'      => (int)$ksPdo->query("SELECT COUNT(*) FROM license_keys WHERE expires_at > 0 AND expires_at <= {$now}")->fetchColumn(),
             'total_verifies'    => (int)$ksPdo->query('SELECT COUNT(*) FROM verify_logs')->fetchColumn(),
             'total_users'       => (int)$ksPdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
-            'total_revenue_vnd' => (int)$ksPdo->query("SELECT COALESCE(SUM(amount_paid), 0) FROM topup_orders WHERE status = 'paid'")->fetchColumn(),
+            'total_revenue_vnd' => $sepayTotalVnd,
             'pending_topups'    => (int)$ksPdo->query("SELECT COUNT(*) FROM topup_orders WHERE status = 'pending'")->fetchColumn(),
-            'total_purchases'   => (int)$ksPdo->query('SELECT COUNT(*) FROM key_purchases')->fetchColumn(),
+            'total_purchases'   => $keySalesCount,
+            'app_sales_count'   => $appSalesCount,
+        ];
+
+        $overview = [
+            'keys_summary' => [
+                'total'             => $stats['total_keys'],
+                'active'            => $stats['active_keys'],
+                'admin_total'       => $adminTotalKeys,
+                'admin_unused'      => $adminUnusedKeys,
+                'admin_used'        => $adminUsedKeys,
+                'web_purchased'     => $webPurchasedKeys,
+                'link4m_free'       => $link4mFreeKeys,
+                'device_bound'      => $boundKeysCount,
+                'pending_first_use' => $pendingKeysCount,
+                'lifetime'          => $lifetimeKeysCount,
+                'locked'            => $stats['locked_keys'],
+                'expired'           => $stats['expired_keys'],
+                'auto_purged_total' => (int)ks_get_setting($ksPdo, 'auto_purge_total_deleted', '0'),
+            ],
+            'revenue_summary' => [
+                'sepay_today_vnd'        => $sepayTodayVnd,
+                'sepay_7d_vnd'           => $sepay7dVnd,
+                'sepay_30d_vnd'          => $sepay30dVnd,
+                'sepay_total_vnd'        => $sepayTotalVnd,
+                'key_sales_vnd'          => $keySalesVnd,
+                'key_sales_count'        => $keySalesCount,
+                'app_sales_vnd'          => $appSalesVnd,
+                'app_sales_count'        => $appSalesCount,
+                'users_wallet_total_vnd' => $usersWalletTotal,
+                'users_new_7d'           => $usersNew7d,
+                'users_banned'           => $usersBanned,
+            ],
+            'daily_7d' => $daily7d,
+            'top_products' => [
+                'packages' => $topPackages,
+                'apps'     => $topApps,
+            ],
+            'system_summary' => [
+                'db_size_bytes'     => $dbSizeBytes,
+                'apps_total'        => $appsTotal,
+                'apps_paid'         => $appsPaid,
+                'apps_key'          => max(0, $appsTotal - $appsPaid),
+                'blocked_ips_count' => $blockedIpsCount,
+                'verify_valid_24h'  => $verifyValid24h,
+                'verify_fail_24h'   => $verifyFail24h,
+                'server_time_vn'    => ks_format_vn_time($now),
+            ],
         ];
 
         $logs = $ksPdo->query('SELECT * FROM verify_logs ORDER BY id DESC LIMIT 100')->fetchAll();
@@ -745,6 +849,7 @@ switch ($action) {
         ks_json_out([
             'ok'                 => true,
             'stats'              => $stats,
+            'overview'           => $overview,
             'keys'               => $keys,
             'apps'               => ks_list_apps($ksPdo, false, null, true),
             'packages'           => ks_list_packages($ksPdo, false),
@@ -822,7 +927,7 @@ switch ($action) {
         $created = [];
         $ksPdo->exec('BEGIN IMMEDIATE');
         try {
-            $ins = $ksPdo->prepare('INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, :kt, :nt, \'\', \'[]\', :md, 0, \'\', :dur, :fu, :exp, \'\', :ip, 0, 0, :crt)');
+            $ins = $ksPdo->prepare('INSERT INTO license_keys(key_code, key_type, created_source, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, :kt, \'admin\', :nt, \'\', \'[]\', :md, 0, \'\', :dur, :fu, :exp, \'\', :ip, 0, 0, :crt)');
             $sel = $ksPdo->prepare('SELECT * FROM license_keys WHERE id = :id LIMIT 1');
 
             for ($i = 0; $i < $quantity; $i++) {
@@ -857,6 +962,77 @@ switch ($action) {
             'created'   => count($created),
             'keys'      => $created,
             'keys_text' => implode("\n", array_column($created, 'key_code')),
+        ]);
+
+    case 'admin_export_unused_admin_keys':
+        ks_require_admin($ksPdo);
+        $now = time();
+        $keyType = strtolower(trim((string)($in['key_type'] ?? 'all')));
+        $durFilter = strtolower(trim((string)($in['duration_filter'] ?? 'all')));
+        $search = mb_strtolower(trim((string)($in['search'] ?? '')));
+        $limit = max(1, min(5000, (int)($in['limit'] ?? 5000)));
+
+        $where = [
+            "created_source = 'admin'",
+            "COALESCE(owner_fingerprint, '') = ''",
+            'id NOT IN (SELECT key_id FROM key_purchases)',
+            'verify_count = 0',
+            'last_verified_at = 0',
+            "COALESCE(hwid, '') = ''",
+            "COALESCE(bound_hwids, '[]') IN ('', '[]')",
+            'is_locked = 0',
+            '(expires_at = 0 OR expires_at > :now)',
+        ];
+        $params = [':now' => $now];
+
+        if ($keyType === 'vip' || $keyType === 'free') {
+            $where[] = 'key_type = :kt';
+            $params[':kt'] = $keyType;
+        }
+        if ($durFilter === 'pending') {
+            $where[] = 'activate_on_first_use = 1 AND expires_at = 0 AND duration_seconds > 0';
+        } elseif ($durFilter === 'lifetime') {
+            $where[] = 'duration_seconds = 0 AND expires_at = 0';
+        } elseif ($durFilter === 'timed') {
+            $where[] = 'duration_seconds > 0 AND expires_at > :now2';
+            $params[':now2'] = $now;
+        }
+        if ($search !== '') {
+            $where[] = '(LOWER(key_code) LIKE :sq1 OR LOWER(COALESCE(note, \'\')) LIKE :sq2)';
+            $params[':sq1'] = '%' . $search . '%';
+            $params[':sq2'] = '%' . $search . '%';
+        }
+
+        $sql = 'SELECT * FROM license_keys WHERE ' . implode(' AND ', $where) . ' ORDER BY id DESC LIMIT ' . $limit;
+        $st = $ksPdo->prepare($sql);
+        $st->execute($params);
+        $rows = $st->fetchAll();
+
+        $formatted = array_map(fn($r) => ks_format_key_public($r, false), $rows);
+        $keysText = implode("\n", array_column($formatted, 'key_code'));
+
+        $csvHandle = fopen('php://temp', 'r+');
+        fputcsv($csvHandle, ['key_code', 'key_type', 'duration', 'expires_vn', 'note', 'created_vn']);
+        foreach ($formatted as $fk) {
+            fputcsv($csvHandle, [
+                $fk['key_code'],
+                strtoupper((string)$fk['key_type']),
+                $fk['duration_label'],
+                $fk['expires_vn'],
+                $fk['note'],
+                $fk['created_vn'],
+            ]);
+        }
+        rewind($csvHandle);
+        $csvText = (string)stream_get_contents($csvHandle);
+        fclose($csvHandle);
+
+        ks_json_out([
+            'ok'        => true,
+            'total'     => count($formatted),
+            'keys'      => $formatted,
+            'keys_text' => $keysText,
+            'csv_text'  => $csvText,
         ]);
 
     case 'admin_lock_key':

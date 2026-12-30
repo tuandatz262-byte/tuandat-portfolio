@@ -1263,4 +1263,122 @@ assert_true(
     'Suite 12e: security headers set and wildcard CORS omitted on admin_status'
 );
 
-echo "ALL 12 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";
+echo "ALL 12 OK — running Suite 13 (Master Overview Board & Export Unused Admin-Only Keys)...\n";
+
+// =========================================================================
+// SUITE 13: Master Overview Board & Export Unused Admin-Created Keys ONLY
+// =========================================================================
+// Create 2 unused Admin keys (1 timed VIP, 1 pending first-use VIP) + 1 used Admin key
+$admUnused1 = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'              => 'vip',
+    'duration_hours'        => 48,
+    'quantity'              => 1,
+    'custom_key'            => 'ADMIN-UNUSED-1',
+    'note'                  => 'Lô Admin chưa dùng 1',
+    'activate_on_first_use' => false,
+], $authHdr);
+$admUnused2 = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'              => 'vip',
+    'duration_hours'        => 72,
+    'quantity'              => 1,
+    'custom_key'            => 'ADMIN-UNUSED-2',
+    'note'                  => 'Lô Admin chờ kích hoạt',
+    'activate_on_first_use' => true,
+], $authHdr);
+$admUsed1 = req("$api?action=admin_create_keys", 'POST', [
+    'key_type'              => 'vip',
+    'duration_hours'        => 24,
+    'quantity'              => 1,
+    'custom_key'            => 'ADMIN-USED-1',
+    'note'                  => 'Đã dùng trên DEV_S13',
+    'activate_on_first_use' => false,
+], $authHdr);
+assert_true(
+    $admUnused1['code'] === 200 && $admUnused2['code'] === 200 && $admUsed1['code'] === 200,
+    'Suite 13setup: created Admin test keys cleanly'
+);
+$verAdmUsed = req("$baseRoot/verify.php", 'POST', ['key' => 'ADMIN-USED-1', 'device_id' => 'DEV_S13']);
+assert_true(($verAdmUsed['json']['status'] ?? '') === 'valid', 'Suite 13setup: ADMIN-USED-1 verified on DEV_S13');
+
+// Also buy a brand-new web-purchased VIP key (NEVER verified, NEVER bound) to ensure source exclusion
+req("$api?action=admin_adjust_balance", 'POST', ['user_id' => $buyerId, 'delta' => 50000], $authHdr);
+$buyUnused = req("$api?action=buy_key", 'POST', ['package_id' => $firstPkgId], $userHdr);
+$boughtUnusedKey = (string)($buyUnused['json']['key']['key_code'] ?? '');
+assert_true($buyUnused['code'] === 200 && $boughtUnusedKey !== '', 'Suite 13setup: minted unused web-purchased VIP key');
+
+// Fetch dashboard to get overview & any Link4m Free keys
+$dashS13 = req("$api?action=admin_dashboard", 'GET', null, $authHdr);
+$link4mKeys = array_values(array_filter(
+    $dashS13['json']['keys'] ?? [],
+    fn($k) => ($k['created_source'] ?? '') === 'link4m'
+));
+assert_true(count($link4mKeys) >= 1, 'Suite 13setup: at least 1 Link4m Free key exists in DB');
+$link4mSample = (string)($link4mKeys[0]['key_code'] ?? '');
+
+// 13a: Export includes both unused Admin keys in keys_text and csv_text
+$expAll = req("$api?action=admin_export_unused_admin_keys", 'POST', [
+    'key_type'        => 'all',
+    'duration_filter' => 'all',
+], $authHdr);
+$expText = (string)($expAll['json']['keys_text'] ?? '');
+$expCsv = (string)($expAll['json']['csv_text'] ?? '');
+$expLines = array_filter(array_map('trim', explode("\n", $expText)));
+assert_true(
+    $expAll['code'] === 200
+    && ($expAll['json']['ok'] ?? false) === true
+    && in_array('ADMIN-UNUSED-1', $expLines, true)
+    && in_array('ADMIN-UNUSED-2', $expLines, true)
+    && str_contains($expCsv, 'ADMIN-UNUSED-1')
+    && str_contains($expCsv, 'ADMIN-UNUSED-2')
+    && str_contains($expCsv, 'key_code,key_type,duration'),
+    'Suite 13a: admin_export_unused_admin_keys includes ADMIN-UNUSED-1 & ADMIN-UNUSED-2 in TXT & CSV'
+);
+
+// 13b: Export STRICTLY EXCLUDES used Admin key, web-purchased VIP keys (even unused!), and Link4m Free keys
+assert_true(
+    !in_array('ADMIN-USED-1', $expLines, true)
+    && !in_array($boughtKey, $expLines, true)
+    && !in_array($boughtUnusedKey, $expLines, true)
+    && !in_array($link4mSample, $expLines, true)
+    && !str_contains($expCsv, $boughtUnusedKey)
+    && !str_contains($expCsv, $link4mSample),
+    'Suite 13b: export strictly excludes used Admin key, web-purchased VIP keys (used & unused), and Link4m Free key'
+);
+
+// 13c: Filter duration_filter=pending, timed, and search work properly with unique PDO placeholders
+$expPending = req("$api?action=admin_export_unused_admin_keys", 'POST', [
+    'duration_filter' => 'pending',
+], $authHdr);
+$pendLines = array_filter(array_map('trim', explode("\n", (string)($expPending['json']['keys_text'] ?? ''))));
+$expTimed = req("$api?action=admin_export_unused_admin_keys", 'POST', [
+    'duration_filter' => 'timed',
+    'search'          => 'ADMIN-UNUSED',
+], $authHdr);
+$timedLines = array_filter(array_map('trim', explode("\n", (string)($expTimed['json']['keys_text'] ?? ''))));
+assert_true(
+    $expPending['code'] === 200
+    && in_array('ADMIN-UNUSED-2', $pendLines, true)
+    && !in_array('ADMIN-UNUSED-1', $pendLines, true)
+    && $expTimed['code'] === 200
+    && in_array('ADMIN-UNUSED-1', $timedLines, true)
+    && !in_array('ADMIN-UNUSED-2', $timedLines, true),
+    'Suite 13c: duration_filter (pending/timed) and search filter accurately'
+);
+
+// 13d: admin_dashboard returns complete overview aggregates
+$ov = $dashS13['json']['overview'] ?? [];
+$ks = $ov['keys_summary'] ?? [];
+$rv = $ov['revenue_summary'] ?? [];
+$sy = $ov['system_summary'] ?? [];
+assert_true(
+    (int)($ks['admin_unused'] ?? 0) >= 2
+    && (int)($ks['web_purchased'] ?? 0) >= 2
+    && (int)($ks['link4m_free'] ?? 0) >= 1
+    && (int)($rv['sepay_total_vnd'] ?? 0) > 0
+    && (int)($rv['app_sales_count'] ?? 0) >= 1
+    && count($ov['daily_7d'] ?? []) === 7
+    && (int)($sy['db_size_bytes'] ?? 0) > 0,
+    'Suite 13d: admin_dashboard.overview returns full DB aggregates (keys, revenue, 7d chart, system)'
+);
+
+echo "ALL 13 NEXUS KEY SERVER BACKEND TDD SUITES PASSED 100%!\n";

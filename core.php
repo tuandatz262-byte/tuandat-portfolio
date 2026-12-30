@@ -284,6 +284,17 @@ function ks_open_db(string $dataDir, array $env): PDO {
         $pdo->exec("ALTER TABLE users ADD COLUMN avatar_color TEXT NOT NULL DEFAULT '#0067c0'");
     }
 
+    $keyCols = [];
+    foreach ($pdo->query('PRAGMA table_info(license_keys)')->fetchAll() as $col) {
+        $keyCols[(string)$col['name']] = true;
+    }
+    if (!isset($keyCols['created_source'])) {
+        $pdo->exec("ALTER TABLE license_keys ADD COLUMN created_source TEXT NOT NULL DEFAULT 'admin'");
+        $pdo->exec("UPDATE license_keys SET created_source = 'purchase' WHERE owner_fingerprint LIKE 'user:%' OR id IN (SELECT key_id FROM key_purchases)");
+        $pdo->exec("UPDATE license_keys SET created_source = 'link4m' WHERE created_source = 'admin' AND COALESCE(owner_fingerprint, '') != ''");
+    }
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_keys_source ON license_keys(created_source, is_locked, verify_count)');
+
     $defaults = [
         'site_name'            => 'NEXUS KEY SERVER',
         'app_secret'           => (string)($env['APP_SECRET'] ?? bin2hex(random_bytes(24))),
@@ -714,10 +725,23 @@ function ks_format_key_public(array $row, bool $includeSecret = false, string $d
     $isPending = ($state === 'pending');
     $remParts = ks_format_remaining_parts($remaining, $isLifetime, $isPending);
 
+    $rawSrc = strtolower(trim((string)($row['created_source'] ?? '')));
+    if (in_array($rawSrc, ['admin', 'purchase', 'link4m'], true)) {
+        $source = $rawSrc;
+    } else {
+        $fp = (string)($row['owner_fingerprint'] ?? '');
+        $source = str_starts_with($fp, 'user:') ? 'purchase' : ($fp !== '' ? 'link4m' : 'admin');
+    }
+    $sourceLabel = $source === 'purchase' ? 'Web bán VIP' : ($source === 'link4m' ? 'Link4m Free' : 'Admin tạo');
+    $isUsed = ((int)($row['verify_count'] ?? 0) > 0) || ((int)($row['last_verified_at'] ?? 0) > 0) || $deviceBound;
+
     $out = [
         'id'                    => (int)($row['id'] ?? 0),
         'key_code'              => (string)($row['key_code'] ?? ''),
         'key_type'              => (string)($row['key_type'] ?? 'vip'),
+        'created_source'        => $source,
+        'source_label'          => $sourceLabel,
+        'is_used'               => $isUsed,
         'note'                  => (string)($row['note'] ?? ''),
         'state'                 => $state,
         'is_valid'              => ($state === 'active' || $state === 'pending'),
@@ -752,6 +776,7 @@ function ks_format_key_public(array $row, bool $includeSecret = false, string $d
         'verify_count'          => (int)($row['verify_count'] ?? 0),
         'last_verified_at'      => (int)($row['last_verified_at'] ?? 0),
         'created_at'            => (int)($row['created_at'] ?? 0),
+        'created_vn'            => ks_format_vn_time((int)($row['created_at'] ?? 0)),
     ];
     if ($includeSecret && $decryptKey !== '') {
         $out['decrypt_key'] = $decryptKey;
@@ -982,7 +1007,7 @@ function ks_complete_link4m_challenge(PDO $pdo, string $token, string $sig, stri
         }
 
         $keyCode = ks_generate_key_code($pdo, $prefix);
-        $insKey = $pdo->prepare("INSERT INTO license_keys(key_code, key_type, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, 'free', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)");
+        $insKey = $pdo->prepare("INSERT INTO license_keys(key_code, key_type, created_source, note, hwid, bound_hwids, max_devices, is_locked, lock_reason, duration_seconds, activate_on_first_use, expires_at, owner_fingerprint, source_ip, verify_count, last_verified_at, created_at) VALUES(:kc, 'free', 'link4m', :nt, '', '[]', 1, 0, '', :dur, 0, :exp, :fp, :ip, 0, 0, :crt)");
         $insKey->execute([
             ':kc'  => $keyCode,
             ':nt'  => "Free {$freeHours}h qua Link4m",
