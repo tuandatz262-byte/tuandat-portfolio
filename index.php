@@ -14,8 +14,8 @@ $telegramGroupUrl = ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/a
 $telegramGroupPath = trim((string)(parse_url($telegramGroupUrl, PHP_URL_PATH) ?: 'apexchat3'), '/');
 $telegramGroupHandle = $telegramGroupPath !== '' ? ('@' . $telegramGroupPath) : '@apexchat3';
 $noelNoticeEnabled = ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1';
-$noelNoticeTitle = ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026');
-$noelNoticeBody = ks_get_setting($ksPdo, 'noel_notice_body', "Chào mừng bạn đến với hệ thống Key tự động!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.");
+$noelNoticeTitle = ks_get_setting($ksPdo, 'noel_notice_title', 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027');
+$noelNoticeBody = ks_get_setting($ksPdo, 'noel_notice_body', "Chúc Mừng Năm Mới Đinh Mùi 2027 — An Khang Thịnh Vượng!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận Lì Xì IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.");
 $sepayMinAmount = max(1000, (int)ks_get_setting($ksPdo, 'sepay_min_amount', '10000'));
 $sepayBankSet = (trim(ks_get_setting($ksPdo, 'sepay_bank_code', '')) !== '' && trim(ks_get_setting($ksPdo, 'sepay_account_number', '')) !== '');
 $fp = ks_get_or_set_fingerprint();
@@ -58,20 +58,20 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title><?= $e($siteName) ?> — Noel 2026 · Key Free <?= (int)$freeHours ?>h, Mua Key VIP &amp; Kho App</title>
+  <title><?= $e($siteName) ?> — Tết Đinh Mùi 2027 · Key Free <?= (int)$freeHours ?>h, Mua Key VIP &amp; Kho App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f3f6fc;
-      --surface: rgba(255, 255, 255, 0.80);
+      --bg: #fdf8f3;
+      --surface: rgba(255, 255, 255, 0.82);
       --surface-solid: #ffffff;
-      --surface-subtle: rgba(255, 255, 255, 0.60);
-      --border: rgba(15, 23, 42, 0.085);
-      --border-strong: rgba(15, 23, 42, 0.16);
-      --fg: #191c22;
-      --fg-muted: #525c6e;
+      --surface-subtle: rgba(255, 252, 245, 0.68);
+      --border: rgba(120, 53, 15, 0.09);
+      --border-strong: rgba(120, 53, 15, 0.17);
+      --fg: #1f1714;
+      --fg-muted: #5c4f49;
       --accent: #0067c0;
       --accent-hover: #005a9e;
       --accent-soft: rgba(0, 103, 192, 0.09);
@@ -79,6 +79,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       --noel-red-soft: rgba(196, 43, 28, 0.09);
       --noel-pine: #0f7b0f;
       --noel-gold: #b45309;
+      --tet-crimson: #b91c1c;
+      --tet-gold: #d97706;
+      --tet-gold-bright: #fde047;
+      --tet-blush: #ec4899;
       --success: #0f7b0f;
       --success-bg: #dff6dd;
       --info: #005fb8;
@@ -87,8 +91,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       --warn-bg: #fff4ce;
       --danger: #c42b1c;
       --danger-bg: #fde7e9;
-      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 14px 36px rgba(15, 23, 42, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-      --shadow-hover: 0 10px 26px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(0, 103, 192, 0.12), inset 0 1px 0 #ffffff;
+      --shadow-card: 0 2px 6px rgba(120, 53, 15, 0.04), 0 14px 36px rgba(153, 27, 27, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      --shadow-hover: 0 10px 26px rgba(180, 83, 9, 0.10), 0 24px 48px rgba(196, 43, 28, 0.12), inset 0 1px 0 #ffffff;
       --font-sans: 'Segoe UI Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
       --radius: 18px;
@@ -101,9 +105,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       font-family: var(--font-sans);
       font-size: 15px; line-height: 1.56; color: var(--fg);
       background:
-        radial-gradient(680px 460px at 10% 4%, rgba(191, 219, 254, 0.78), transparent 70%),
-        radial-gradient(560px 400px at 90% 8%, rgba(254, 215, 215, 0.50), transparent 68%),
-        radial-gradient(580px 420px at 52% 96%, rgba(187, 247, 208, 0.52), transparent 72%),
+        radial-gradient(680px 460px at 10% 4%, rgba(253, 224, 71, 0.36), transparent 70%),
+        radial-gradient(560px 400px at 90% 8%, rgba(251, 182, 206, 0.42), transparent 68%),
+        radial-gradient(580px 420px at 52% 96%, rgba(248, 113, 113, 0.24), transparent 72%),
         var(--bg);
       background-attachment: fixed;
       max-width: 100%;
@@ -174,9 +178,9 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       color: #fff; display: grid; place-items: center; flex-shrink: 0;
       box-shadow: 0 4px 14px rgba(0, 103, 192, 0.28), inset 0 1px 0 rgba(255,255,255,0.34);
     }
-    .santa-hat {
-      position: absolute; top: -11px; left: -7px; width: 27px; height: 21px;
-      transform: rotate(-18deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2)); pointer-events: none;
+    .tet-blossom {
+      position: absolute; top: -10px; left: -9px; width: 24px; height: 24px;
+      filter: drop-shadow(0 2px 4px rgba(180, 83, 9, 0.35)); pointer-events: none;
     }
     .brand-name { font-weight: 800; font-size: 0.94rem; letter-spacing: 0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-sub { font-size: 0.71rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap; }
@@ -208,21 +212,21 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .bal-pill:hover { background: rgba(15, 123, 15, 0.16); transform: translateY(-1px); }
 
-    /* Festive Noel Garland */
+    /* Festive Tết 2027 Mini Lantern String (keeps .noel-garland hook) */
     .noel-garland {
-      position: relative; height: 12px; width: 100%; overflow: hidden;
+      position: relative; height: 13px; width: 100%; overflow: hidden;
       display: flex; align-items: flex-start; justify-content: space-around;
-      background: linear-gradient(180deg, rgba(15,23,42,0.035), transparent);
-      border-top: 1px solid rgba(15,23,42,0.05); pointer-events: none;
+      background: linear-gradient(180deg, rgba(185,28,28,0.06), transparent);
+      border-top: 1px solid rgba(217,119,6,0.18); pointer-events: none;
     }
     .bulb {
-      width: 7px; height: 10px; border-radius: 50% 50% 55% 55%; margin-top: 1px;
-      animation: twinkle 2.5s ease-in-out infinite;
+      width: 9px; height: 10px; border-radius: 4px 4px 5px 5px; margin-top: 1px;
+      animation: twinkle 2.4s ease-in-out infinite;
     }
-    .bulb.r { background: #ef4444; box-shadow: 0 0 9px rgba(239,68,68,0.75); }
-    .bulb.g { background: #22c55e; box-shadow: 0 0 9px rgba(34,197,94,0.75); animation-delay: 0.5s; }
-    .bulb.y { background: #f59e0b; box-shadow: 0 0 9px rgba(245,158,11,0.75); animation-delay: 1.0s; }
-    .bulb.b { background: #38bdf8; box-shadow: 0 0 9px rgba(56,189,248,0.75); animation-delay: 1.5s; }
+    .bulb.r { background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 0 9px rgba(220,38,38,0.75); }
+    .bulb.g { background: linear-gradient(180deg, #f9a8d4, #ec4899); box-shadow: 0 0 9px rgba(236,72,153,0.70); animation-delay: 0.5s; }
+    .bulb.y { background: linear-gradient(180deg, #fde047, #d97706); box-shadow: 0 0 10px rgba(245,158,11,0.82); animation-delay: 1.0s; }
+    .bulb.b { background: linear-gradient(180deg, #fcd34d, #ea580c); box-shadow: 0 0 9px rgba(251,191,36,0.75); animation-delay: 1.5s; }
 
     /* Buttons */
     button, .btn {
@@ -247,11 +251,11 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .btn-primary:hover { background: linear-gradient(180deg, #0067c0 0%, var(--accent-hover) 100%); color: #fff; }
     .btn-noel {
-      background: linear-gradient(135deg, #d63626 0%, #b32316 100%);
-      color: #fff; border-color: #961b10;
-      box-shadow: 0 5px 16px rgba(196, 43, 28, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: #fff; border-color: #991b1b;
+      box-shadow: 0 6px 18px rgba(185, 28, 28, 0.30), inset 0 1px 0 rgba(254, 240, 138, 0.45);
     }
-    .btn-noel:hover { background: linear-gradient(135deg, #c42b1c 0%, #991b10 100%); color: #fff; }
+    .btn-noel:hover { background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%); color: #fff; }
     .btn-subtle { background: var(--accent-soft); border-color: rgba(0, 103, 192, 0.22); color: var(--accent); box-shadow: none; }
     .btn-success { background: var(--success-bg); border-color: rgba(15, 123, 15, 0.26); color: var(--success); box-shadow: none; }
     .btn-shimmer { position: relative; overflow: hidden; }
@@ -264,13 +268,13 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     /* Main Layout */
     .container { position: relative; z-index: 20; max-width: 1120px; margin: 0 auto; padding: 26px 18px 64px; }
 
-    /* Hanging SVG Noel Ornaments */
+    /* Hanging SVG Tết 2027 Lanterns */
     .ornament {
       position: absolute; top: -6px; z-index: 12; pointer-events: none;
-      transform-origin: top center; animation: swayOrnament 5.2s ease-in-out infinite;
+      transform-origin: top center; animation: swayOrnament 5.4s ease-in-out infinite;
     }
     .ornament-left { left: 10px; }
-    .ornament-right { right: 12px; animation-delay: 1.4s; }
+    .ornament-right { right: 12px; animation-delay: 1.5s; }
     @media (max-width: 820px) { .ornament { display: none; } }
 
     .hero {
@@ -279,16 +283,29 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .festive-badge {
       display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 14px; border-radius: 999px; margin-bottom: 14px;
-      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(196, 43, 28, 0.22);
-      color: var(--noel-red); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em;
-      box-shadow: 0 4px 16px rgba(196, 43, 28, 0.09);
+      padding: 6px 15px; border-radius: 999px; margin-bottom: 10px;
+      background: linear-gradient(135deg, rgba(255, 251, 235, 0.94), rgba(254, 242, 242, 0.92));
+      border: 1px solid rgba(217, 119, 6, 0.36);
+      color: #b91c1c; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em;
+      box-shadow: 0 4px 18px rgba(185, 28, 28, 0.11);
       animation: gentleFloat 4.2s ease-in-out infinite;
+    }
+    .tet-countdown-wrap { margin: 0 auto 14px; display: flex; justify-content: center; }
+    .tet-countdown-pill {
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.80); backdrop-filter: blur(16px);
+      border: 1px solid rgba(185, 28, 28, 0.22);
+      box-shadow: 0 4px 14px rgba(180, 83, 9, 0.08);
+      font-size: 0.78rem; font-weight: 700; color: #7f1d1d;
+    }
+    .tet-countdown-pill .cd-digits {
+      font-family: var(--font-mono); font-weight: 800; color: #b45309; letter-spacing: 0.02em;
     }
     .hero h1 {
       margin: 0 auto 10px; max-width: 760px;
       font-size: clamp(1.85rem, 4.2vw, 2.75rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.025em;
-      background: linear-gradient(125deg, #101828 0%, #0067c0 55%, #b91c1c 100%);
+      background: linear-gradient(125deg, #7f1d1d 0%, #c42b1c 38%, #d97706 70%, #0067c0 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero p { margin: 0 auto 18px; max-width: 630px; color: var(--fg-muted); font-size: 0.98rem; }
@@ -565,7 +582,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
     .mbn-item:hover, .mbn-item:active { background: var(--accent-soft); color: var(--accent); text-decoration: none; box-shadow: none; border: none; }
 
-    /* Special Noel Giant Telegram Group Banner */
+    /* Special Tết 2027 Giant Telegram Group Banner */
     @keyframes noelGoldPulse {
       0%, 100% { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(253, 224, 71, 0.55); }
       50%      { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34), 0 0 0 10px rgba(253, 224, 71, 0); }
@@ -574,11 +591,11 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       position: relative; overflow: hidden; border-radius: 22px;
       padding: 28px 26px 26px; margin-bottom: 24px; color: #fff;
       background:
-        radial-gradient(420px 260px at 88% 15%, rgba(253, 224, 71, 0.28), transparent 65%),
-        radial-gradient(380px 260px at 10% 90%, rgba(34, 197, 94, 0.28), transparent 68%),
-        linear-gradient(135deg, #881317 0%, #c42b1c 44%, #0f5132 100%);
-      border: 1.5px solid rgba(254, 240, 138, 0.58);
-      box-shadow: 0 18px 46px rgba(153, 27, 27, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+        radial-gradient(460px 280px at 88% 15%, rgba(253, 224, 71, 0.32), transparent 65%),
+        radial-gradient(400px 280px at 10% 90%, rgba(244, 114, 182, 0.22), transparent 68%),
+        linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #9a3412 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.64);
+      box-shadow: 0 18px 46px rgba(153, 27, 27, 0.30), inset 0 1px 0 rgba(254, 240, 138, 0.42);
       animation: winEnter 500ms var(--ease-win) both;
     }
     .noel-mini-lights {
@@ -588,7 +605,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), transparent);
     }
     .noel-corner-deco {
-      position: absolute; pointer-events: none; opacity: 0.16; color: #fef08a; z-index: 1;
+      position: absolute; pointer-events: none; opacity: 0.19; color: #fde047; z-index: 1;
     }
     .noel-corner-deco.tl { top: 14px; left: 10px; }
     .noel-corner-deco.br { bottom: -14px; right: 14px; }
@@ -603,12 +620,12 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       position: relative; width: 64px; height: 64px; border-radius: 18px; flex-shrink: 0;
       display: grid; place-items: center; color: #fff;
       background: linear-gradient(145deg, rgba(56, 189, 248, 0.95), rgba(2, 132, 199, 0.95));
-      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      border: 1.5px solid rgba(254, 240, 138, 0.78);
       box-shadow: 0 10px 26px rgba(2, 132, 199, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
       animation: gentleFloat 4s ease-in-out infinite;
     }
-    .noel-tele-emblem .santa-hat {
-      width: 38px; height: 30px; top: -17px; left: -10px;
+    .noel-tele-emblem .tet-blossom {
+      width: 34px; height: 34px; top: -15px; left: -12px;
     }
     .noel-tele-tag {
       display: inline-flex; align-items: center; gap: 6px;
@@ -655,18 +672,18 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       color: #fef08a; letter-spacing: 0.02em;
     }
 
-    /* Noel Floating Announcement Modal */
+    /* Tết 2027 Floating Announcement Modal */
     .noel-notice-modal {
       max-width: 530px; padding: 0; overflow: hidden;
-      border: 1.5px solid rgba(254, 215, 170, 0.78);
+      border: 1.5px solid rgba(253, 224, 71, 0.78);
       box-shadow: 0 30px 70px rgba(127, 29, 29, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.97);
     }
     .noel-notice-head {
       position: relative; padding: 26px 22px 20px; color: #fff; text-align: center;
       background:
-        radial-gradient(280px 180px at 85% 20%, rgba(253, 224, 71, 0.26), transparent 65%),
-        linear-gradient(135deg, #991b1b 0%, #c42b1c 52%, #0f5132 100%);
+        radial-gradient(300px 190px at 85% 20%, rgba(253, 224, 71, 0.30), transparent 65%),
+        linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #9a3412 100%);
     }
     .noel-notice-close {
       position: absolute; top: 14px; right: 14px; z-index: 4;
@@ -681,7 +698,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       background: rgba(255, 255, 255, 0.16); border: 1.5px solid rgba(254, 240, 138, 0.58);
       backdrop-filter: blur(10px);
     }
-    .noel-notice-badge-icon .santa-hat { width: 32px; height: 25px; top: -14px; left: -8px; }
+    .noel-notice-badge-icon .tet-blossom { width: 30px; height: 30px; top: -13px; left: -11px; }
     .noel-notice-kicker {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
@@ -699,10 +716,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .noel-notice-tele-card {
       position: relative; overflow: hidden; padding: 16px; border-radius: 16px;
       background:
-        radial-gradient(240px 140px at 90% 10%, rgba(253, 224, 71, 0.25), transparent 65%),
-        linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #14532d 100%);
-      border: 1.5px solid rgba(245, 158, 11, 0.65);
-      box-shadow: 0 10px 26px rgba(153, 27, 27, 0.20);
+        radial-gradient(240px 140px at 90% 10%, rgba(253, 224, 71, 0.28), transparent 65%),
+        linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #9a3412 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.68);
+      box-shadow: 0 10px 26px rgba(153, 27, 27, 0.22);
       text-align: center; color: #fff;
     }
     .noel-notice-tele-label {
@@ -786,7 +803,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     body { -webkit-user-select: none; user-select: none; }
     input, textarea, select, .key-code-display, #tpAccNo, #tpMemo, .mono { -webkit-user-select: text; user-select: text; }
 
-    /* === Liquid Glass × Fluent 2 × Noel 2026 Motion Suite === */
+    /* === Liquid Glass × Fluent 2 × Tết 2027 Motion Suite === */
     @keyframes auroraDrift1 {
       0%   { transform: translate3d(0, 0, 0) scale(1); }
       100% { transform: translate3d(48px, 32px, 0) scale(1.12); }
@@ -827,8 +844,8 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     #scrollProgressBar {
       position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 65;
       pointer-events: none; transform-origin: left center; transform: scaleX(0);
-      background: linear-gradient(90deg, #0067c0 0%, #38bdf8 34%, #ef4444 68%, #22c55e 100%);
-      box-shadow: 0 0 10px rgba(0, 103, 192, 0.35);
+      background: linear-gradient(90deg, #b91c1c 0%, #ef4444 35%, #f59e0b 70%, #fde047 100%);
+      box-shadow: 0 0 10px rgba(217, 119, 6, 0.40);
       will-change: transform;
     }
 
@@ -836,22 +853,22 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
     }
     .aurora-orb {
-      position: absolute; border-radius: 50%; filter: blur(72px); opacity: 0.40;
+      position: absolute; border-radius: 50%; filter: blur(72px); opacity: 0.42;
       will-change: transform;
     }
     .aurora-orb.orb-1 {
       width: 46vw; max-width: 560px; aspect-ratio: 1; top: -120px; left: -100px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.72), rgba(0, 103, 192, 0.16) 70%);
+      background: radial-gradient(circle, rgba(253, 224, 71, 0.62), rgba(245, 158, 11, 0.14) 70%);
       animation: auroraDrift1 22s ease-in-out infinite alternate;
     }
     .aurora-orb.orb-2 {
       width: 42vw; max-width: 500px; aspect-ratio: 1; top: 4%; right: -110px;
-      background: radial-gradient(circle, rgba(248, 113, 113, 0.54), rgba(196, 43, 28, 0.10) 70%);
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.56), rgba(236, 72, 153, 0.10) 70%);
       animation: auroraDrift2 26s ease-in-out infinite alternate;
     }
     .aurora-orb.orb-3 {
       width: 48vw; max-width: 580px; aspect-ratio: 1; bottom: -180px; left: 26%;
-      background: radial-gradient(circle, rgba(74, 222, 128, 0.46), rgba(15, 123, 15, 0.08) 70%);
+      background: radial-gradient(circle, rgba(248, 113, 113, 0.44), rgba(185, 28, 28, 0.08) 70%);
       animation: auroraDrift3 28s ease-in-out infinite alternate;
     }
     body.page-hidden .aurora-orb,
@@ -996,7 +1013,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       }
       .nav-links { display: none; }
       .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
-      .santa-hat { width: 22px; height: 18px; top: -9px; left: -5px; }
+      .tet-blossom { width: 20px; height: 20px; top: -8px; left: -7px; }
       .brand-name { font-size: 0.86rem; }
       .nav-auth .btn-sm { min-height: 33px; padding: 0 10px; font-size: 0.78rem; border-radius: 8px; }
       .bal-pill { min-height: 33px; padding: 0 9px; font-size: 0.74rem; }
@@ -1068,10 +1085,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     <div class="topbar-inner">
       <a class="brand" href="index.php">
         <div class="brand-icon" aria-hidden="true">
-          <svg class="santa-hat" viewBox="0 0 36 28" fill="none">
-            <path d="M5 21C7 10 15 3 25 5C29 6 32 10 33 15L26 14C24 10 20 9 16 11C12 13 10 17 9 21H5Z" fill="#dc2626"/>
-            <rect x="3" y="19" width="22" height="5.5" rx="2.75" fill="#fff"/>
-            <circle cx="32.5" cy="16" r="3.5" fill="#fff"/>
+          <svg class="tet-blossom" viewBox="0 0 32 32" fill="none">
+            <g transform="translate(16 16)">
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(72)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(144)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(216)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="3.6" fill="#dc2626"/>
+              <circle cx="0" cy="0" r="1.5" fill="#fef08a"/>
+            </g>
           </svg>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3"/>
@@ -1079,7 +1102,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         </div>
         <div>
           <div class="brand-name"><?= $e($siteName) ?></div>
-          <div class="brand-sub"><span class="live-dot"></span><span>Noel 2026 · 1 Key = 1 Thiết bị</span></div>
+          <div class="brand-sub"><span class="live-dot"></span><span>Tết Đinh Mùi 2027 · 1 Key = 1 Thiết bị</span></div>
         </div>
       </a>
 
@@ -1109,35 +1132,64 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       </div>
     </div>
     <div class="noel-garland" aria-hidden="true">
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
-      <span class="bulb r"></span><span class="bulb g"></span><span class="bulb y"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
+      <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
     </div>
   </header>
 
   <main class="container">
     <!-- Hero -->
     <section class="hero">
-      <svg class="ornament ornament-left" width="46" height="92" viewBox="0 0 46 92" fill="none" aria-hidden="true">
-        <line x1="23" y1="0" x2="23" y2="46" stroke="#b45309" stroke-width="1.6"/>
-        <rect x="17" y="44" width="12" height="7" rx="2" fill="#f59e0b"/>
-        <circle cx="23" cy="68" r="19" fill="url(#ornRed)"/>
-        <path d="M13 60C15 55 20 53 25 54" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" stroke-linecap="round"/>
-        <defs><radialGradient id="ornRed" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#991b1b"/></radialGradient></defs>
+      <svg class="ornament ornament-left" width="54" height="122" viewBox="0 0 54 122" fill="none" aria-hidden="true">
+        <line x1="27" y1="0" x2="27" y2="28" stroke="#d97706" stroke-width="2"/>
+        <rect x="19" y="26" width="16" height="6" rx="2" fill="url(#lanCap)"/>
+        <ellipse cx="27" cy="56" rx="22" ry="26" fill="url(#lanRed)"/>
+        <ellipse cx="27" cy="56" rx="12" ry="25" stroke="rgba(254,240,138,0.45)" stroke-width="1.2"/>
+        <circle cx="27" cy="56" r="10.5" fill="#fef08a" fill-opacity="0.92" stroke="#d97706" stroke-width="1.2"/>
+        <text x="27" y="59.5" text-anchor="middle" font-size="8.2" font-weight="800" fill="#991b1b" font-family="sans-serif">TẾT</text>
+        <rect x="19" y="80" width="16" height="6" rx="2" fill="url(#lanCap)"/>
+        <line x1="23" y1="86" x2="20" y2="112" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        <line x1="27" y1="86" x2="27" y2="118" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="31" y1="86" x2="34" y2="112" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        <defs>
+          <radialGradient id="lanRed" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#f87171"/><stop offset="0.55" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient>
+          <linearGradient id="lanCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b45309"/><stop offset="0.5" stop-color="#fde047"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+        </defs>
       </svg>
-      <svg class="ornament ornament-right" width="46" height="106" viewBox="0 0 46 106" fill="none" aria-hidden="true">
-        <line x1="23" y1="0" x2="23" y2="60" stroke="#b45309" stroke-width="1.6"/>
-        <rect x="17" y="58" width="12" height="7" rx="2" fill="#f59e0b"/>
-        <circle cx="23" cy="82" r="19" fill="url(#ornGreen)"/>
-        <path d="M13 74C15 69 20 67 25 68" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" stroke-linecap="round"/>
-        <defs><radialGradient id="ornGreen" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#14532d"/></radialGradient></defs>
+      <svg class="ornament ornament-right" width="54" height="134" viewBox="0 0 54 134" fill="none" aria-hidden="true">
+        <line x1="27" y1="0" x2="27" y2="40" stroke="#d97706" stroke-width="2"/>
+        <rect x="19" y="38" width="16" height="6" rx="2" fill="url(#lanCap)"/>
+        <ellipse cx="27" cy="68" rx="22" ry="26" fill="url(#lanRed)"/>
+        <ellipse cx="27" cy="68" rx="12" ry="25" stroke="rgba(254,240,138,0.45)" stroke-width="1.2"/>
+        <circle cx="27" cy="68" r="10.5" fill="#fef08a" fill-opacity="0.92" stroke="#d97706" stroke-width="1.2"/>
+        <text x="27" y="72" text-anchor="middle" font-size="9.5" font-weight="800" fill="#991b1b" font-family="sans-serif">27</text>
+        <rect x="19" y="92" width="16" height="6" rx="2" fill="url(#lanCap)"/>
+        <line x1="23" y1="98" x2="20" y2="124" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        <line x1="27" y1="98" x2="27" y2="130" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="31" y1="98" x2="34" y2="124" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
       </svg>
 
       <div class="festive-badge">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>
-        Giáng Sinh An Lành 2026 · Tự Động 24/7
+        <svg width="15" height="15" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <g transform="translate(16 16)">
+            <ellipse cx="0" cy="-7.5" rx="5" ry="6.4" fill="#f59e0b"/>
+            <ellipse cx="0" cy="-7.5" rx="5" ry="6.4" fill="#f59e0b" transform="rotate(72)"/>
+            <ellipse cx="0" cy="-7.5" rx="5" ry="6.4" fill="#f59e0b" transform="rotate(144)"/>
+            <ellipse cx="0" cy="-7.5" rx="5" ry="6.4" fill="#f59e0b" transform="rotate(216)"/>
+            <ellipse cx="0" cy="-7.5" rx="5" ry="6.4" fill="#f59e0b" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="3.4" fill="#b91c1c"/>
+          </g>
+        </svg>
+        Xuân Đinh Mùi 2027 · Tự Động 24/7
+      </div>
+      <div class="tet-countdown-wrap">
+        <div class="tet-countdown-pill" id="tetCountdown" aria-live="polite">
+          <span>Đếm ngược Mùng 1 Tết 2027</span>
+          <span class="cd-digits">—</span>
+        </div>
       </div>
       <h1>Lấy Key Free <?= (int)$freeHours ?>h &amp; Mua Key VIP Tự Động</h1>
       <p>Hệ thống cấp Key bản quyền tự động dùng chung cho tất cả ứng dụng (<strong>1 Key = 1 Thiết bị</strong>). Nạp tiền qua <strong>SePay VietQR</strong> tự động cộng số dư tức thì.</p>
@@ -1157,7 +1209,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       </div>
     </section>
 
-    <!-- Special Noel Giant Telegram Share Free Group Banner -->
+    <!-- Special Tết 2027 Giant Telegram Share Free Group Banner -->
     <section id="noelTeleGroupBanner" class="noel-tele-banner" data-reveal aria-label="Nhóm Telegram Share Đồ Free">
       <div class="noel-mini-lights" aria-hidden="true">
         <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
@@ -1165,20 +1217,36 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
         <span class="bulb r"></span><span class="bulb y"></span><span class="bulb g"></span><span class="bulb b"></span>
       </div>
-      <svg class="noel-corner-deco tl" width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/>
-        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+      <svg class="noel-corner-deco tl" width="98" height="98" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+        <g transform="translate(32 32)">
+          <ellipse cx="0" cy="-15" rx="9" ry="13"/>
+          <ellipse cx="0" cy="-15" rx="9" ry="13" transform="rotate(72)"/>
+          <ellipse cx="0" cy="-15" rx="9" ry="13" transform="rotate(144)"/>
+          <ellipse cx="0" cy="-15" rx="9" ry="13" transform="rotate(216)"/>
+          <ellipse cx="0" cy="-15" rx="9" ry="13" transform="rotate(288)"/>
+          <circle cx="0" cy="0" r="6" fill="#7f1d1d"/>
+        </g>
       </svg>
-      <svg class="noel-corner-deco br" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-        <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+      <svg class="noel-corner-deco br" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="32" cy="32" r="5" fill="currentColor"/>
+        <line x1="32" y1="6" x2="32" y2="18"/><line x1="32" y1="46" x2="32" y2="58"/>
+        <line x1="6" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="58" y2="32"/>
+        <line x1="13" y1="13" x2="22" y2="22"/><line x1="42" y1="42" x2="51" y2="51"/>
+        <line x1="51" y1="13" x2="42" y2="22"/><line x1="22" y1="42" x2="13" y2="51"/>
       </svg>
       <div class="noel-tele-inner">
         <div class="noel-tele-left">
           <div class="noel-tele-emblem" aria-hidden="true">
-            <svg class="santa-hat" viewBox="0 0 36 28" fill="none">
-              <path d="M5 21C7 10 15 3 25 5C29 6 32 10 33 15L26 14C24 10 20 9 16 11C12 13 10 17 9 21H5Z" fill="#dc2626"/>
-              <rect x="3" y="19" width="22" height="5.5" rx="2.75" fill="#fff"/>
-              <circle cx="32.5" cy="16" r="3.5" fill="#fff"/>
+            <svg class="tet-blossom" viewBox="0 0 32 32" fill="none">
+              <g transform="translate(16 16)">
+                <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9"/>
+                <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(72)"/>
+                <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(144)"/>
+                <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(216)"/>
+                <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(288)"/>
+                <circle cx="0" cy="0" r="3.6" fill="#dc2626"/>
+                <circle cx="0" cy="0" r="1.5" fill="#fef08a"/>
+              </g>
             </svg>
             <svg width="31" height="31" viewBox="0 0 24 24" fill="currentColor">
               <path d="M21.94 4.32c.24-.95-.36-1.32-1.08-1.05L2.76 10.2c-.94.37-.92.9-.16 1.14l4.63 1.44 10.75-6.77c.51-.31.97-.14.59.2L9.86 14.08l-.33 4.86c.48 0 .7-.22.97-.48l2.33-2.26 4.84 3.57c.89.49 1.53.24 1.75-.82l3.18-14.63z"/>
@@ -1186,15 +1254,15 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </div>
           <div>
             <div class="noel-tele-tag">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>
-              Đặc biệt mùa Noel 2026 · Miễn phí 100%
+              <svg width="13" height="13" viewBox="0 0 32 32" fill="currentColor"><g transform="translate(16 16)"><ellipse cx="0" cy="-7" rx="4.6" ry="6"/><ellipse cx="0" cy="-7" rx="4.6" ry="6" transform="rotate(72)"/><ellipse cx="0" cy="-7" rx="4.6" ry="6" transform="rotate(144)"/><ellipse cx="0" cy="-7" rx="4.6" ry="6" transform="rotate(216)"/><ellipse cx="0" cy="-7" rx="4.6" ry="6" transform="rotate(288)"/></g></svg>
+              Lì Xì Khai Xuân 2027 · Miễn phí 100%
             </div>
             <h2 class="noel-tele-title">Nhóm Telegram Share Đồ Free</h2>
-            <p class="noel-tele-desc">Vào ngay cộng đồng để nhận <strong>IPA, Tool, Config, Key Free</strong> và quà Giáng Sinh được chia sẻ miễn phí mỗi ngày!</p>
+            <p class="noel-tele-desc">Vào ngay cộng đồng nhận <strong>Lì Xì IPA, Tool, Config, Key Free</strong> và quà Khai Xuân Đinh Mùi 2027 chia sẻ miễn phí mỗi ngày!</p>
             <div class="noel-tele-perks">
-              <span class="noel-tele-perk">Share Free hằng ngày</span>
+              <span class="noel-tele-perk">Lì Xì Share Free hằng ngày</span>
               <span class="noel-tele-perk">Cập nhật bản mới sớm nhất</span>
-              <span class="noel-tele-perk">Giao lưu &amp; hỗ trợ nhanh</span>
+              <span class="noel-tele-perk">Giao lưu &amp; hỗ trợ 24/7</span>
             </div>
           </div>
         </div>
@@ -1398,10 +1466,10 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
   </main>
 
   <footer class="footer">
-    <div>© 2026 <strong><?= $e($siteName) ?></strong> · Chúc bạn mùa Giáng Sinh an lành!</div>
+    <div>© 2027 <strong><?= $e($siteName) ?></strong> · Chúc Mừng Năm Mới An Khang Thịnh Vượng!</div>
     <div class="footer-links">
       <a href="promo.php">Video Giới Thiệu</a>
-      <button type="button" class="link-btn" id="reopenNoelNoticeBtn">Thông báo Noel</button>
+      <button type="button" class="link-btn" id="reopenNoelNoticeBtn">Thông báo Tết 2027</button>
       <a href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">Nhóm Share Free (<?= $e($telegramGroupHandle) ?>)</a>
       <button type="button" class="link-btn" id="openTermsFooterBtn">Điều khoản sử dụng hợp pháp</button>
       <span>Telegram: <a href="<?= $e($supportTelegram) ?>" target="_blank" rel="noopener noreferrer">@tuandatz168</a></span>
@@ -1628,7 +1696,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
             <input type="hidden" id="profAvatarColor" value="#0067c0">
             <div class="color-swatches" id="avatarColorSwatches">
               <button type="button" class="color-swatch active" data-avatar-color="#0067c0" style="background:#0067c0;" aria-label="Xanh dương"></button>
-              <button type="button" class="color-swatch" data-avatar-color="#c42b1c" style="background:#c42b1c;" aria-label="Đỏ Noel"></button>
+              <button type="button" class="color-swatch" data-avatar-color="#c42b1c" style="background:#c42b1c;" aria-label="Đỏ Tết"></button>
               <button type="button" class="color-swatch" data-avatar-color="#0f7b0f" style="background:#0f7b0f;" aria-label="Xanh thông"></button>
               <button type="button" class="color-swatch" data-avatar-color="#7c3aed" style="background:#7c3aed;" aria-label="Tím"></button>
               <button type="button" class="color-swatch" data-avatar-color="#b45309" style="background:#b45309;" aria-label="Vàng cam"></button>
@@ -1645,7 +1713,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </div>
           <div class="field">
             <label for="profBio">Giới thiệu ngắn (tuỳ chọn)</label>
-            <textarea id="profBio" maxlength="200" placeholder="Ví dụ: Thành viên VIP mùa Noel 2026"></textarea>
+            <textarea id="profBio" maxlength="200" placeholder="Ví dụ: Thành viên VIP Xuân Đinh Mùi 2027"></textarea>
           </div>
           <div class="profile-divider">Đổi mật khẩu (bỏ trống nếu không đổi)</div>
           <div class="field">
@@ -1686,7 +1754,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     </div>
   </div>
 
-  <!-- Noel Floating Announcement Modal -->
+  <!-- Tết 2027 Floating Announcement Modal -->
   <div id="noelNoticeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="noelNoticeTitle">
     <div class="modal noel-notice-modal">
       <div class="noel-notice-head">
@@ -1696,10 +1764,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         </div>
         <button type="button" class="noel-notice-close" data-close-modal="noelNoticeModal" aria-label="Đóng thông báo">✕</button>
         <div class="noel-notice-badge-icon" aria-hidden="true">
-          <svg class="santa-hat" viewBox="0 0 36 28" fill="none">
-            <path d="M5 21C7 10 15 3 25 5C29 6 32 10 33 15L26 14C24 10 20 9 16 11C12 13 10 17 9 21H5Z" fill="#dc2626"/>
-            <rect x="3" y="19" width="22" height="5.5" rx="2.75" fill="#fff"/>
-            <circle cx="32.5" cy="16" r="3.5" fill="#fff"/>
+          <svg class="tet-blossom" viewBox="0 0 32 32" fill="none">
+            <g transform="translate(16 16)">
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(72)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(144)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(216)"/>
+              <ellipse cx="0" cy="-8" rx="5.2" ry="6.8" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="3.6" fill="#dc2626"/>
+              <circle cx="0" cy="0" r="1.5" fill="#fef08a"/>
+            </g>
           </svg>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -1707,15 +1781,24 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
           </svg>
         </div>
         <div class="noel-notice-kicker">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>
-          Merry Christmas 2026
+          <svg width="13" height="13" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <g transform="translate(16 16)">
+              <ellipse cx="0" cy="-7.5" rx="4.6" ry="6" fill="#fde047"/>
+              <ellipse cx="0" cy="-7.5" rx="4.6" ry="6" fill="#fde047" transform="rotate(72)"/>
+              <ellipse cx="0" cy="-7.5" rx="4.6" ry="6" fill="#fde047" transform="rotate(144)"/>
+              <ellipse cx="0" cy="-7.5" rx="4.6" ry="6" fill="#fde047" transform="rotate(216)"/>
+              <ellipse cx="0" cy="-7.5" rx="4.6" ry="6" fill="#fde047" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="3.2" fill="#dc2626"/>
+            </g>
+          </svg>
+          Chúc Mừng Năm Mới 2027 · Đinh Mùi
         </div>
         <h3 class="noel-notice-title" id="noelNoticeTitle"><?= $e($noelNoticeTitle) ?></h3>
       </div>
       <div class="noel-notice-body">
         <p class="noel-notice-text"><?= $e($noelNoticeBody) ?></p>
         <div class="noel-notice-tele-card">
-          <div class="noel-notice-tele-label">Ưu đãi đặc biệt mùa Noel · Miễn phí</div>
+          <div class="noel-notice-tele-label">Lì Xì Khai Xuân 2027 · Miễn phí</div>
           <div class="noel-notice-tele-name">Nhóm Telegram Share Đồ Free (<?= $e($telegramGroupHandle) ?>)</div>
           <a id="noelNoticeTeleBtn" class="btn noel-notice-tele-btn btn-shimmer" href="<?= $e($telegramGroupUrl) ?>" target="_blank" rel="noopener noreferrer">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1899,7 +1982,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       function fireConfetti() {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
-        const colors = ['#ef4444', '#22c55e', '#f59e0b', '#0067c0', '#ffffff', '#facc15'];
+        const colors = ['#dc2626', '#f59e0b', '#fde047', '#f472b6', '#fb923c', '#ffffff'];
         for (let i = 0; i < 85; i++) {
           confettiParticles.push({
             x: cCanvas.width * 0.5 + (Math.random() - 0.5) * 180,
@@ -1921,7 +2004,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         const r = originEl.getBoundingClientRect();
         const ox = r.left + r.width * 0.5;
         const oy = r.top + r.height * 0.5;
-        const colors = ['#22c55e', '#0067c0', '#38bdf8', '#facc15', '#ef4444'];
+        const colors = ['#fde047', '#f59e0b', '#dc2626', '#f472b6', '#fb923c'];
         for (let i = 0; i < 16; i++) {
           const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.3;
           const spd = 2.8 + Math.random() * 4.2;
@@ -2662,7 +2745,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         }, { passive: true });
       }
 
-      // 6. Upgraded 3-Depth Parallax Snowfall with Subtle Pointer Wind & Battery Pause
+      // 6. Upgraded 3-Depth Parallax Hoa Mai Vàng, Hoa Đào Hồng & Golden Bokeh with Pointer Breeze & Battery Pause
       const snowCanvas = $('snowCanvas');
       const sctx = snowCanvas.getContext('2d');
       let flakes = [];
@@ -2676,21 +2759,61 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
       }
       function resizeSnow() {
         snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight;
-        const count = Math.min(92, Math.max(34, Math.floor(window.innerWidth / 17)));
+        const count = Math.min(72, Math.max(26, Math.floor(window.innerWidth / 22)));
         flakes = Array.from({ length: count }, (_, i) => {
-          const depth = i % 3; // 0 = far bokeh, 1 = mid crisp, 2 = near soft glow
-          const r = depth === 0 ? (0.9 + Math.random() * 1.1) : (depth === 1 ? (1.7 + Math.random() * 1.4) : (2.8 + Math.random() * 2.1));
+          const depth = i % 3; // 0 = far golden bokeh, 1 = mid crisp petal, 2 = near 5-petal blossom
+          const kindRoll = Math.random();
+          const kind = depth === 0 ? 'bokeh' : (kindRoll < 0.52 ? 'mai' : (kindRoll < 0.88 ? 'dao' : 'bokeh'));
+          const r = kind === 'bokeh'
+            ? (depth === 0 ? (1.4 + Math.random() * 1.4) : (2.6 + Math.random() * 2.2))
+            : (depth === 1 ? (4.4 + Math.random() * 2.4) : (6.6 + Math.random() * 3.2));
           return {
             depth,
+            kind,
             x: Math.random() * snowCanvas.width,
             y: Math.random() * snowCanvas.height,
             r,
-            vy: depth === 0 ? (0.28 + Math.random() * 0.42) : (depth === 1 ? (0.65 + Math.random() * 0.65) : (1.15 + Math.random() * 0.85)),
-            vx: (Math.random() - 0.5) * (0.2 + depth * 0.14),
+            vy: depth === 0 ? (0.28 + Math.random() * 0.34) : (depth === 1 ? (0.58 + Math.random() * 0.48) : (0.95 + Math.random() * 0.65)),
+            vx: (Math.random() - 0.5) * (0.22 + depth * 0.14),
             w: Math.random() * Math.PI * 2,
-            a: depth === 0 ? (0.24 + Math.random() * 0.24) : (depth === 1 ? (0.48 + Math.random() * 0.34) : (0.58 + Math.random() * 0.30)),
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * (0.016 + depth * 0.008),
+            a: kind === 'bokeh'
+              ? (depth === 0 ? (0.22 + Math.random() * 0.22) : (0.34 + Math.random() * 0.24))
+              : (depth === 1 ? (0.58 + Math.random() * 0.26) : (0.76 + Math.random() * 0.20)),
           };
         });
+      }
+      function drawBlossom(ctx, f) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.globalAlpha = f.a;
+        const isMai = f.kind === 'mai';
+        const petalColor = isMai ? '#fbbf24' : '#f472b6';
+        const petalHighlight = isMai ? '#fde047' : '#fbcfe8';
+        const centerColor = isMai ? '#dc2626' : '#be123c';
+        const pDist = f.r * 0.52;
+        const pRx = f.r * 0.36;
+        const pRy = f.r * 0.50;
+        for (let p = 0; p < 5; p++) {
+          ctx.save();
+          ctx.rotate((p * Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.fillStyle = p % 2 === 0 ? petalHighlight : petalColor;
+          ctx.ellipse(0, -pDist, pRx, pRy, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.beginPath();
+        ctx.fillStyle = centerColor;
+        ctx.arc(0, 0, Math.max(1.2, f.r * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = '#fef08a';
+        ctx.arc(0, 0, Math.max(0.6, f.r * 0.10), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       function drawSnow() {
         if (document.hidden) { snowRaf = null; return; }
@@ -2698,23 +2821,25 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
         for (const f of flakes) {
           f.w += 0.012 + f.depth * 0.005;
-          f.x += f.vx + Math.sin(f.w) * (0.25 + f.depth * 0.15) + windCurrent * (0.4 + f.depth * 0.45);
+          f.rot += f.vr;
+          f.x += f.vx + Math.sin(f.w) * (0.30 + f.depth * 0.18) + windCurrent * (0.38 + f.depth * 0.45);
           f.y += f.vy;
-          if (f.y > snowCanvas.height + 10) { f.y = -10; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 10) f.x = -10;
-          if (f.x < -10) f.x = snowCanvas.width + 10;
-          sctx.beginPath();
-          if (f.depth === 2) {
-            const grad = sctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.45);
-            grad.addColorStop(0, `rgba(255,255,255,${f.a})`);
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
+          const pad = f.r * 2 + 8;
+          if (f.y > snowCanvas.height + pad) { f.y = -pad; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width + pad) f.x = -pad;
+          if (f.x < -pad) f.x = snowCanvas.width + pad;
+          if (f.kind === 'bokeh') {
+            sctx.beginPath();
+            const grad = sctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.9);
+            grad.addColorStop(0, `rgba(254, 240, 138, ${f.a})`);
+            grad.addColorStop(0.55, `rgba(245, 158, 11, ${(f.a * 0.45).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
             sctx.fillStyle = grad;
-            sctx.arc(f.x, f.y, f.r * 1.45, 0, Math.PI * 2);
+            sctx.arc(f.x, f.y, f.r * 1.9, 0, Math.PI * 2);
+            sctx.fill();
           } else {
-            sctx.fillStyle = `rgba(255,255,255,${f.a})`;
-            sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            drawBlossom(sctx, f);
           }
-          sctx.fill();
         }
         snowRaf = requestAnimationFrame(drawSnow);
       }
@@ -2730,13 +2855,39 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         snowRaf = requestAnimationFrame(drawSnow);
       }
 
-      // Noel Floating Announcement Popup (auto-open with 2h mute)
-      const NOEL_MUTE_KEY = 'ks_noel_notice_mute_until';
+      // 7. Live Tết Đinh Mùi 2027 Countdown Ticker (Mùng 1 Tết: 06/02/2027 00:00:00 GMT+7)
+      (function initTetCountdown() {
+        const cdEl = $('tetCountdown');
+        if (!cdEl) return;
+        const digitsEl = cdEl.querySelector('.cd-digits');
+        const targetMs = Date.UTC(2027, 1, 5, 17, 0, 0);
+        const pad2 = (n) => String(n).padStart(2, '0');
+        function tick() {
+          const diff = targetMs - Date.now();
+          if (diff <= 0) {
+            cdEl.textContent = 'Chúc Mừng Năm Mới Đinh Mùi 2027 · Vạn Sự Như Ý!';
+            return false;
+          }
+          const totalSec = Math.floor(diff / 1000);
+          const days = Math.floor(totalSec / 86400);
+          const hrs = Math.floor((totalSec % 86400) / 3600);
+          const mins = Math.floor((totalSec % 3600) / 60);
+          const secs = totalSec % 60;
+          if (digitsEl) digitsEl.textContent = `${days} ngày · ${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+          return true;
+        }
+        if (tick()) {
+          const iv = setInterval(() => { if (!tick()) clearInterval(iv); }, 1000);
+        }
+      })();
+
+      // Tết 2027 Floating Announcement Popup (auto-open with 2h mute)
+      const NOEL_MUTE_KEY = 'ks_tet2027_notice_mute_until';
       $('reopenNoelNoticeBtn')?.addEventListener('click', () => openModal('noelNoticeModal'));
       $('muteNoelNoticeBtn')?.addEventListener('click', () => {
         try { localStorage.setItem(NOEL_MUTE_KEY, String(Date.now() + 2 * 3600 * 1000)); } catch (_) {}
         closeModal('noelNoticeModal');
-        toast('Đã ẩn thông báo Noel trong 2 giờ.');
+        toast('Đã ẩn thông báo Tết 2027 trong 2 giờ.');
       });
       if (NOEL_NOTICE_ENABLED && new URLSearchParams(location.search).get('step') !== 'verify') {
         let mutedUntil = 0;

@@ -353,4 +353,13 @@ for mp4_rel in ("assets/promo/nexus_apple_16x9.mp4", "assets/promo/nexus_apple_9
     if not mp4_p.exists() or mp4_p.stat().st_size < 500_000:
         fail(f"Missing or invalid rendered promo video: {mp4_rel}")
 
-print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB & SECURITY CHECKS PASSED ({total_svgs} SVGs)!")
+# 8. Tết Đinh Mùi 2027 storefront refresh contract
+for marker in ("Tết Đinh Mùi 2027", 'id="tetCountdown"', "tet-blossom", "drawBlossom", "ks_tet2027_notice_mute_until"):
+    if marker not in idx:
+        fail(f"index.php missing Tết 2027 marker: {marker}")
+
+for forbidden in ("Giáng Sinh", "Merry Christmas", "Noel 2026", "Noel Special", "santa-hat", "Thông báo Noel"):
+    if forbidden.lower() in idx.lower():
+        fail(f"index.php must NOT contain leftover Noel string: {forbidden}")
+
+print(f"ALL NEXUS KEY SERVER V3 UI, STORE, SEPAY, ADMIN-ONLY API/DYLIB, SECURITY & TET 2027 CHECKS PASSED ({total_svgs} SVGs)!")

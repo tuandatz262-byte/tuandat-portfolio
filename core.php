@@ -325,8 +325,8 @@ function ks_open_db(string $dataDir, array $env): PDO {
         'support_telegram'         => 'https://t.me/tuandatz168',
         'telegram_group_url'       => 'https://t.me/apexchat3',
         'noel_notice_enabled'      => '1',
-        'noel_notice_title'        => 'Thông Báo Giáng Sinh 2026',
-        'noel_notice_body'         => "Chào mừng bạn đến với hệ thống Key tự động!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.",
+        'noel_notice_title'        => 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027',
+        'noel_notice_body'         => "Chúc Mừng Năm Mới Đinh Mùi 2027 — An Khang Thịnh Vượng!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận Lì Xì IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày.",
         'auto_purge_expired_days'  => '1',
         'auto_purge_total_deleted' => '0',
         'antiddos_max_rpm'         => '180',
@@ -365,7 +365,7 @@ function ks_open_db(string $dataDir, array $env): PDO {
         $starters = [
             [
                 ':n'   => 'Nexus Patch iOS',
-                ':sub' => 'Phiên bản Noel 2026 · Mượt nhẹ',
+                ':sub' => 'Phiên bản Tết 2027 · Mượt nhẹ',
                 ':dsc' => 'Ứng dụng iOS hỗ trợ đăng nhập bằng Key chung toàn hệ thống (1 Key = 1 Thiết bị tự động lưu khi kích hoạt). Admin có thể thay ảnh minh hoạ, đổi link tải và chỉnh mô tả trực tiếp.',
                 ':pl'  => 'iOS · IPA',
                 ':ver' => '2.0',
@@ -405,15 +405,30 @@ function ks_open_db(string $dataDir, array $env): PDO {
              VALUES(:n, :sub, :dur, :pr, :pfx, :bd, :hl, :so, 1, :ct, :ut)'
         );
         $pkgs = [
-            [':n' => 'Key VIP 1 Ngày',     ':sub' => 'Dùng thử tốc độ cao · 1 Thiết bị',          ':dur' => 24,  ':pr' => 10000,  ':pfx' => 'VIP', ':bd' => '',             ':hl' => 0, ':so' => 1, ':ct' => $now, ':ut' => $now],
-            [':n' => 'Key VIP 7 Ngày',     ':sub' => 'Lựa chọn cân bằng · Dùng chung mọi App',    ':dur' => 168, ':pr' => 45000,  ':pfx' => 'VIP', ':bd' => 'Phổ biến',     ':hl' => 1, ':so' => 2, ':ct' => $now, ':ut' => $now],
-            [':n' => 'Key VIP 30 Ngày',    ':sub' => 'Tiết kiệm nhất mỗi ngày · Hỗ trợ ưu tiên',  ':dur' => 720, ':pr' => 120000, ':pfx' => 'VIP', ':bd' => 'Tiết kiệm',    ':hl' => 0, ':so' => 3, ':ct' => $now, ':ut' => $now],
-            [':n' => 'Key VIP Vĩnh Viễn',  ':sub' => 'Thanh toán 1 lần · Sử dụng trọn đời',       ':dur' => 0,   ':pr' => 350000, ':pfx' => 'VIP', ':bd' => 'Noel Special', ':hl' => 0, ':so' => 4, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP 1 Ngày',     ':sub' => 'Dùng thử tốc độ cao · 1 Thiết bị',          ':dur' => 24,  ':pr' => 10000,  ':pfx' => 'VIP', ':bd' => '',         ':hl' => 0, ':so' => 1, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP 7 Ngày',     ':sub' => 'Lựa chọn cân bằng · Dùng chung mọi App',    ':dur' => 168, ':pr' => 45000,  ':pfx' => 'VIP', ':bd' => 'Phổ biến', ':hl' => 1, ':so' => 2, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP 30 Ngày',    ':sub' => 'Tiết kiệm nhất mỗi ngày · Hỗ trợ ưu tiên',  ':dur' => 720, ':pr' => 120000, ':pfx' => 'VIP', ':bd' => 'Tiết kiệm',':hl' => 0, ':so' => 3, ':ct' => $now, ':ut' => $now],
+            [':n' => 'Key VIP Vĩnh Viễn',  ':sub' => 'Thanh toán 1 lần · Sử dụng trọn đời',       ':dur' => 0,   ':pr' => 350000, ':pfx' => 'VIP', ':bd' => 'Tết 2027', ':hl' => 0, ':so' => 4, ':ct' => $now, ':ut' => $now],
         ];
         foreach ($pkgs as $p) {
             $insPkg->execute($p);
         }
         ks_set_setting($pdo, 'seeded_default_packages', '1');
+    }
+
+    if (ks_get_setting($pdo, 'migrated_tet_2027') === '') {
+        if (ks_get_setting($pdo, 'noel_notice_title') === 'Thông Báo Giáng Sinh 2026') {
+            ks_set_setting($pdo, 'noel_notice_title', 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027');
+        }
+        if (str_contains(ks_get_setting($pdo, 'noel_notice_body'), 'Chào mừng bạn đến với hệ thống Key tự động!')) {
+            ks_set_setting(
+                $pdo,
+                'noel_notice_body',
+                "Chúc Mừng Năm Mới Đinh Mùi 2027 — An Khang Thịnh Vượng!\nTham gia ngay Nhóm Telegram Share Đồ Free để nhận Lì Xì IPA, Tool, Config & Key miễn phí cập nhật mỗi ngày."
+            );
+        }
+        $pdo->exec("UPDATE key_packages SET badge = 'Tết 2027' WHERE badge = 'Noel Special'");
+        ks_set_setting($pdo, 'migrated_tet_2027', '1');
     }
 
     return $pdo;

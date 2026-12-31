@@ -122,7 +122,7 @@ switch ($action) {
             'support_telegram'    => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
             'telegram_group_url'  => ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/apexchat3'),
             'noel_notice_enabled' => ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1',
-            'noel_notice_title'   => ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026'),
+            'noel_notice_title'   => ks_get_setting($ksPdo, 'noel_notice_title', 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027'),
             'noel_notice_body'    => ks_get_setting($ksPdo, 'noel_notice_body', ''),
         ]);
 
@@ -898,7 +898,7 @@ switch ($action) {
                 'support_telegram'      => ks_get_setting($ksPdo, 'support_telegram', 'https://t.me/tuandatz168'),
                 'telegram_group_url'    => ks_get_setting($ksPdo, 'telegram_group_url', 'https://t.me/apexchat3'),
                 'noel_notice_enabled'   => ks_get_setting($ksPdo, 'noel_notice_enabled', '1') === '1',
-                'noel_notice_title'     => ks_get_setting($ksPdo, 'noel_notice_title', 'Thông Báo Giáng Sinh 2026'),
+                'noel_notice_title'     => ks_get_setting($ksPdo, 'noel_notice_title', 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027'),
                 'noel_notice_body'      => ks_get_setting($ksPdo, 'noel_notice_body', ''),
                 'sepay_webhook_url'     => ks_base_url() . '/sepay_webhook.php',
                 'base_url'              => ks_base_url(),

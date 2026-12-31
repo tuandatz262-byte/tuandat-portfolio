@@ -772,7 +772,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="pkgPrice">Giá bán (VNĐ)</label><input id="pkgPrice" type="number" min="0" value="45000"></div>
               <div class="field"><label for="pkgHours">Thời hạn (giờ, 0 = Vĩnh viễn)</label><input id="pkgHours" type="number" min="0" value="168"></div>
               <div class="field"><label for="pkgPrefix">Tiền tố Key</label><input id="pkgPrefix" type="text" value="VIP" maxlength="12"></div>
-              <div class="field"><label for="pkgBadge">Nhãn nổi bật</label><input id="pkgBadge" type="text" placeholder="Phổ biến / Noel Special"></div>
+              <div class="field"><label for="pkgBadge">Nhãn nổi bật</label><input id="pkgBadge" type="text" placeholder="Phổ biến / Tết 2027"></div>
               <div class="field"><label for="pkgSort">Thứ tự</label><input id="pkgSort" type="number" value="0"></div>
               <div class="field" style="display:flex;align-items:flex-end;gap:14px;padding-bottom:8px;">
                 <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;"><input id="pkgHighlight" type="checkbox"> Nổi bật</label>
@@ -969,16 +969,16 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
               <div class="field"><label for="antiddosRpmInput">Giới hạn Anti-DDoS (req/phút/IP)</label><input id="antiddosRpmInput" type="number" min="30" max="2000" value="180"></div>
               <div class="field"><label for="decryptKeyInput">Decrypt Key (nội bộ)</label><input id="decryptKeyInput" type="text" class="mono"></div>
               <div class="field"><label for="newAdminPw">Đổi mật khẩu Admin mới (để trống nếu giữ nguyên)</label><input id="newAdminPw" type="password" placeholder="Tối thiểu 6 ký tự"></div>
-              <div class="field"><label for="noelNoticeTitleInput">Tiêu đề thông báo nổi Noel</label><input id="noelNoticeTitleInput" type="text" maxlength="120" placeholder="Thông Báo Giáng Sinh 2026"></div>
+              <div class="field"><label for="noelNoticeTitleInput">Tiêu đề thông báo nổi Tết 2027</label><input id="noelNoticeTitleInput" type="text" maxlength="120" placeholder="Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027"></div>
             </div>
             <div class="field" style="margin-top:12px;">
-              <label for="noelNoticeBodyInput">Nội dung thông báo nổi Noel</label>
+              <label for="noelNoticeBodyInput">Nội dung thông báo nổi Tết 2027</label>
               <textarea id="noelNoticeBodyInput" rows="3" maxlength="600" placeholder="Nội dung thông báo nổi trang chủ..."></textarea>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;">
               <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="freeEnabledInput" type="checkbox" checked> Mở tính năng lấy Key Free 24h</label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="noelNoticeEnabledInput" type="checkbox" checked> Hiển thị thông báo nổi Noel khi khách vào trang</label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="noelNoticeEnabledInput" type="checkbox" checked> Hiển thị thông báo nổi Tết 2027 khi khách vào trang</label>
               </div>
               <button type="submit" class="btn btn-primary">Lưu toàn bộ cấu hình</button>
             </div>
@@ -1293,7 +1293,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
         $('supportGmailInput').value = cfg.support_gmail || 'support@nexusaivn.site';
         $('supportTelegramInput').value = cfg.support_telegram || 'https://t.me/tuandatz168';
         $('telegramGroupInput').value = cfg.telegram_group_url || 'https://t.me/apexchat3';
-        $('noelNoticeTitleInput').value = cfg.noel_notice_title || 'Thông Báo Giáng Sinh 2026';
+        $('noelNoticeTitleInput').value = cfg.noel_notice_title || 'Chúc Mừng Năm Mới — Xuân Đinh Mùi 2027';
         $('noelNoticeBodyInput').value = cfg.noel_notice_body || '';
         $('noelNoticeEnabledInput').checked = cfg.noel_notice_enabled !== false;
         if (cfg.sepay_webhook_url) $('webhookUrlText').textContent = cfg.sepay_webhook_url;
