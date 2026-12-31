@@ -305,7 +305,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     .hero h1 {
       margin: 0 auto 10px; max-width: 760px;
       font-size: clamp(1.85rem, 4.2vw, 2.75rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.025em;
-      background: linear-gradient(125deg, #7f1d1d 0%, #c42b1c 38%, #d97706 70%, #0067c0 100%);
+      background: linear-gradient(125deg, #7f1d1d 0%, #c42b1c 35%, #d97706 68%, #9a3412 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero p { margin: 0 auto 18px; max-width: 630px; color: var(--fg-muted); font-size: 0.98rem; }
@@ -936,7 +936,7 @@ $e = fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE,
     }
 
     /* Tactile Ripple & Key Copy Flash */
-    .btn, button:not(.link-btn):not(.mbn-item):not(.modal-close) { position: relative; overflow: hidden; }
+    .btn, button:not(.link-btn):not(.mbn-item):not(.modal-close):not(.noel-notice-close):not(.scroll-top-btn) { position: relative; overflow: hidden; }
     .fx-ripple {
       position: absolute; border-radius: 50%; transform: scale(0);
       background: currentColor; opacity: 0.22; pointer-events: none;

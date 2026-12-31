@@ -354,7 +354,7 @@ for mp4_rel in ("assets/promo/nexus_apple_16x9.mp4", "assets/promo/nexus_apple_9
         fail(f"Missing or invalid rendered promo video: {mp4_rel}")
 
 # 8. Tết Đinh Mùi 2027 storefront refresh contract
-for marker in ("Tết Đinh Mùi 2027", 'id="tetCountdown"', "tet-blossom", "drawBlossom", "ks_tet2027_notice_mute_until"):
+for marker in ("Tết Đinh Mùi 2027", 'id="tetCountdown"', "tet-blossom", "drawBlossom", "ks_tet2027_notice_mute_until", ":not(.noel-notice-close)"):
     if marker not in idx:
         fail(f"index.php missing Tết 2027 marker: {marker}")
 
